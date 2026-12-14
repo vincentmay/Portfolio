@@ -7,17 +7,18 @@ or third-party embeds. Wheel easing uses Lenis.
 
 ## Development and release
 
-Use the Node version in `.node-version` and the committed npm lockfile.
+Use the Node version in `.node-version` and pnpm (the version named by
+`packageManager` in `package.json`) with the committed `pnpm-lock.yaml`.
 
 ```sh
-npm ci
-npm run dev
-npm run check           # TypeScript, build, prerendering, assets, geometry, budgets
-npm run check:release   # Reject legal publication placeholders
-npm run preview         # Inspect the production build
+pnpm install
+pnpm dev
+pnpm run check           # TypeScript, build, prerendering, assets, geometry, budgets
+pnpm run check:release   # Reject legal publication placeholders
+pnpm preview             # Inspect the production build
 ```
 
-Cloudflare's build command is `npm run build`, with output directory `dist`.
+Cloudflare's build command is `pnpm run build`, with output directory `dist`.
 GitHub Actions runs both checks on pushes to `main` and pull requests.
 The build prerenders seven public pages and a static 404 fallback. Complete
 content and legal pages work without JavaScript; the browser hydrates the same
@@ -34,8 +35,8 @@ studies at `/en/work/<project>`, and legal pages linked in each footer.
 - Page components: `src/routes/`; shared presentation: `src/components/`.
 - Styling: `src/styles.css`. Keep the cascade in one file.
 - Operator details and privacy notice: `src/routes/Legal.tsx`.
-- Brand geometry: `src/brand/pendant-model.ts`. `npm run icons` regenerates the
-  matching mark, favicon, and touch icon; `npm run model:export` exports the GLB.
+- Brand geometry: `src/brand/pendant-model.ts`. `pnpm run icons` regenerates the
+  matching mark, favicon, and touch icon; `pnpm run model:export` exports the GLB.
 
 Public images use WebP with responsive derivatives and reserved proportions.
 Homepage previews load eagerly so transformed gallery cards remain reliable

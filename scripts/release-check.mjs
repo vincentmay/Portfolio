@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-// Run after `npm run check`. Technical checks must not hide unfinished public copy.
+// Run after `pnpm run check`. Technical checks must not hide unfinished public copy.
 const pages = ["legal-notice", "privacy"];
 let unfinished = false;
 for (const page of pages) {
