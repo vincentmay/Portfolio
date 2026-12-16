@@ -13,7 +13,7 @@ export const box = (pts: Pt[], grow = 0): Box => {
   for (const [x, y] of pts) { x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x); y1 = max(y1, y); }
   return [x0 - grow, y0 - grow, x1 - x0 + grow * 2, y1 - y0 + grow * 2];
 };
-export const poly = (pts: Pt[]) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+export const poly = (pts: Pt[]) => { const p = new Path2D(); if (pts.length) p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
 
 /** Convex outline around a set of circles: how a soft body looks. */
 export function hull(circles: [x: number, y: number, r: number][], floor = 1e9): Pt[] {
@@ -67,17 +67,26 @@ export class Pencil {
   fill(path: Path2D, halo = 0) { const { c } = this; c.fillStyle = this.paper; if (halo) { c.strokeStyle = this.paper; c.lineWidth = halo; c.lineJoin = "round"; c.stroke(path); } c.fill(path); }
   /** Let the paper show through everything that has been drawn so far. */
   tooth(strength = 1, scale = 1) {
-    const { c } = this, p = c.createPattern(grain(this.paper), "repeat")!; c.save(); c.setTransform(scale, 0, 0, scale, 0, 0); c.globalCompositeOperation = "source-atop"; c.globalAlpha = strength; c.fillStyle = p; c.fillRect(0, 0, c.canvas.width / scale, c.canvas.height / scale); c.restore();
+    const { c } = this, p = pattern(c, this.paper); c.save(); c.setTransform(scale, 0, 0, scale, 0, 0); c.globalCompositeOperation = "source-atop"; c.globalAlpha = strength; c.fillStyle = p; c.fillRect(0, 0, c.canvas.width / scale, c.canvas.height / scale); c.restore();
   }
 }
 
-const grains = new Map<string, HTMLCanvasElement>();
+const grains = new Map<string, HTMLCanvasElement>(), patterns = new WeakMap<CanvasRenderingContext2D, Map<string, CanvasPattern>>();
+/** The grain as a fill, made once per canvas and paper. */
+function pattern(c: CanvasRenderingContext2D, paper: string) {
+  let known = patterns.get(c); if (!known) patterns.set(c, (known = new Map()));
+  let p = known.get(paper); if (!p) known.set(paper, (p = c.createPattern(grain(paper), "repeat")!)); return p;
+}
 /** Paper tooth: soft specks in the paper colour, clumped a little. */
 export function grain(paper: string) {
   let g = grains.get(paper); if (g) return g;
-  const n = 192; g = document.createElement("canvas"); g.width = g.height = n; const x = g.getContext("2d")!; x.fillStyle = paper; x.fillRect(0, 0, n, n);
-  const d = x.getImageData(0, 0, n, n), soft = Float32Array.from({ length: n * n }, () => Math.random());
-  for (let i = 0; i < n * n; i++) { const v = (soft[i] * 2 + soft[(i + 1) % (n * n)] + soft[(i + n) % (n * n)]) / 4; d.data[i * 4 + 3] = v > 0.56 ? min(235, (v - 0.56) * 900) : 0; }
+  const n = 192, all = n * n; g = document.createElement("canvas"); g.width = g.height = n; const x = g.getContext("2d")!; x.fillStyle = paper;
+  const hex = String(x.fillStyle), r = parseInt(hex.slice(1, 3), 16), gr = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); // the canvas spells any colour as #rrggbb
+  const d = x.createImageData(n, n), px = d.data, soft = new Float32Array(all); for (let i = 0; i < all; i++) soft[i] = Math.random();
+  for (let i = 0, o = 0; i < all; i++, o += 4) {
+    const v = (soft[i] * 2 + soft[i + 1 < all ? i + 1 : 0] + soft[i + n < all ? i + n : i + n - all]) / 4;
+    px[o] = r; px[o + 1] = gr; px[o + 2] = b; px[o + 3] = v > 0.56 ? min(235, (v - 0.56) * 900) : 0;
+  }
   x.putImageData(d, 0, 0); grains.set(paper, g); return g;
 }
 

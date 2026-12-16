@@ -5,21 +5,16 @@ import { showcase, work, words, type CaseStudy, type ProjectImage } from "../por
 import { logo } from "./logo";
 import { Art, Words } from "./drawn";
 import { frame, INDIGO, patch, underline } from "./sketch";
+import { paperGrain } from "./grain";
 import { seeded } from "./random";
 import "./case.css";
 
 const t = words.en, email = "contact@vincentmay.com";
 
-/** Fine paper grain, the same as on the homepage. Drawn once in the browser. */
+/** Fine paper grain, the same as on the homepage. */
 function useGrain() {
   const grain = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const q = document.createElement("canvas"); q.width = q.height = 220;
-    const x = q.getContext("2d"); if (!x || !grain.current) return;
-    const d = x.createImageData(220, 220);
-    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data.set(v > 0.5 ? [255, 250, 235, (v - 0.5) * 23] : [0, 0, 0, v * 29], i); }
-    x.putImageData(d, 0, 0); grain.current.style.background = `url(${q.toDataURL()}) 0 0/190px`;
-  }, []);
+  useEffect(() => { if (grain.current) paperGrain(grain.current); }, []);
   return grain;
 }
 

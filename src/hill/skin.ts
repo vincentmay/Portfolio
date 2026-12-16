@@ -13,6 +13,9 @@ export class Skin {
   private readonly length: number;
   private readonly lead: number;
   private readonly total: number;
+  /** Which way the line runs at each of its points. Markings ask for it thousands of times per drawing. */
+  private readonly dx: Float64Array;
+  private readonly dy: Float64Array;
   /** `round` counts both round ends as part of the length. Limbs start inside a body and do not need that. */
   constructor(readonly line: Pt[], readonly radii: number[], round = true) {
     let length = 0;
@@ -20,18 +23,18 @@ export class Skin {
     this.length = max(1, length);
     this.lead = round ? radii[0] : 0;
     this.total = this.length + this.lead + (round ? radii[radii.length - 1] : 0);
-  }
-
-  private direction(i: number): Pt {
-    const { line } = this, a = line[max(0, i - 1)], b = line[min(line.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
-    return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    const n = line.length; this.dx = new Float64Array(n); this.dy = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const a = line[max(0, i - 1)], b = line[min(n - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      this.dx[i] = (b[0] - a[0]) / l; this.dy[i] = (b[1] - a[1]) / l;
+    }
   }
 
   /** From coordinates on the fur to the place where that hair is right now. */
   at(s: number, v: number): Pt {
     const { line, radii, length } = this, last = line.length - 1, walked = s * this.total - this.lead;
     const inside = max(0, min(1, walked / length)) * last, i = min(last - 1, floor(inside)), f = inside - i;
-    const a = this.direction(i), b = this.direction(i + 1), dx = mix(a[0], b[0], f), dy = mix(a[1], b[1], f), l = hypot(dx, dy) || 1, tx = dx / l, ty = dy / l;
+    const dx = mix(this.dx[i], this.dx[i + 1], f), dy = mix(this.dy[i], this.dy[i + 1], f), l = hypot(dx, dy) || 1, tx = dx / l, ty = dy / l;
     const r = mix(radii[i], radii[i + 1], f), over = walked < 0 ? walked : max(0, walked - length), narrow = sqrt(max(0.04, 1 - (over / r) ** 2));
     const x = mix(line[i][0], line[i + 1][0], f) + tx * over, y = mix(line[i][1], line[i + 1][1], f) + ty * over;
     return [x - ty * v * r * narrow, y + tx * v * r * narrow];
@@ -41,12 +44,12 @@ export class Skin {
 
   /** A brushed lick of fur between two places, pointed at both ends. `width` is in units of `v`. */
   streak(c: CanvasRenderingContext2D, from: Pt, to: Pt, width: number, color: string, bow = 0.06) {
-    const top: Pt[] = [], low: Pt[] = [];
+    const pts: Pt[] = new Array(22);
     for (let i = 0; i <= 10; i++) {
       const t = i / 10, s = mix(from[0], to[0], t), v = mix(from[1], to[1], t) + bow * sin(t * PI), w = width * 0.5 * sin(PI * min(1, 0.1 + t * 0.9)) ** 0.8;
-      top.push(this.at(s, v - w)); low.unshift(this.at(s, v + w));
+      pts[i] = this.at(s, v - w); pts[21 - i] = this.at(s, v + w);
     }
-    this.fill(c, [...top, ...low], color);
+    this.fill(c, pts, color);
   }
 
   /** Brindle: a patch that is made of strands in several colours, with the dark fur showing between them. */
@@ -66,22 +69,22 @@ export class Skin {
 
   /** A stripe across, `width` in pixels, running out to a point. */
   stripe(c: CanvasRenderingContext2D, s: number, from: number, to: number, width: number, color: string, lean = 0) {
-    const left: Pt[] = [], right: Pt[] = [];
+    const pts: Pt[] = new Array(18);
     for (let i = 0; i <= 8; i++) {
       const t = i / 8, v = mix(from, to, t), at = s + lean * t, w = (width / this.total) * 0.5 * (1 - t ** 2.2);
-      left.push(this.at(at - w, v)); right.unshift(this.at(at + w, v));
+      pts[i] = this.at(at - w, v); pts[17 - i] = this.at(at + w, v);
     }
-    this.fill(c, [...left, ...right], color);
+    this.fill(c, pts, color);
   }
 
   /** A ring all the way round. */
   ring(c: CanvasRenderingContext2D, s: number, width: number, color: string, bend = 0.4) {
-    const left: Pt[] = [], right: Pt[] = [];
+    const pts: Pt[] = new Array(18), w = width / this.total / 2;
     for (let i = 0; i <= 8; i++) {
-      const v = -1.15 + (i / 8) * 2.3, at = s + ((1 - v * v) * bend * width) / this.total, w = width / this.total / 2;
-      left.push(this.at(at - w, v)); right.unshift(this.at(at + w, v));
+      const v = -1.15 + (i / 8) * 2.3, at = s + ((1 - v * v) * bend * width) / this.total;
+      pts[i] = this.at(at - w, v); pts[17 - i] = this.at(at + w, v);
     }
-    this.fill(c, [...left, ...right], color);
+    this.fill(c, pts, color);
   }
 
   /** A patch with a furry edge. Always the same edge, or the markings would crawl. */
@@ -94,12 +97,12 @@ export class Skin {
 
   /** Everything between two furry edges, each given as a function of `s`. */
   zone(c: CanvasRenderingContext2D, from: number, to: number, low: (t: number) => number, high: (t: number) => number, color: string, jag = 0.08, n = 18) {
-    const a: Pt[] = [], b: Pt[] = [];
+    const pts: Pt[] = new Array(2 * n + 2);
     for (let i = 0; i <= n; i++) {
       const t = i / n, s = mix(from, to, t), j = i % 2 ? jag : -jag, x = low(t), y = high(t);
-      a.push(this.at(s, abs(x) > 1 ? x : x + j)); b.unshift(this.at(s, abs(y) > 1 ? y : y - j));
+      pts[i] = this.at(s, abs(x) > 1 ? x : x + j); pts[2 * n + 1 - i] = this.at(s, abs(y) > 1 ? y : y - j);
     }
-    this.fill(c, [...a, ...b], color);
+    this.fill(c, pts, color);
   }
 
   /** The last part of it in another colour: socks and tail tips. */

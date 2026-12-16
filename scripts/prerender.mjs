@@ -30,6 +30,11 @@ try {
   const portrait = assets.find((name) =>
     name.startsWith("vincent-may-about-cutout-v3-"),
   );
+  // The homepage draws its hill as soon as the scene arrives: fetch it alongside the app. The cats come after.
+  const scene = assets
+    .filter((name) => /^scene-.*\.js$/.test(name))
+    .map((name) => `<link rel="modulepreload" crossorigin href="/assets/${name}">`)
+    .join("");
   const paths = [
     "/",
     "/legal-notice",
@@ -93,6 +98,7 @@ try {
         /(<meta property="og:locale" content=")[^"]*/,
         "$1en_GB",
       );
+    if (path === "/") html = html.replace("</head>", `${scene}</head>`);
     if (notFound || legalName) html = html.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
     const directory = path === "/" ? "dist" : join("dist", path.slice(1));
     await mkdir(directory, { recursive: true });
