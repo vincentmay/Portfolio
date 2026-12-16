@@ -35,7 +35,7 @@ function fresh<K extends string>(world: Household, can: Record<K, boolean>, pend
   const all = (Object.keys(can) as K[]).filter((k) => can[k]),
     seen = [...world.appeared.kinds, family(pending)],
     unused = all.filter((k) => !seen.includes(family(k))),
-    from = unused.length ? unused : all.filter((k) => family(k) !== seen[0]);
+    from = unused.length ? unused : all.filter((k) => family(k) !== seen[0] && family(k) !== seen[2]);
   return from[Math.floor(random() * from.length)] ?? all[0];
 }
 
@@ -757,6 +757,7 @@ export class Resident {
         this.waits = { act: "emerge", hold: 0 };
       }
       if (this.waits) this.waits.way = way; // it only counts once somebody sees it
+      else arrived(world, way);
       return;
     }
     if (this.gone < (this.marla ? 1 : 1.8)) return;
@@ -782,7 +783,7 @@ export class Resident {
       drop: level(to) - view.y < view.h * 0.5, // not all the way down the window
       bound: true,
     };
-    const way = fresh(world, can);
+    const way = fresh(world, can, this.other.waits?.way);
     arrived(world, way);
     if (way === "peek") peek(this, to, this.other.x > tree!.x ? -1 : 1);
     else if (way === "climb") scramble(this, to);

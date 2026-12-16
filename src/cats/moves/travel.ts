@@ -240,7 +240,7 @@ export function stroll(resident: Resident, el: HTMLElement) {
 export function drop(resident: Resident, el: HTMLElement, aside = false) {
   place(resident, el);
   resident.do("duck", 1e9);
-  resident.clock = 1; // out of sight from the start until then
+  resident.clock = resident.sink = 1; // out of sight from the start until then
   resident.waits = {
     act: "duck",
     hold: 1,
@@ -252,10 +252,11 @@ export function drop(resident: Resident, el: HTMLElement, aside = false) {
       resident.x = !aside
         ? x - resident.cat.facing * between(40, 90) * size
         : x - view.x > view.w / 2
-          ? view.x + view.w + 90 * size
-          : view.x - 90 * size;
+          ? view.x + view.w + 180 * size
+          : view.x - 180 * size;
       resident.y = aside ? l.y - 70 * size : view.y - 160 * size;
       resident.face(x - resident.x);
+      snap(resident); // facing where she is going before she takes off
       resident.was = { x: resident.x, y: resident.y };
       leap(resident, el, "front", along, true, true, aside ? 1 : 0.4);
     },
