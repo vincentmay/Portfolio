@@ -3,7 +3,8 @@ import { Link, useParams } from "@tanstack/react-router";
 import { useDocument } from "../app/page";
 import { showcase, work, words as t, type CaseStudy, type ProjectImage } from "../portfolio";
 import { Art, Words } from "../hill/drawn";
-import { frame, patch, underline } from "../hill/sketch";
+import { arrow, brand, frame, patch, underline } from "../hill/sketch";
+import { logoFor } from "../hill/logos";
 import { Sheet, Title } from "./Sheet";
 
 /** A screenshot on a scribbled patch, with a pencil frame around it. Cats may sit on the frame. */
@@ -56,9 +57,7 @@ const Cta = ({
   <a className={main ? "cta main" : "cta"} href={href} target="_blank" rel="noreferrer">
     {main && <Art svg={patch(300, 80, seed, 9, 4, 8)} />}
     <span>{children}</span>
-    <span className="arrow" aria-hidden="true">
-      ↗
-    </span>
+    <Art svg={arrow(seed)} />
     <Art svg={frame(seed)} />
   </a>
 );
@@ -102,12 +101,16 @@ function Study({ project }: { project: CaseStudy }) {
             <dt>Built with</dt>
             <dd>
               <ul>
-                {project.stack.map((name, i) => (
-                  <li key={name}>
-                    {name}
-                    <Art svg={frame(s + i)} />
-                  </li>
-                ))}
+                {project.stack.map((name, i) => {
+                  const logo = logoFor(name);
+                  return (
+                    <li key={name}>
+                      {logo && <Art svg={brand(logo, s + 100 + i)} />}
+                      {name}
+                      <Art svg={frame(s + i)} />
+                    </li>
+                  );
+                })}
               </ul>
             </dd>
           </div>

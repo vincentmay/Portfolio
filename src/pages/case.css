@@ -206,12 +206,25 @@ html:has(.case) {
 }
 .case .stack li {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   padding: 3px 13px;
   font-size: 14px;
   font-weight: 650;
 }
 .case .stack .frame path {
   stroke-width: 1.8;
+}
+.case .brand {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  overflow: visible;
+}
+.case .brand > g > path {
+  stroke-width: 1.1px;
+  vector-effect: non-scaling-stroke;
 }
 .case .ctas {
   display: flex;
@@ -231,7 +244,11 @@ html:has(.case) {
 .case .cta > span {
   position: relative;
 }
-.case .cta .arrow {
+.case .cta .out {
+  position: relative;
+  align-self: center;
+  width: 15px;
+  height: 15px;
   color: var(--indigo);
 }
 .case .cta.main .patch {

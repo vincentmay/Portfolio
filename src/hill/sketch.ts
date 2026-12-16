@@ -4,6 +4,7 @@
  */
 import { lettering } from "./letters";
 import { seeded } from "../lib/random";
+import type { Logo } from "./logos";
 
 type Pt = [number, number];
 const { cos, sin, hypot, max, min } = Math;
@@ -109,6 +110,36 @@ export const underline = (seed: number) =>
     ],
     { seed: seed + 1, wobble: 1, passes: 1 },
   ).replace("M", "L")}"/></svg>`;
+
+/**
+ * A logo drawn the way the lettering is: its outline traced, its inside coloured in with two layers
+ * of pencil. Logos are one-colour paths, so their holes stay paper.
+ */
+export function brand({ d, box = "0 0 24 24" }: Logo, seed: number) {
+  const [x, y, w, h] = box.trim().split(/[\s,]+/).map(Number),
+    k = max(w, h) / 24,
+    id = `b${seed}`,
+    fill = (gap: number, angle: number, width: number, o: number) =>
+      `<path d="${scrawl(w / k, h / k, { gap, angle, seed: seed * 13 + o, bleed: 1 })}" transform="translate(${x} ${y}) scale(${f(k)})" stroke-width="${width}"/>`;
+  return `<svg class="brand" viewBox="${box}"><clipPath id="${id}"><path d="${d}"/></clipPath><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><g clip-path="url(#${id})">${fill(1.7, -0.95, 1, 1)}${fill(2.2, -0.55, 0.6, 2)}</g><path d="${d}"/></g></svg>`;
+}
+
+/** The arrow on a link that leaves the site: a stroke and a head, drawn in one go. */
+export const arrow = (seed: number) =>
+  `<svg class="out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${rough(
+    [
+      [4, 20],
+      [19, 5],
+    ],
+    { seed, wobble: 0.6, step: 8 },
+  )}${rough(
+    [
+      [8, 4.5],
+      [19.5, 4.5],
+      [19.5, 16],
+    ],
+    { seed: seed + 1, wobble: 0.6, step: 6 },
+  )}" stroke-width="2.4"/></svg>`;
 
 const STAR = "M0-50Q4-6 34 0Q4 6 0 50Q-4 6-34 0Q-4-6 0-50Z";
 /** The star from his necklace, coloured in three times. The three take turns, so it never sits still. */
