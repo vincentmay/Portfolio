@@ -117,7 +117,9 @@ export function perform(resident: Resident, q: Pose) {
       q.gazeX = look * 0.9 * dir;
       q.gazeY = look * clamp((-64 - ty) * -0.02, -1, 1);
       if (n !== resident.pulls) {
-        if (n > resident.pulls && tx < 62) knock(world, resident);
+        // it only moves if her paw got there
+        const touched = tx > 16 && tx < 62 && ty > -92 && ty < -12;
+        if (n > resident.pulls && touched) knock(world, resident);
         resident.pulls = n;
       }
       q.sly = 0.5 + min(1, t / 7) * 0.14 + stare * 0.12 - look * 0.28;

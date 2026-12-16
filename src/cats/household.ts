@@ -161,7 +161,8 @@ export class Household {
         );
       if (!el.dataset.cue) continue;
       this.waited.set(el, 0);
-      document.querySelector(el.dataset.cue)!.closest("a, button")!.addEventListener(
+      const part = document.querySelector(el.dataset.cue)!;
+      (part.closest("a, button") ?? part).addEventListener(
         "click",
         () => {
           // finally

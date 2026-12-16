@@ -5,6 +5,7 @@ import type { Resident } from "../resident";
 import { kindOf, ledge } from "../ledges";
 import { goTo, walk } from "../moves/travel";
 import { decide } from "../mind/decide";
+import { calm } from "../device";
 
 const { abs } = Math;
 
@@ -40,14 +41,15 @@ export function reach(home: Household, c: Resident) {
   };
 }
 
-/** She touched it. It swings away from her paw and back. */
+/** She touched it. It swings away from her paw and back, on top of any tilt it already has. */
 export function knock(home: Household, c: Resident) {
+  if (calm.matches) return;
   const cue = c.perch?.dataset.cue ? c.perch : home.cue,
     el = cue && document.querySelector<Element>(cue.dataset.cue!),
     d = -c.cat.facing;
   el?.animate(
     { rotate: ["0deg", `${7 * d}deg`, `${-3 * d}deg`, `${d}deg`, "0deg"] },
-    { duration: 900, easing: "ease-out" },
+    { duration: 900, easing: "ease-out", composite: "add" },
   );
 }
 
