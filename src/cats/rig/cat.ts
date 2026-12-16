@@ -66,7 +66,7 @@ export class Cat {
   /** Takes away whatever is behind the thing she lies on. One leg always is. */
   cover?: (c: CanvasRenderingContext2D) => void;
   emote?: { kind: Emote; age: number };
-  /** At work: a turtleneck, jeans and glasses for Marla, a pinstripe suit and a red tie for Manuka. */
+  /** At work: a black turtleneck and glasses for Marla, a pinstripe jacket and a red tie for Manuka. */
   dressed = false;
   constructor(
     readonly coat: Coat,
@@ -264,10 +264,15 @@ export class Cat {
 
     const tail: Part =
         p.stow > 0.985 ? ({ path: new Path2D(), color: this.ink.base } as Part) : drawTail(this, k),
-      wear = (q: Part, low = false) => {
-        if (this.dressed) q.marks = () => cloth(this, c, low);
+      wear = (q: Part, arm = false) => {
+        const { marks, skin } = q;
+        if (this.dressed && skin)
+          q.marks = () => {
+            marks?.();
+            cloth(this, c, skin, arm);
+          };
         return q;
-      }, // at work her coat is under her clothes
+      }, // at work: a sweater or a jacket over her coat, and sleeves down to her wrists
       body = wear(drawBody(this, k)),
       now = c.getTransform(),
       far: Part[] = [],
@@ -285,7 +290,7 @@ export class Cat {
     if ((p.tuck < 0.92 || hang) && p.blur < 0.5) {
       if (!hang || this.cover) {
         const [leg, foot] = drawHind(this, k, false);
-        (lies ? front : far).push(wear(join(leg, foot), true));
+        (lies ? front : far).push(join(leg, foot));
       }
       (lies || (sq && up(p.ffY) && p.fore < 1.5)
         ? front
@@ -296,10 +301,10 @@ export class Cat {
             : sq && !behind
               ? near
               : far
-      ).push(wear(drawArm(this, k, false)));
+      ).push(wear(drawArm(this, k, false), true));
       const [leg, foot] = drawHind(this, k, true);
-      if (sits > 0.2) near.push(wear(leg, true), wear(haunch(this, k, sits), true), foot);
-      else (lies ? front : sq || (folded && !hang) ? far : near).push(wear(join(leg, foot), true));
+      if (sits > 0.2) near.push(leg, haunch(this, k, sits), foot);
+      else (lies ? front : sq || (folded && !hang) ? far : near).push(join(leg, foot));
       (lies || up(p.fnY)
         ? front
         : p.fore > 2.5
@@ -307,7 +312,7 @@ export class Cat {
           : (behind && sq) || (folded && !hang)
             ? far
             : near
-      ).push(wear(drawArm(this, k, true)));
+      ).push(wear(drawArm(this, k, true), true));
     }
     const own = p.wrap < 0.5 && (!sq || lies),
       webs = own && p.puff < 0.2 ? web(this, body, tail) : [];

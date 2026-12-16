@@ -890,11 +890,12 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     walk(
       from,
       [
+        // Every 160px, or it wanders back in over a long race
         ...(race
-          ? ([
-              [edge, race.t - 80],
-              [edge, race.b],
-            ] as [number, number][])
+          ? Array.from(
+              { length: Math.ceil((race.b - race.t + 80) / 160) + 1 },
+              (_, i): [number, number] => [edge, Math.min(race.b, race.t - 80 + i * 160)],
+            )
           : []),
         [beside, last.t - (phone ? 190 : 150)],
         [beside, last.t - 20],

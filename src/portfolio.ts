@@ -527,14 +527,21 @@ export const words = {
     "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
   team: {
-    title: "The team",
+    title: "Cat-Driven Development",
+    /** After the Agile Manifesto: what they value, over what everyone else does. */
+    values: "We have come to value",
+    manifesto: [
+      ["Naps", "meetings"],
+      ["Breakfast at 6:00", "the backlog"],
+      ["Sitting on the keyboard", "code review"],
+    ],
     members: [
-      { name: "Marla", role: "Chief Cuddle Officer" },
-      { name: "Manuka", role: "Chief Food Officer" },
+      { name: "Marla", role: "Chief Executive Officer" },
+      { name: "Manuka", role: "Chief Operating Officer" },
     ],
     normie: "average dev",
     chart:
-      "A doodle of two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
+      "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
   },
   contactBody:
     "For product engineering roles, collaboration, or questions about these projects, contact me by email.",

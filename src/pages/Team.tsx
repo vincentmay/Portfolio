@@ -16,15 +16,18 @@ const curve = (a: Pt, b: Pt, c: Pt, d: Pt, n = 14) =>
     ];
   });
 
-/** Everyone else: steady, all day. The team: out from behind their desks, along the floor, then straight up. */
+/**
+ * Everyone else: steady, all day. The team: out from behind their desks, along the floor, then straight up.
+ * Both run in from far left of the picture, which a wide screen shows.
+ */
 const normie: Pt[] = [
-  [8, 272],
-  [880, 266],
+  [-420, 216],
+  [880, 208],
 ];
 const team: Pt[] = [
-  [20, 452],
-  [610, 448],
-  ...curve([610, 448], [790, 446], [872, 360], [888, 64]),
+  [-420, 394],
+  [610, 389],
+  ...curve([610, 389], [790, 387], [872, 310], [888, 54]),
 ];
 
 /** Something that rides the tip of a line: the arrowhead turns with it, the face stays upright. */
@@ -65,14 +68,24 @@ const picture = `
   )}
 </g>`;
 
-/** Marla and Manuka, at work. They race the average developer, and each has a nameplate to sit on. */
+/** Cat-Driven Development: what Marla and Manuka value, how that works out against the average developer, and a nameplate each to sit on. */
 export function Team() {
   return (
     <div className="team">
-      <h3 aria-label={t.title}>
-        <Words text={t.title} seed={83} look="outline" perch={false} />
-      </h3>
-      <svg viewBox="0 0 1000 500" preserveAspectRatio="xMaxYMid slice" role="img" aria-label={t.chart}>
+      <div className="cdd">
+        <h3 aria-label={t.title}>
+          <Words text={t.title} seed={83} look="outline" perch={false} />
+        </h3>
+        <p>{t.values}</p>
+        <ul>
+          {t.manifesto.map(([ours, theirs]) => (
+            <li key={ours}>
+              <b>{ours}</b> over <s>{theirs}</s>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <svg viewBox="0 0 1000 435" preserveAspectRatio="xMaxYMid meet" role="img" aria-label={t.chart}>
         <g dangerouslySetInnerHTML={{ __html: picture }} />
       </svg>
       <div className="desks">
