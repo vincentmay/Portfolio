@@ -1,0 +1,120 @@
+/** Colours, and how the two of them are built. */
+import type { Pt } from "./pencil";
+
+export type Coat = "calico" | "tabby";
+
+export type Theme = { paper: string; lead: string; ginger: string; blush: string };
+
+/** What comes out of her eyes, very rarely. */
+export const LASER = "#e2563c";
+
+export const theme: Theme = {
+  paper: "#f1eee6",
+  lead: "#26211d",
+  ginger: "#dc9a5f",
+  blush: "#e59a8c",
+};
+
+/** Their real colours, taken from photos and calmed down a little. */
+export const inks = {
+  calico: {
+    base: "#2d2724",
+    far: "#231e1b",
+    dark: "#2d2724",
+    back: "#2d2724",
+    soft: "#e9bd8d",
+    warm: "#d99a62",
+    deep: "#9a6238",
+    glow: "#efcfa6",
+    white: "#fbf6ec",
+    paw: "#fbf6ec",
+    ear: "#c9978a",
+    nose: "#dc8f86",
+    eye: "#ccd06f",
+    seam: "#7d6957",
+    hint: "#75624f",
+  },
+  tabby: {
+    base: "#8c8071",
+    far: "#71665a",
+    dark: "#3a322b",
+    back: "#6a5f53",
+    soft: "#b3a796",
+    warm: "#a67c58",
+    deep: "#7d5c40",
+    glow: "#b3a796",
+    white: "#f3ece0",
+    paw: "#a89c8c",
+    ear: "#c4a598",
+    nose: "#b5654f",
+    eye: "#b9cd98",
+    seam: "#3a322b",
+    hint: "#4a4037",
+  },
+};
+
+/**
+ * Two bodies, and either one should be clear from her shadow alone. Manuka stands on long legs, with a small
+ * pointed face, tall ears and a bottle brush held straight up. Marla is a loaf: low, round, broad in the cheeks,
+ * with small ears far apart and a shorter tail that runs out to a point.
+ */
+export type Build = {
+  long: number;
+  rise: number;
+  plump: number;
+  head: Pt;
+  ear: Pt;
+  tail: number;
+  tailWidth: number;
+  limb: number;
+  eye: Pt;
+  gap: number;
+  lid: number;
+  sag: number;
+  waist: number;
+  cheek: number;
+  brush: number;
+  carry: number;
+  loose: number;
+};
+
+export const builds: Record<Coat, Build> = {
+  calico: {
+    long: 1.06,
+    rise: 9.5,
+    plump: -1.6,
+    head: [24.5, 22.5],
+    ear: [0.84, 1.82],
+    tail: 1.46,
+    tailWidth: 5.3,
+    limb: -0.5,
+    eye: [17, 20.5],
+    gap: 25,
+    lid: 1,
+    sag: -0.8,
+    waist: 3.6,
+    cheek: -0.11,
+    brush: 0.34,
+    carry: -0.3,
+    loose: 0.04,
+  },
+  tabby: {
+    long: 1.04,
+    rise: 3,
+    plump: 6,
+    head: [29, 23.5],
+    ear: [0.93, 1.45],
+    tail: 1.12,
+    tailWidth: 6.4,
+    limb: 1.4,
+    eye: [15.5, 18.5],
+    gap: 25,
+    lid: 0.94,
+    sag: 1.8,
+    waist: 1,
+    cheek: 0.1,
+    brush: -0.4,
+    carry: 0.12,
+    loose: 0.11,
+  },
+};

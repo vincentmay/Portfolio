@@ -13,7 +13,7 @@ Use the Node version in `.node-version` and pnpm (the version named by
 ```sh
 pnpm install
 pnpm dev
-pnpm run check           # TypeScript, build, prerendering, assets, geometry, budgets
+pnpm run check           # TypeScript, build, prerendering, assets, budgets
 pnpm run check:release   # Reject legal publication placeholders
 pnpm preview             # Inspect the production build
 ```
@@ -29,18 +29,21 @@ redirect (`public/_redirects`).
 ## Maintenance
 
 - Copy and project images: `src/portfolio.ts`.
-- Search titles and descriptions: `words.en` and each project's `seo` fields in
+- Search titles and descriptions: `words` and each project's `seo` fields in
   `src/portfolio.ts`, shared by prerendering and client navigation. Keep the
   fallback head in `index.html` aligned with the homepage.
-- Homepage and case studies: `src/hill/`. `Hill.tsx` and `Case.tsx` hold all words,
-  links and pictures; `scene.ts` draws the landscape and `cats.ts` runs the two cats.
-- Styling: `src/styles.css` for what every page shares, `src/hill/hill.css` and
-  `src/hill/case.css` for the rest.
+- Pages: `src/pages/`, with `home.css` and `case.css` beside them. `src/styles.css` is what
+  every page shares, `src/app/` is the router and the document head.
+- Landscape: `src/hill/`. `scene.ts` draws it, `sketch.ts`, `letters.ts` and `grain.ts` are
+  the pencil, the lettering and the paper.
+- Cats: `src/cats/`. `household.ts` runs the two of them and reads their `data-` attributes
+  from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
+  out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
+- What both share: `src/lib/`.
 - Animation board: `/dev/board.html` on the dev server plays every cat animation by
   number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
   the last four seconds for a note. It is not part of the build.
-- Operator details and privacy notice: `src/routes/Legal.tsx`.
-- Pendant model: `src/brand/pendant-model.ts`. `pnpm run model:export` exports the GLB.
+- Operator details and privacy notice: `src/pages/Legal.tsx`.
 - Favicon, touch icon and share picture are plain files in `public/`.
 
 Public images use WebP with responsive derivatives and reserved proportions.
@@ -67,7 +70,8 @@ are not Minecraft gameplay screenshots. No adoption or impact metrics are
 invented; private repositories do not have broken public source links.
 
 The Python tools in `scripts/` prepare Blockwright schematics and responsive
-captures using the sibling checkout's environment. Capture intermediates and
+captures using the sibling checkout's environment; `three` is a dev dependency for their
+studio page only. Capture intermediates and
 provenance stay in ignored `.preview/`; only selected WebPs are published.
 Keep font license files with their assets. Recheck the privacy notice before
 introducing third-party services or changing the hosting setup.

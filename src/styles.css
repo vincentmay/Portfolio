@@ -1,4 +1,4 @@
-/* What every page shares. Each page brings its own look: src/hill/hill.css and src/hill/case.css. */
+/* What every page shares. Each page brings its own look: src/pages/home.css and src/pages/case.css. */
 @font-face {
   font-family: Manrope;
   font-style: normal;

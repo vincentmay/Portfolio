@@ -12,7 +12,7 @@ These are hard rules: break one only with the user's explicit word.
 1. **Publishing.** Every commit on `main` goes live on vincentmay.com. Merge or push to `main`
    only when asked; a merged PR is a release.
 2. **Personal and legal details.** The operator details and privacy notice in
-   `src/routes/Legal.tsx` are legally required and personal. Change them only when asked, never
+   `src/pages/Legal.tsx` are legally required and personal. Change them only when asked, never
    invent them, and keep `pnpm run check:release` passing.
 3. **Privacy.** The site has no analytics, trackers, third-party embeds, fonts or images from other
    hosts. Adding one also changes the privacy notice: ask first.
@@ -53,7 +53,7 @@ Before calling a change done, say which of these applied:
 | ---------------- | ----------------------------------------------------------------------------- |
 | Set up           | `pnpm install --frozen-lockfile` (Node from `.node-version`)                  |
 | Dev server       | `pnpm dev`; `/dev/board.html` plays every cat animation                       |
-| What CI runs     | `pnpm run check` (types, build, prerender, smoke, model, budgets) and `pnpm run check:release` |
+| What CI runs     | `pnpm run check` (types, build, prerender, smoke, budgets) and `pnpm run check:release` |
 | Production build | `pnpm run build`, then `pnpm preview`                                         |
 
 ## Verify

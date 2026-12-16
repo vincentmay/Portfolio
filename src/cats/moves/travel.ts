@@ -1,0 +1,307 @@
+/** Getting from one place to another: walking, leaping, climbing, hiding. */
+import type { Resident } from "../resident";
+import { between, clamp } from "../motion";
+import { dip, kindOf, ledge } from "../ledges";
+import { type Act, GRAB, reachUp } from "../acts";
+import { type Pose, poses, rest } from "../rig/poses";
+import { view } from "../../lib/view";
+import { nearestPerch } from "../mind/places";
+
+const { max, sign, min, random, abs, hypot, PI } = Math;
+
+export function walk(
+  resident: Resident,
+  along: number,
+  act: "walk" | "run" | "rub" | "sneak" | "strut" = "walk",
+  after?: () => void,
+) {
+  if (!resident.perch) return;
+  const edge = 30 * resident.size;
+  resident.goal = clamp(along, edge, max(edge + 1, ledge(resident.perch).width - edge));
+  resident.face(resident.goal - resident.along);
+  resident.pace = resident.brake = 0;
+  resident.gait = between(0.93, 1.08);
+  resident.phase = act === "run" ? 0.07 : resident.marla ? 0.9 : 0.84;
+  resident.do(act, 40, after);
+}
+
+/** After something that will not hold still. She keeps her speed, and turning round at that speed takes some doing. */
+export function race(resident: Resident, along: number) {
+  if (!resident.perch) return;
+  if (resident.act !== "run" || resident.goal === undefined)
+    return walk(resident, along, "run", () => resident.do("crouch", 3));
+  resident.keen = 0.15;
+  const edge = 30 * resident.size,
+    to = clamp(along, edge, max(edge + 1, ledge(resident.perch).width - edge)),
+    d = sign(to - resident.along);
+  resident.clock = min(resident.clock, 1);
+  resident.goal = to;
+  if (d && d !== resident.cat.facing) {
+    if (resident.pace > 420) {
+      resident.glide = -d * resident.pace * 0.6 * resident.size;
+      resident.dent(-6);
+    }
+    resident.pace *= 0.1;
+    resident.face(d);
+  }
+}
+
+export function leap(
+  resident: Resident,
+  to: HTMLElement,
+  then?: Act,
+  along?: number,
+  exact = false,
+  now = false,
+  lift = 1,
+) {
+  const l = ledge(to),
+    edge = min(40 * resident.size, l.width / 2),
+    kind = kindOf(to);
+  let spot =
+    along ?? clamp(resident.x - l.left + (random() - 0.5) * 320, edge, max(edge, l.width - edge));
+  if (kind === "cue") spot = l.width / 2;
+  else if (!exact && abs(resident.other.spot.y - l.y - dip(to, l.width / 2)) < 70 * resident.size) {
+    const taken = resident.other.spot.x - l.left,
+      gap = 150 * resident.size;
+    if (abs(spot - taken) < gap)
+      spot = taken + gap < l.width - edge ? taken + gap : taken - gap > edge ? taken - gap : spot;
+  }
+  const dx = l.left + spot - resident.x,
+    dy = l.y + dip(to, spot) - resident.y;
+  const short =
+    resident.marla &&
+    !now &&
+    !resident.cat.carrying &&
+    dy < -60 &&
+    l.width > 160 &&
+    kind !== "text" &&
+    resident.mode === "ground" &&
+    random() < 0.14; // she misjudges it and has to climb
+  const go = () => {
+    const { marla, size } = resident,
+      g = 2200 * size,
+      far = hypot(dx, dy) / size,
+      high =
+        max(0, -dy) +
+        min((22 + abs(dx / size) * 0.15) * (marla ? 0.88 : 1.15), 110) *
+          size *
+          lift *
+          (short ? 0.35 : exact ? 1 : between(0.9, 1.14)),
+      time = max(0.3, Math.sqrt((2 * high) / g) + Math.sqrt((2 * max(0, high + dy)) / g)),
+      push =
+        resident.perch && resident.mode === "ground"
+          ? then === "big"
+            ? 0.03
+            : marla
+              ? 0.13
+              : 0.09
+          : 0; // how high decides how long. the same gravity for everybody
+    resident.flight = {
+      x: resident.x,
+      y: resident.y,
+      to,
+      along: spot,
+      t: -push / time,
+      time,
+      lift: (g * time * time) / 8,
+      then,
+      short,
+      push,
+      far,
+      ...(short ? { grab: 2 as const, low: GRAB * size } : {}),
+    };
+    resident.reachOf = far;
+    resident.mode = "air";
+    resident.act = "leap";
+    resident.perch = resident.veil = resident.bolt = undefined;
+    resident.goal = undefined;
+    if (!push) resident.squashV = 3;
+    resident.loose = false;
+    resident.low = 0;
+  };
+  if (!now) resident.face(dx);
+  if (resident.mode !== "ground" || now) go();
+  else resident.do("wiggle", resident.marla ? 0.62 : 0.5, go);
+}
+
+/** Put her somewhere nobody is looking. */
+export function place(resident: Resident, el: HTMLElement) {
+  const l = ledge(el),
+    edge = min(52 * resident.size, l.width / 2),
+    o = resident.other;
+  let along = between(edge, l.width - edge);
+  if (o.perch === el && abs(o.along - along) < 160 * resident.size)
+    along = o.along > l.width / 2 ? edge : l.width - edge;
+  resident.mode = "ground";
+  resident.perch = el;
+  resident.along = along;
+  resident.goal =
+    resident.errand =
+    resident.after =
+    resident.flight =
+    resident.veil =
+    resident.bolt =
+      undefined;
+  resident.loose = false;
+  resident.low = resident.sink = resident.vx = resident.vy = resident.spin = 0;
+  resident.face(along > l.width / 2 ? -1 : 1);
+  remember(resident, el);
+  Object.assign(resident.cat.pose, rest, poses.front);
+  snap(resident);
+  resident.cat.turn = resident.cat.facing; // whatever she was doing elsewhere, the tail does not get here first
+}
+
+/** No time to turn round: she is already facing that way, and nothing about her is still in motion. */
+export function snap(resident: Resident) {
+  resident.cat.settle();
+  resident.frame = 1;
+  for (const k in resident.pace2) resident.pace2[k as keyof Pose] = 0;
+  resident.phi = resident.cat.facing > 0 ? 0 : PI;
+  resident.phiV = 0;
+  resident.cat.turn = resident.cat.facing;
+  const { yaw, pitch } = resident.cat.pose;
+  resident.nod = { yaw, pitch, tilt: 0, t: 0, on: false };
+}
+
+export function remember(resident: Resident, el: HTMLElement) {
+  if (resident.places[0] !== el) {
+    resident.places.unshift(el);
+    resident.places.length = min(resident.places.length, 4);
+  }
+}
+
+/** She has been behind it all along: two ears, two eyes, then the rest of her. */
+export function emerge(
+  resident: Resident,
+  el: HTMLElement,
+  then: () => void = () => resident.do("front", between(1.5, 3)),
+) {
+  place(resident, el);
+  resident.sink = 1;
+  resident.do("emerge", 2.1, then);
+}
+
+/** A third way to turn up: two paws on the edge, a lot of kicking, and up. */
+export function scramble(
+  resident: Resident,
+  el: HTMLElement,
+  then: () => void = () => resident.do("front", between(1.5, 3)),
+) {
+  // from below the window, paws first, and she only just gets hold of it
+  place(resident, el);
+  Object.assign(resident.cat.pose, poses.hang, reachUp);
+  const l = ledge(el),
+    { along } = resident;
+  resident.x = l.left + along - resident.cat.facing * between(10, 60) * resident.size;
+  resident.y = view.y + view.h + 150 * resident.size;
+  resident.was = { x: resident.x, y: resident.y };
+  resident.errand = then;
+  leap(resident, el, "front", along, true, true, 0.5);
+  if (resident.flight)
+    Object.assign(resident.flight, { short: true, grab: 1, low: GRAB * resident.size });
+}
+
+/** Further down the page, where nobody has looked yet: she is already hanging there when you arrive, and has been for a while. */
+export function cling(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  Object.assign(resident.cat.pose, poses.hang);
+  climbUp(resident, () => resident.do("front", between(1.5, 3)));
+  resident.clings = true;
+}
+
+/** She comes up with her back to you, turns round, and needs a moment. */
+export function climbUp(resident: Resident, then: () => void) {
+  resident.do("hang", 2.5, () => {
+    resident.phi = -PI / 2 + resident.cat.facing * 0.06;
+    resident.dent(-4);
+    resident.do("sit", 1.1, () => resident.do("phew", 2.1, then));
+  });
+}
+
+/** The other way to turn up: behind the tree. One eye first, then nothing, then all of her. */
+export function peek(
+  resident: Resident,
+  on: HTMLElement,
+  side: number,
+  then: () => void = () => resident.do("front", between(2, 3.5)),
+) {
+  const tree = resident.world.tree();
+  if (!tree) return emerge(resident, on, then);
+  const l = ledge(on),
+    was = resident.recent.length;
+  place(resident, on);
+  if (!was) resident.note("peek");
+  resident.veil = { ...tree, side };
+  resident.along = tree.x - l.left - side * 11 * resident.size;
+  resident.cat.facing = side;
+  snap(resident);
+  resident.do("peek", 3.5, () => {
+    if (resident.veil) resident.veil.out = true;
+    walk(resident, tree.x - l.left + side * between(135, 190) * resident.size, "walk", then);
+  });
+}
+
+/** Behind the tree and out again, on whichever side nobody expects. */
+export function hide(resident: Resident) {
+  const tree = resident.world.tree(),
+    on = resident.perch;
+  if (!tree || !on) return false;
+  const l = ledge(on),
+    at = tree.x - l.left,
+    s = sign(resident.along - at) || 1,
+    o = resident.other,
+    gap = 82 * resident.size;
+  if (
+    at < 260 * resident.size ||
+    at > l.width - 260 * resident.size ||
+    (abs(o.y - resident.y) < 60 && abs(o.x - tree.x) < 250 * resident.size)
+  )
+    return false;
+  walk(resident, at + s * gap, "walk", () => {
+    resident.veil = { ...tree, side: s };
+    walk(resident, at - s * gap, "sneak", () => {
+      const side = random() < 0.65 ? -s : s;
+      resident.do("front", between(0.8, 1.6), () =>
+        peek(resident, on, side, () => {
+          resident.smirk = 2.4;
+          resident.do("front", 3);
+        }),
+      );
+    });
+  });
+  return true;
+}
+
+export function duck(resident: Resident, then: () => void) {
+  resident.goal = undefined;
+  resident.do("duck", 0.5, () => {
+    resident.sink = 1;
+    resident.mode = "away";
+    then();
+  });
+}
+
+export function goTo(
+  resident: Resident,
+  x: number,
+  y: number,
+  hurry: boolean,
+  then: () => void,
+  on?: HTMLElement,
+) {
+  const best = on ?? nearestPerch(resident.world, x, y);
+  if (!best || resident.mode !== "ground") return false;
+  const l = ledge(best),
+    along = clamp(
+      x - l.left,
+      34 * resident.size,
+      max(35 * resident.size, l.width - 34 * resident.size),
+    );
+  if (best !== resident.perch) {
+    resident.errand = then;
+    leap(resident, best, "front", along, true);
+  } else if (abs(along - resident.along) < 3) resident.do("stand", 0.1, then);
+  else walk(resident, along, hurry ? "run" : "walk", then);
+  return true;
+}

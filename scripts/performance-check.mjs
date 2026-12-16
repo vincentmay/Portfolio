@@ -1,17 +1,17 @@
-import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 
 // Transfer-size budgets catch accidental eager dependencies and CSS accumulation.
-const assets = await readdir('dist/assets');
+const assets = await readdir("dist/assets");
 for (const [label, pattern, limit] of [
-  ['client JavaScript', /^index-.*\.js$/, 116 * 1024],
-  ['styles', /^index-.*\.css$/, 6 * 1024],
+  ["client JavaScript", /^index-.*\.js$/, 116 * 1024],
+  ["styles", /^index-.*\.css$/, 6 * 1024],
   // The homepage scene and the cats load after first paint.
-  ['scene', /^scene-.*\.js$/, 12 * 1024],
-  ['cats', /^cats-.*\.js$/, 88 * 1024],
+  ["scene", /^scene-.*\.js$/, 12 * 1024],
+  ["cats", /^household-.*\.js$/, 88 * 1024],
 ]) {
-  const files = assets.filter(name => pattern.test(name));
+  const files = assets.filter((name) => pattern.test(name));
   assert.equal(files.length, 1, `Expected one ${label} bundle`);
   const content = await readFile(`dist/assets/${files[0]}`);
   const bytes = gzipSync(content).length;

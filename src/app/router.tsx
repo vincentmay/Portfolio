@@ -6,14 +6,19 @@ import {
   notFound,
   redirect,
 } from "@tanstack/react-router";
-import { Hill } from "../hill/Hill.tsx";
-import { Case, Missing } from "../hill/Case.tsx";
-import { Legal } from "../routes/Legal.tsx";
+import { Home } from "../pages/Home";
+import { Case, Missing } from "../pages/Case";
+import { Legal } from "../pages/Legal";
 import { work } from "../portfolio";
 import { SmoothScroll } from "./SmoothScroll";
 
 function Root() {
-  return <><SmoothScroll /><Outlet /></>;
+  return (
+    <>
+      <SmoothScroll />
+      <Outlet />
+    </>
+  );
 }
 
 const root = createRootRoute({
@@ -30,7 +35,7 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: Hill,
+    component: Home,
   }),
   createRoute({
     getParentRoute: () => root,
@@ -45,23 +50,31 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/legal-notice",
-    component: () => <Legal page="imprint" locale="en" />,
+    component: () => <Legal page="imprint" />,
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/privacy",
-    component: () => <Legal page="privacy" locale="en" />,
+    component: () => <Legal page="privacy" />,
   }),
   // English is the only language, so the old /en prefix leads to the same pages without it.
   createRoute({
     getParentRoute: () => root,
     path: "/en",
-    beforeLoad: () => { throw redirect({ to: "/", replace: true }); },
+    beforeLoad: () => {
+      throw redirect({ to: "/", replace: true });
+    },
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/en/work/$project",
-    beforeLoad: ({ params }) => { throw redirect({ to: "/work/$project", params: { project: moved.get(params.project) ?? params.project }, replace: true }); },
+    beforeLoad: ({ params }) => {
+      throw redirect({
+        to: "/work/$project",
+        params: { project: moved.get(params.project) ?? params.project },
+        replace: true,
+      });
+    },
   }),
 ]);
 

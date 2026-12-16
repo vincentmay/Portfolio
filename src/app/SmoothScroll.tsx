@@ -23,8 +23,7 @@ export function SmoothScroll() {
       }
     };
     const interrupt = () => {
-      if (lenis?.isScrolling === "smooth")
-        lenis.scrollTo(lenis.actualScroll, { immediate: true });
+      if (lenis?.isScrolling === "smooth") lenis.scrollTo(lenis.actualScroll, { immediate: true });
     };
     const start = () => {
       cancelAnimationFrame(frame);
@@ -43,7 +42,8 @@ export function SmoothScroll() {
         stopInertiaOnNavigate: true,
         // Leave zoom gestures, horizontal gestures and native modal scrolling alone.
         virtualScroll: ({ event, deltaX, deltaY }) =>
-          !event.shiftKey && Math.abs(deltaY) >= Math.abs(deltaX) &&
+          !event.shiftKey &&
+          Math.abs(deltaY) >= Math.abs(deltaX) &&
           !document.querySelector("dialog[open]"),
       });
       lenis.on("virtual-scroll", wake);

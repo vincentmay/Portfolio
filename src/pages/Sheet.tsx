@@ -1,0 +1,128 @@
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
+import { words as t } from "../portfolio";
+import { logo } from "../hill/logo";
+import { Art, Words } from "../hill/drawn";
+import { INDIGO } from "../hill/sketch";
+import { paperGrain } from "../hill/grain";
+import { seeded } from "../lib/random";
+import "./case.css";
+
+const email = "contact@vincentmay.com";
+
+/** Fine paper grain, the same as on the homepage. */
+function useGrain() {
+  const grain = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (grain.current) paperGrain(grain.current);
+  }, []);
+  return grain;
+}
+
+/** A low hill for the bottom of the page, coloured in solid. */
+function ground(seed: number) {
+  const r = seeded(seed);
+  let d = "M0 120L0 46";
+  for (let x = 0; x <= 1000; x += 20)
+    d += `L${x} ${(46 - Math.sin((x / 1000) * Math.PI) * 30 + (r() - 0.5) * 3).toFixed(1)}`;
+  return `<svg class="ground" viewBox="0 0 1000 120" preserveAspectRatio="none"><path d="${d}L1000 120Z" fill="currentColor"/></svg>`;
+}
+
+/**
+ * A sheet of the same paper as the homepage, with the mark, a way back to the work and a footer
+ * on a small hill. The case studies, the legal pages and the missing page all use it.
+ */
+export function Sheet({
+  children,
+  back = "work",
+  cats = false,
+}: {
+  children: ReactNode;
+  back?: string;
+  cats?: boolean;
+}) {
+  const grain = useGrain(),
+    root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // Marla and Manuka come along to the case studies. Marla brings Fishy.
+    if (!cats) return;
+    const visit = new AbortController();
+    void import("../cats/household").then(({ Household }) => {
+      if (visit.signal.aborted || !root.current) return;
+      const home = new Household({
+        host: root.current,
+        signal: visit.signal,
+        theme: { paper: "#e7e5dc", lead: "#14120f", ginger: INDIGO },
+      });
+      home.start(null, null);
+      visit.signal.addEventListener("abort", () => home.leave());
+      if (import.meta.env.DEV)
+        void import("../cats/debug").then((cats) => Object.assign(window, { home, cats }));
+    });
+    return () => visit.abort();
+  }, [cats]);
+  return (
+    <div className="case" ref={root}>
+      <a className="skip" href="#main">
+        {t.skip}
+      </a>
+      <header className="bar">
+        <Link className="mark" to="/" aria-label="Vincent May, home">
+          <Art svg={logo(INDIGO)} />
+        </Link>
+        <nav aria-label="Main">
+          <Link
+            to="/"
+            hash={back}
+            hashScrollIntoView={
+              back.startsWith("work-") ? { block: "center", behavior: "instant" } : true
+            }
+          >
+            {t.back}
+          </Link>
+          <Link to="/" hash="contact">
+            {t.contact}
+          </Link>
+        </nav>
+      </header>
+      <main id="main" tabIndex={-1}>
+        {children}
+      </main>
+      <footer className="foot">
+        <Art svg={ground(5)} />
+        <div>
+          <span>© {new Date().getFullYear()} Vincent May</span>
+          <a href={`mailto:${email}`}>{email}</a>
+          <a href="https://github.com/vincentmay" target="_blank" rel="me noreferrer">
+            GitHub
+          </a>
+          <a href="https://www.linkedin.com/in/vincent-may/" target="_blank" rel="me noreferrer">
+            LinkedIn
+          </a>
+          <Link to="/legal-notice">{t.legal}</Link>
+          <Link to="/privacy">{t.privacy}</Link>
+        </div>
+      </footer>
+      <div className="grain" ref={grain} aria-hidden="true" />
+    </div>
+  );
+}
+
+/** A drawn heading. Screen readers get the words, the drawing is for the eyes. */
+export const Title = ({
+  text,
+  label = text,
+  seed,
+  level: H = "h2",
+  look,
+}: {
+  text: string;
+  label?: string;
+  seed: number;
+  level?: "h1" | "h2";
+  look?: "ink" | "outline";
+}) => (
+  <H className="drawn" aria-label={label} style={{ "--n": text.length } as CSSProperties}>
+    <Words text={text} seed={seed} look={look} />
+  </H>
+);
