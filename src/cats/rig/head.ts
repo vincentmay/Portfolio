@@ -156,7 +156,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         ((tip[0] - inner[0]) * (outer[1] - inner[1]) - (tip[1] - inner[1]) * (outer[0] - inner[0])),
       fur = calico ? ink.base : ink.back;
     cat.fur(k, path, fur);
-    if (open > 90 && !behind) {
+    if (open > 90 && !cat.reversed && !rear) {
       // the inside stays inside: it starts above the fur at the foot of the ear and follows its edges
       const [a, b] = side > 0 ? [inner, outer] : [outer, inner],
         low = front ? 0.2 : 0.1,
