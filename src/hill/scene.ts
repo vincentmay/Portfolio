@@ -478,13 +478,16 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     radius = Math.min(h * 0.37, w * 0.46, ground - 70);
     crown = { x: cx, y: ground - radius * 0.94 };
     sky(c, w, h, ground, seeded(77));
-    const r = seeded(21),
+    const grass = seeded(21),
       k = radius / 290;
-    meadow(c, w, h + 12, dome, r, (x) =>
+    meadow(c, w, h + 12, dome, grass, (x) =>
       Math.abs(x - cx) < 90 ? 0 : Math.abs(x - cx) < radius * 0.8 ? 1 : 2,
     );
-    scribble(c, w, h, Math.min(all - h, 150), r);
-    // Tree: five hand-placed boughs, then they branch on their own
+    scribble(c, w, h, Math.min(all - h, 150), grass);
+    // Tree: five hand-placed boughs, then they branch on their own. It has dice of its own: the
+    // grass rolls more of them the wider the screen, and would grow a different tree at every
+    // width. This seed is where the grass left off on a 390 px phone, so every width gets that tree.
+    const r = seeded(-2090074698);
     let d = "";
     const grow = (
       x: number,
