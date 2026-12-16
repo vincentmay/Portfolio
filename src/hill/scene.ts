@@ -417,8 +417,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
 
   /**
    * The moon, done the way the star on the thread is: coloured in with one long scribble of pale
-   * pencil, so the sky shows between the strokes, then outlined twice by hand, going over its
-   * own start.
+   * pencil, so the sky shows between the strokes, then outlined twice by hand, the lines
+   * crossing at the horns.
    */
   function moonlight(c: CanvasRenderingContext2D, x: number, y: number, R: number) {
     const phi = -0.65,
@@ -455,7 +455,12 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     c.globalAlpha = 1;
     c.strokeStyle = INK;
     c.lineWidth = 1.8 * k;
-    c.stroke(new Path2D(rough([...edge, edge[0], edge[1]], { seed: 12, wobble: 0.9, step: 80 })));
+    // the back and the bite as two strokes, each running a little past the horns
+    for (const [pts, seed] of [
+      [arc(x, y, R, phi + al - 0.06, phi + Math.PI * 2 - al + 0.08, 12), 12],
+      [arc(ix, iy, R2, phi - Math.PI + be + 0.1, phi - Math.PI - be - 0.07, 8), 13],
+    ] as const)
+      c.stroke(new Path2D(rough([...pts], { seed, wobble: 0.9, step: 80 })));
   }
 
   // ------------------------------------------------------------------ the hill, the tree, the star on its thread
