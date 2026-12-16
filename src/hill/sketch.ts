@@ -3,7 +3,7 @@
  * overshoot. They come out the same every time, so the server and the browser agree.
  */
 import { lettering } from "./letters";
-import { seeded } from "./random";
+import { seeded } from "../lib/random";
 
 type Pt = [number, number];
 const { cos, sin, hypot, max, min } = Math;

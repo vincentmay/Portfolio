@@ -5,11 +5,11 @@
  */
 import { paperGrain } from "./grain";
 import { limb } from "./letters";
-import { seeded } from "./random";
+import { seeded } from "../lib/random";
 import { slopes } from "./slopes";
 import { INDIGO } from "./sketch";
 import { Star } from "./star";
-import { view } from "./view";
+import { view } from "../lib/view";
 
 const BONE = "#e7e5dc",
   INK = "#14120f";
@@ -1099,7 +1099,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     size.disconnect();
     star.el.remove();
   });
-  void import("./cats").then(({ Household }) => {
+  void import("../cats/household").then(({ Household }) => {
     if (signal.aborted) return;
     const home = new Household({
       host: root,
@@ -1129,6 +1129,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     };
     later();
     signal.addEventListener("abort", () => home.leave());
-    if (import.meta.env.DEV) Object.assign(window, { home });
+    if (import.meta.env.DEV)
+      void import("../cats/debug").then((cats) => Object.assign(window, { home, cats }));
   });
 }

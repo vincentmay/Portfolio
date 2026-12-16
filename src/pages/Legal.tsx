@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Sheet, Title } from "../hill/Case";
+import { Sheet, Title } from "./Case.tsx";
 import type { Locale } from "../content.ts";
 import { useDocument } from "../app/page.ts";
 

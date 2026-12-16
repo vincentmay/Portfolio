@@ -17,7 +17,7 @@ const escape = (value) =>
 try {
   const { router } = await vite.ssrLoadModule("/src/app/router.tsx");
   const { work, words } = await vite.ssrLoadModule("/src/portfolio.ts");
-  const { legalDescription } = await vite.ssrLoadModule("/src/routes/Legal.tsx");
+  const { legalDescription } = await vite.ssrLoadModule("/src/pages/Legal.tsx");
   const template = (await readFile("dist/index.html", "utf8")).replace(
     /<div id="root"[^>]*>[\s\S]*?<\/div>(?=\s*<\/body>)/,
     '<div id="root"></div>',

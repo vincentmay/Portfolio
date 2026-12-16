@@ -3,7 +3,7 @@
  * leave it to the cats. The star is a weight on a pendulum; the rope is a chain of points that
  * follows it, so it sags, trails behind a swing and goes slack when the star is thrown up.
  */
-import { drag } from "./drag";
+import { drag } from "../lib/drag";
 import { star } from "./sketch";
 
 const { cos, sin, hypot, max, min, asin, exp, sign, abs, atan2 } = Math;

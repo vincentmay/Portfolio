@@ -1,5 +1,5 @@
 /** Hand-built letterforms as strokes on a unit grid, inked like cut wood. */
-import { seeded } from "./random";
+import { seeded } from "../lib/random";
 type Pt = [number, number];
 const arc = (
   cx: number,

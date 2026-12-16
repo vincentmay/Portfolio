@@ -6,9 +6,9 @@ import {
   notFound,
   redirect,
 } from "@tanstack/react-router";
-import { Hill } from "../hill/Hill.tsx";
-import { Case, Missing } from "../hill/Case.tsx";
-import { Legal } from "../routes/Legal.tsx";
+import { Home } from "../pages/Home.tsx";
+import { Case, Missing } from "../pages/Case.tsx";
+import { Legal } from "../pages/Legal.tsx";
 import { work } from "../portfolio";
 import { SmoothScroll } from "./SmoothScroll";
 
@@ -35,7 +35,7 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: Hill,
+    component: Home,
   }),
   createRoute({
     getParentRoute: () => root,

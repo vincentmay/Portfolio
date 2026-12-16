@@ -12,7 +12,7 @@ for (const page of pages) {
   }
 }
 if (unfinished) {
-  console.error("Complete the marked public address in src/routes/Legal.tsx, then rebuild.");
+  console.error("Complete the marked public address in src/pages/Legal.tsx, then rebuild.");
   process.exitCode = 1;
 } else
   console.log(

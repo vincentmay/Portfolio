@@ -2,7 +2,7 @@
  * Fishy: a small felt fish with a foil bow, years of love later. Faded blue pencil,
  * two threads hanging off the torn tail, a button eye. Held in the middle he droops.
  */
-import { box, poly, type Pencil, type Pt } from "./pencil";
+import { box, poly, type Pencil, type Pt } from "./rig/pencil";
 type Look = { paper: string; lead: string; ginger: string };
 const BLUE = "#4a86b8",
   GREEN = "#3f9b62",

@@ -4,7 +4,7 @@
  * or a knee folds the fur goes with it, and nothing can end up outside.
  */
 import { poly, type Pt } from "./pencil";
-import { seeded } from "./random";
+import { seeded } from "../../lib/random";
 
 const { sin, cos, PI, hypot, max, min, floor, sqrt, abs, atan2 } = Math;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;

@@ -3,6 +3,8 @@
  * Development only: open /dev/board.html on the dev server. It is not part of the build.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type * as Cats from "../src/cats/debug";
+
 type Any = any;
 type Place = "crest" | "bough" | "word" | "shot" | "about" | "end";
 type Entry = {
@@ -21,7 +23,13 @@ const act = (
   note: string,
   at: Place = "crest",
   who: Entry["who"] = "both",
-): Entry => ({ name, note, who, at, play: (h, c) => c.do(name, seconds, () => h.decide(c)) });
+): Entry => ({
+  name,
+  note,
+  who,
+  at,
+  play: (h, c) => c.do(name, seconds, () => cats().decide(h, c)),
+});
 const does = (
   name: string,
   what: string,
@@ -34,7 +42,7 @@ const does = (
   who,
   at,
   play: (h, c) => {
-    if (h.begin(c, what) === false) say(`${name}: no room for it here`);
+    if (cats().begin(h, c, what) === false) say(`${name}: no room for it here`);
   },
 });
 const game = (name: string, kind: string, note: string): Entry => ({
@@ -44,7 +52,7 @@ const game = (name: string, kind: string, note: string): Entry => ({
   at: "crest",
   fishy: true,
   play: (h) => {
-    if (!h.fishy(kind)) say(`${name}: no room for it here`);
+    if (!cats().playFishy(h, kind)) say(`${name}: no room for it here`);
   },
 });
 const pair = (name: string, kind: string, note: string, fishy = false): Entry => ({
@@ -54,7 +62,7 @@ const pair = (name: string, kind: string, note: string, fishy = false): Entry =>
   at: "crest",
   fishy,
   play: (h) => {
-    if (!h.play(kind)) say(`${name}: not possible here`);
+    if (!cats().playTogether(h, kind)) say(`${name}: not possible here`);
   },
 });
 
@@ -89,7 +97,7 @@ const groups: [string, Entry[]][] = [
         who: "manuka",
         at: "crest",
         fishy: true,
-        play: (h, c) => h.patter(c, 1),
+        play: (h, c) => cats().playPatter(h, c, 1),
       },
     ],
   ],
@@ -104,8 +112,8 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = -1;
           h.hunt = undefined;
-          h.fly.start(h.mark(c));
-          setTimeout(() => h.chaseAfter(c, "fly", true), 900);
+          h.fly.start(cats().flyMark(h, c));
+          setTimeout(() => cats().chaseAfter(h, c, "fly", true), 900);
         },
       },
       {
@@ -116,8 +124,8 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = -1;
           h.hunt = undefined;
-          h.fly.start(h.mark(c));
-          setTimeout(() => h.chaseAfter(c, "fly", true), 900);
+          h.fly.start(cats().flyMark(h, c));
+          setTimeout(() => cats().chaseAfter(h, c, "fly", true), 900);
         },
       },
       {
@@ -127,10 +135,10 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunt = undefined;
-          h.fly.start(h.mark(c));
+          h.fly.start(cats().flyMark(h, c));
           h.fly.grab();
           h.caught = { c, how: "eat", t: 0 };
-          h.feast(c);
+          cats().feast(h, c);
         },
       },
       {
@@ -140,10 +148,10 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunted = -1;
-          h.fly.start(h.mark(c));
+          h.fly.start(cats().flyMark(h, c));
           setTimeout(() => {
             h.hunt = { c, prey: "fly", until: 1e9, t: 0, run: 0, going: true, tries: 0, hops: 0 };
-            h.pin(c, true);
+            cats().pin(h, c, true);
           }, 400);
         },
       },
@@ -152,7 +160,7 @@ const groups: [string, Entry[]][] = [
         note: "Out on one side, in on the other, at mach 7",
         who: "both",
         at: "crest",
-        play: (_h, c) => c.zoom(true),
+        play: (_h, c) => cats().zoom(c, true),
       },
       pair("zoomies together", "zoomies", "Both of them, ends in a collision"),
       pair("chase", "chase", "Marla after Manuka"),
@@ -164,10 +172,10 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           c.zoomies = 4;
           c.do("rev", 1, () =>
-            c.walk(c.along + 520, "run", () => {
+            cats().walk(c, c.along + 520, "run", () => {
               c.zoomies = 0;
-              h.skid(c);
-              c.do("crouch", 0.5, () => h.decide(c));
+              cats().skid(h, c);
+              c.do("crouch", 0.5, () => cats().decide(h, c));
             }),
           );
         },
@@ -179,12 +187,12 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          h.fly.start(h.mark(c));
+          h.fly.start(cats().flyMark(h, c));
           setTimeout(() => {
             h.fly.x = c.x + 320;
             h.fly.y = c.y - 190;
             h.zapped = 0;
-            h.laser(c);
+            cats().fireLaser(h, c);
           }, 700);
         },
       },
@@ -205,11 +213,12 @@ const groups: [string, Entry[]][] = [
         who: "marla",
         at: "word",
         play: (h, c) => {
-          const gs = h.glyphs(c.perch),
+          const gs = cats().glyphs(h, c.perch),
             g = gs[gs.length - 1];
-          if (!g.dataset.down) h.free(c.perch, 1) ? h.tip(g, 1) : h.lean(g, 1);
+          if (!g.dataset.down)
+            cats().roomBeside(h, c.perch, 1) ? cats().tipOver(h, g, 1) : cats().leanOn(h, g, 1);
           setTimeout(() => {
-            if (h.fix(c) === false) say("put it back: no room for it here");
+            if (cats().putBack(h, c) === false) say("put it back: no room for it here");
           }, 1300);
         },
       },
@@ -244,11 +253,11 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunted = 1e9;
-          h.fly.start(h.mark(c));
+          h.fly.start(cats().flyMark(h, c));
           h.fly.x = c.x + 44;
           h.fly.y = c.y - 66;
           h.fly.lure(c.x + 40, c.y - 60, 0.6, () => h.fly.lure(c.x + 46, c.y - 48, 1.6, () => {}));
-          c.do("bat", 3, () => h.decide(c));
+          c.do("bat", 3, () => cats().decide(h, c));
         },
       },
       does("admire", "admire", "Looks at a project", "shot"),
@@ -258,7 +267,7 @@ const groups: [string, Entry[]][] = [
         note: "Everything up, then back to reality",
         who: "both",
         at: "crest",
-        play: (h, c) => c.do("big", 3.6, () => c.do("shake", 0.9, () => h.decide(c))),
+        play: (h, c) => c.do("big", 3.6, () => c.do("shake", 0.9, () => cats().decide(h, c))),
       },
     ],
   ],
@@ -270,21 +279,26 @@ const groups: [string, Entry[]][] = [
         note: "",
         who: "both",
         at: "crest",
-        play: (h, c) => c.walk(c.along + (c.along < 500 ? 420 : -420), "walk", () => h.decide(c)),
+        play: (h, c) =>
+          cats().walk(c, c.along + (c.along < 500 ? 420 : -420), "walk", () => cats().decide(h, c)),
       },
       {
         name: "run",
         note: "",
         who: "both",
         at: "crest",
-        play: (h, c) => c.walk(c.along + (c.along < 500 ? 480 : -480), "run", () => h.decide(c)),
+        play: (h, c) =>
+          cats().walk(c, c.along + (c.along < 500 ? 480 : -480), "run", () => cats().decide(h, c)),
       },
       {
         name: "strut",
         note: "Proud",
         who: "both",
         at: "crest",
-        play: (h, c) => c.walk(c.along + (c.along < 500 ? 300 : -300), "strut", () => h.decide(c)),
+        play: (h, c) =>
+          cats().walk(c, c.along + (c.along < 500 ? 300 : -300), "strut", () =>
+            cats().decide(h, c),
+          ),
       },
       does("sneak", "sneak", "Step, step, freeze"),
       {
@@ -292,21 +306,21 @@ const groups: [string, Entry[]][] = [
         note: "Straight up, twice the size",
         who: "both",
         at: "crest",
-        play: (_h, c) => c.fright(c.x + 50),
+        play: (_h, c) => cats().fright(c, c.x + 50),
       },
       {
         name: "climb up",
         note: "Hangs on the edge, then over",
         who: "both",
         at: "shot",
-        play: (_h, c) => c.scramble(c.perch),
+        play: (_h, c) => cats().scramble(c, c.perch),
       },
       {
         name: "come out",
         note: "Up from behind the ledge",
         who: "both",
         at: "word",
-        play: (_h, c) => c.emerge(c.perch),
+        play: (_h, c) => cats().emerge(c, c.perch),
       },
       {
         name: "peek",
@@ -314,7 +328,7 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (_h, c) => {
-          c.peek(c.perch, -1);
+          cats().peek(c, c.perch, -1);
           setTimeout(() => {
             c.variant = (peeks++ % 4) / 4 + 0.1;
           }, 60);
@@ -333,7 +347,7 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           c.energy = 1;
-          keep(0.9, () => h.begin(c, "star"));
+          keep(0.9, () => cats().begin(h, c, "star"));
         },
       },
       does("swing", "swing", "Riding it"),
@@ -368,7 +382,7 @@ const groups: [string, Entry[]][] = [
           h.manuka.along = wide * 0.42;
           h.marla.along = wide - 60;
           setTimeout(() => {
-            if (!h.knock()) say("knock Fishy off: not possible here");
+            if (!cats().knock(h)) say("knock Fishy off: not possible here");
           }, 300);
         },
       },
@@ -383,7 +397,11 @@ const groups: [string, Entry[]][] = [
         note: "You. The letter. You.",
         who: "manuka",
         at: "end",
-        play: (h) => h.show(h.perches.find((p: HTMLElement) => p.dataset.cue)),
+        play: (h) =>
+          cats().showTheWay(
+            h,
+            h.perches.find((p: HTMLElement) => p.dataset.cue),
+          ),
       },
     ],
   ],
@@ -398,7 +416,7 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           c.energy = 0.1;
-          keep(0.1, () => h.begin(c, "star"));
+          keep(0.1, () => cats().begin(h, c, "star"));
         },
       },
       act("circle", 2.4, "Round and round before lying down"),
@@ -413,7 +431,7 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          c.do("groom", 4.5, () => h.decide(c));
+          c.do("groom", 4.5, () => cats().decide(h, c));
           c.variant = v;
         },
       })),
@@ -427,9 +445,9 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          c.do("loaf", 6, () => h.decide(c));
+          c.do("loaf", 6, () => cats().decide(h, c));
           c.variant = v;
-          h.judge(c);
+          cats().judge(h, c);
         },
       })),
       {
@@ -438,11 +456,11 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "word",
         play: (h, c) => {
-          const gs = h.glyphs(c.perch),
+          const gs = cats().glyphs(h, c.perch),
             g = gs[gs.length - 1],
             r = g.getBoundingClientRect();
           c.along = r.left + r.width / 2 - c.perch.getBoundingClientRect().left;
-          setTimeout(() => h.sweep(g, 1), 500);
+          setTimeout(() => cats().sweepAway(h, g, 1), 500);
         },
       },
       {
@@ -499,6 +517,8 @@ const say = (text: string) => {
   now.textContent = text;
 };
 const home = (): Any => (frame.contentWindow as Any)?.home;
+/** The cats' own functions, from inside the frame, where their state lives. */
+const cats = (): typeof Cats => (frame.contentWindow as Any).cats;
 const spots: Record<Place, string> = {
   crest: "#crest",
   bough: "#bough",
@@ -563,12 +583,12 @@ async function play(e: Entry, n: number, who: string) {
   };
   const wide = el.getBoundingClientRect().width,
     near = e.at === "crest" ? 0.3 : 0.5;
-  c.place(el);
+  cats().place(c, el);
   c.along = wide * near;
   c.face(1);
   c.do("front", 1e9);
   if (e.who === "pair" || e.at === "crest") {
-    o.place(el);
+    cats().place(o, el);
     o.along = wide * (e.who === "pair" ? 0.42 : 0.86);
     o.face(-1);
     o.do("sit", 1e9);
@@ -596,7 +616,8 @@ for (const [title, entries] of groups) {
       div = document.createElement("div");
     div.className = "item";
     div.dataset.n = String(id);
-    if (e.name === "drape on a picture") e.play = (h, c) => c.do("drape", 6, () => h.decide(c));
+    if (e.name === "drape on a picture")
+      e.play = (h, c) => c.do("drape", 6, () => cats().decide(h, c));
     const who = e.who === "both" ? ["manuka", "marla"] : e.who === "pair" ? ["manuka"] : [e.who];
     div.innerHTML = `<b>${id}</b><div>${e.name}<small>${e.note}</small></div><div class="row">${who.map((w) => `<button data-who="${w}">${e.who === "pair" ? "Play" : w === "marla" ? "Marla" : "Nuki"}</button>`).join("")}</div><div class="mark">${["good", "meh", "bad"].map((v) => `<button data-v="${v}" aria-pressed="${marks[k]?.v === v}">${v[0].toUpperCase() + v.slice(1)}</button>`).join("")}<input aria-label="Note on ${e.name}" placeholder="What is wrong with it?" /></div>`;
     const input = div.querySelector("input")!;
@@ -634,7 +655,7 @@ const start = () => {
   h.debug = undefined;
   for (const c of h.cats) {
     c.fetching = false;
-    if (c.perch) h.decide(c);
+    if (c.perch) cats().decide(h, c);
   }
   if (h.toy.mode === "away") h.toy.put(frame.contentDocument!.querySelector("#crest"), 300);
 };

@@ -12,7 +12,7 @@ These are hard rules: break one only with the user's explicit word.
 1. **Publishing.** Every commit on `main` goes live on vincentmay.com. Merge or push to `main`
    only when asked; a merged PR is a release.
 2. **Personal and legal details.** The operator details and privacy notice in
-   `src/routes/Legal.tsx` are legally required and personal. Change them only when asked, never
+   `src/pages/Legal.tsx` are legally required and personal. Change them only when asked, never
    invent them, and keep `pnpm run check:release` passing.
 3. **Privacy.** The site has no analytics, trackers, third-party embeds, fonts or images from other
    hosts. Adding one also changes the privacy notice: ask first.

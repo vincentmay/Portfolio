@@ -3,10 +3,10 @@ import { Link } from "@tanstack/react-router";
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
 import { useDocument } from "../app/page";
 import { showcase as work, words } from "../portfolio";
-import { logo } from "./logo";
-import { Art, Words } from "./drawn";
-import { frame, INDIGO, letterSign, patch, star, underline } from "./sketch";
-import "./hill.css";
+import { logo } from "../hill/logo";
+import { Art, Words } from "../hill/drawn";
+import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
+import "./home.css";
 
 const BONE = "#e7e5dc",
   email = "contact@vincentmay.com";
@@ -16,13 +16,13 @@ const BONE = "#e7e5dc",
  * out of it and leads past the work, and it ends on another hill, with a signpost that has a letter hanging off it. All words,
  * links and pictures are in the markup. The scene and the two cats are added in the browser.
  */
-export function Hill() {
+export function Home() {
   const t = words.en,
     root = useRef<HTMLDivElement>(null);
   useDocument("en", t.metaTitle, t.metaDescription);
   useEffect(() => {
     const visit = new AbortController();
-    void import("./scene").then(({ mount }) => {
+    void import("../hill/scene").then(({ mount }) => {
       if (!visit.signal.aborted) mount(root.current!, visit.signal);
     });
     return () => visit.abort();

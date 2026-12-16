@@ -1,0 +1,44 @@
+/** Small helpers for movement. */
+import { type Pose, rest, type Shape } from "./rig/poses";
+
+const { max, min, random, sin, PI } = Math;
+
+export const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
+
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+export const toward = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+
+export const between = (a: number, b: number) => a + random() * (b - a);
+
+export const ease = (t: number) => {
+  const k = clamp(t, 0, 1);
+  return k * k * (3 - 2 * k);
+};
+
+/** A value with stops on the way: when, how much, when, how much. It eases from one to the next. */
+export const track = (t: number, ...k: number[]) => {
+  let v = k[1];
+  for (let i = 2; i < k.length; i += 2)
+    v = mix(v, k[i + 1], ease((t - k[i - 2]) / (k[i] - k[i - 2])));
+  return v;
+};
+
+/** Something between two poses. */
+export const blend = (a: Shape, b: Shape, t: number) => {
+  const q: Pose = { ...rest, ...a },
+    w: Pose = { ...rest, ...b };
+  for (const k in q) q[k as keyof Pose] = mix(q[k as keyof Pose], w[k as keyof Pose], t);
+  return q;
+};
+
+/** A paw has something to do at a certain moment: it draws back, gets there fast, gives a little, and takes its time coming home. 0 is home, 1 is there. */
+export const stroke = (t: number, at: number, hold = 0.07, back = 0.3) => {
+  const u = t - at,
+    k = (u - hold) / back;
+  return u < 0
+    ? 1.22 * clamp(u / 0.1 + 1, 0, 1) ** 2 - 0.22 * ease((u + 0.28) / 0.16)
+    : u < hold
+      ? 1 + 0.08 * sin((u / hold) * PI)
+      : 1 - ease(k) - 0.07 * sin(clamp((k - 0.75) / 0.9, 0, 1) * PI);
+};
