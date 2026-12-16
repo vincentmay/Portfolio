@@ -92,11 +92,14 @@ export function perform(resident: Resident, q: Pose) {
         lift = on(1.6, 5.2, 0.3),
         jab = (v: number) => taps.reduce((sum, a) => sum + stroke(v % P, a, 0.04, 0.16), 0),
         hit = jab(t),
-        { x: tx, y: ty } = reach(world, resident),
         stare = on(2.95, 4.1),
         done = ease((s - 5.3) / 0.35),
         n = Math.floor(t / P) * 4 + taps.filter((a) => s > a + 0.04).length;
-      // the paw waits a little short of it, then touches it
+      // she looks where it is while her paw is down and it hangs still, not while it swings
+      if (s < 1.6) resident.aim = reach(world, resident);
+      const { x: tx, y: ty } = resident.aim,
+        { headX, headY } = q;
+      // the paw waits a little short of it, then touches it. Only her shoulder leans, her head stays put
       const a = strike(
         resident,
         q,
@@ -111,11 +114,11 @@ export function perform(resident: Resident, q: Pose) {
       q.fore = lift > 0.2 ? 1 : 0;
       q.wrist = mix(1.1, mix(0.5, a + 0.3, clamp(hit, 0, 1)), lift);
       q.hipX -= lift;
-      q.headX += stare * 2.5 - hit * 0.8;
-      q.headY += stare * 1.5;
+      q.headX = headX + on(1.95, 5.05, 0.16) * 1.5 - hit * 0.8 + stare * 2.5;
+      q.headY = headY + stare * 1.5;
       q.yaw = (look * 0.95 - 0.05) * dir;
       q.gazeX = look * 0.9 * dir;
-      q.gazeY = look * clamp((-64 - ty) * -0.02, -1, 1);
+      q.gazeY = 0;
       if (n !== resident.pulls) {
         // it only moves if her paw got there
         const touched = tx > 16 && tx < 62 && ty > -92 && ty < -12;
