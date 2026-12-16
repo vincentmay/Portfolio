@@ -8,7 +8,7 @@ import { view } from "../lib/view";
 import { drag } from "../lib/drag";
 import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from "./moves/air";
 import { calm, small } from "./device";
-import { crooked, dip, kindOf, ledge, level } from "./ledges";
+import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./ledges";
 import { between, clamp, ease, toward, track } from "./motion";
 import { decide, settle } from "./mind/decide";
 import { rush } from "./play/laser";
@@ -532,6 +532,8 @@ export class Resident {
     } else if (this.mode === "air" && this.flight) {
       const f = this.flight,
         l = ledge(f.to);
+      if (!f.low && !holds(f.to, f.along, this.size))
+        f.along = foothold(f.to, f.along, this.size) ?? f.along; // no letter there: the next one along
       f.t += dt / f.time;
       const aim = l.left + f.along,
         before = f.t - dt / f.time;
@@ -599,7 +601,7 @@ export class Resident {
         bump(world, f.to, this.x, 0.5, 0, this); // the very same picture, measured from the edge
         const next = this.errand ?? (() => this.do("front", 1.6));
         this.errand = undefined;
-        climbUp(this, next);
+        if (!this.loose) climbUp(this, next); // unless the letter she caught just went over
       }
     } else if (this.mode === "held") target = hangFromHand(this, dt);
     else if (this.mode === "swing") target = vine(this, dt);

@@ -1,6 +1,7 @@
 /** The things on the page that cats stand on, and where they are. */
 import { slopes } from "../hill/slopes";
 import { view } from "../lib/view";
+import { clamp } from "./motion";
 
 const { PI, max, abs, min, random } = Math;
 
@@ -19,8 +20,18 @@ export const dip = (el: HTMLElement, along: number) => {
   return slopes.get(el)?.(along) ?? 0;
 };
 
-/** `inset`: how far the first letter that still stands is from the left end of the word. */
-export type Ledge = { left: number; width: number; y: number; at: number; inset: number };
+/**
+ * `inset`: how far the first letter that still stands is from the left end of the word.
+ * `solid`: where along it there is a letter to stand on, one span per letter. Only words have it.
+ */
+export type Ledge = {
+  left: number;
+  width: number;
+  y: number;
+  at: number;
+  inset: number;
+  solid?: [number, number][];
+};
 
 export const ledges = new WeakMap<HTMLElement, Ledge>();
 
@@ -45,11 +56,11 @@ export function ledge(el: HTMLElement): Ledge {
   /* where it would hang if it hung straight */ let left = r.left,
     width = r.width;
   const drop = parseFloat(el.dataset.perch || "0") || 0;
+  let standing: HTMLElement[] | undefined;
   if (kindOf(el) === "text" && el.querySelector(".glyph")) {
     // only as far as the letters that are still standing
-    const up = [...el.querySelectorAll<HTMLElement>(".glyph")].filter(
-        (g) => el === course || !g.dataset.down,
-      ),
+    const all = [...el.querySelectorAll<HTMLElement>(".glyph")],
+      up = el === course ? all : all.filter((g) => !g.dataset.down),
       pad = r.height * 0.2; // from the layout, not from where a letter happens to be swinging
     if (up.length) {
       const a = up[0],
@@ -57,6 +68,7 @@ export function ledge(el: HTMLElement): Ledge {
       left = r.left + a.offsetLeft + pad;
       width = max(0, b.offsetLeft + b.offsetWidth - a.offsetLeft - pad * 2);
     } else width = 0;
+    standing = all.filter((g) => !g.dataset.down); // speed carries her over a gap, but she cannot stand on one
   } else if (kindOf(el) === "text" && !el.querySelector("svg") && el.firstChild) {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -74,9 +86,37 @@ export function ledge(el: HTMLElement): Ledge {
     y: r.top + view.y + drop,
     at: now + random() * 120,
     inset: left - r.left,
+    solid: standing?.map((g): [number, number] => [
+      g.offsetLeft - (left - r.left),
+      g.offsetLeft + g.offsetWidth - (left - r.left),
+    ]),
   };
   ledges.set(el, l);
   return l;
+}
+
+/** Half the distance between her front and her hind paws, in her own units. */
+export const PAWS = 18;
+
+/** Whether there is a letter under her paws when she stands `along` it. Anything that is not a word holds everywhere. */
+export function holds(el: HTMLElement, along: number, size: number) {
+  const solid = ledge(el).solid,
+    r = PAWS * size;
+  return !solid || solid.some(([a, b]) => a < along + r && b > along - r);
+}
+
+/** The nearest place along it with a letter under her, if there is one. */
+export function foothold(el: HTMLElement, along: number, size: number) {
+  const l = ledge(el);
+  if (!l.solid) return along;
+  let best: number | undefined;
+  for (const [a, b] of l.solid) {
+    const w = b - a,
+      at = clamp(along, a + w / 4, b - w / 4);
+    if (best === undefined || abs(at - along) < abs(best - along)) best = at;
+  }
+  const edge = 12 * size;
+  return best === undefined ? undefined : clamp(best, edge, max(edge, l.width - edge));
 }
 
 export const spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();

@@ -2,10 +2,10 @@
 import type { Household } from "../household";
 import { buttonBox, showTheWay } from "../play/cue";
 import { view } from "../../lib/view";
-import { dip, type Kind, kindOf, ledge, level } from "../ledges";
+import { dip, holds, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
-import { bump, fallen, glyphs, pushLetter, putBack, stalk, stumble } from "../play/letters";
+import { bump, fallen, pushLetter, putBack, stalk, stumble } from "../play/letters";
 import { goTo, hide, leap, walk } from "../moves/travel";
 import { choosePerch, isTaken, nearestPerch } from "./places";
 import { duet } from "../play/together";
@@ -422,12 +422,7 @@ export function settle(c: Resident) {
 export function footing(home: Household, c: Resident, then?: () => void) {
   const on = c.perch;
   if (!on || kindOf(on) !== "text" || c.mode !== "ground" || c.low) return false;
-  const x = c.x - view.x,
-    under = glyphs(home, on).find((g) => {
-      const r = g.getBoundingClientRect();
-      return x >= r.left && x <= r.right;
-    });
-  if (!under?.dataset.down && !c.loose) return false;
+  if (holds(on, c.along, c.size) && !c.loose) return false;
   c.loose = false;
   stumble(home, c, then);
   return true;

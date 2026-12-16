@@ -3,7 +3,7 @@ import { between, clamp, ease, mix, toward } from "../motion";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import type { Resident } from "../resident";
-import { course, crooked, kindOf, ledge, ledges, runAlong } from "../ledges";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong } from "../ledges";
 import { calm } from "../device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
@@ -219,6 +219,14 @@ export function fell(
 /** It fell over. She did that. She cannot believe she did that. */
 export function knocked(home: Household, c: Resident, g: HTMLElement) {
   if (c.mode !== "ground" || !c.perch || home.hunt?.c === c) return;
+  if (c.loose) {
+    const off = c.after;
+    c.after = () => {
+      off?.();
+      knocked(home, c, g);
+    };
+    return;
+  } // it was the one under her. first off it, then the look
   const r = g.getBoundingClientRect(),
     x = r.left + view.x + r.width / 2;
   c.watch = { x, y: r.top + view.y + r.height * 0.7, t: 1.6 };
@@ -426,51 +434,39 @@ export function reshape(home: Household, word: HTMLElement) {
     c.along += d;
     if (c.goal !== undefined)
       c.goal += c.loose ? d : clamp(c.goal + d, 12, max(12, now.width - 12)) - c.goal;
-    if (word === course || c.low || c.act === "coyote" || c.loose) continue;
+    if (word === course || c.low || c.loose) continue;
     const e = 10 * c.size;
-    if (c.along < e || c.along > now.width - e) stumble(home, c);
+    if (c.along < e || c.along > now.width - e || !holds(word, c.along, c.size)) stumble(home, c);
   }
 }
 
-/** The letter under her is gone. She has not noticed yet. Now she has. Back to the nearest one that is still there, on nothing but speed, or down. */
+/** The letter under her is gone. She does not wait to find out: back to the nearest one that is still there, or down. */
 export function stumble(home: Household, c: Resident, then?: () => void) {
   const on = c.perch;
   if (!on) return;
   c.loose = true;
   c.goal = c.errand = undefined;
   c.zoomies = 0;
-  if (["chomp", "buzzed", "cupped"].includes(c.act)) return; // not while she is eating
   c.emote("what");
-  c.do("coyote", 1, () => {
-    if (course === on) {
-      runAlong();
-      reshape(home, on);
-    }
-    const l = ledge(on),
-      best = glyphs(home, on)
-        .filter((g) => !g.dataset.down)
-        .map((g) => {
-          const r = g.getBoundingClientRect();
-          return r.left + view.x + r.width / 2 - l.left;
-        })
-        .sort((a, b) => abs(a - c.along) - abs(b - c.along))[0];
-    if (best !== undefined && l.width > 70 * c.size && abs(best - c.along) < 420 * c.size) {
-      c.face(best - c.along);
-      c.do("rev", 0.3, () =>
-        walk(c, best, "run", () => {
-          c.loose = false;
-          if (then) then();
-          else c.do("phew", 2.1, () => c.do("front", 2));
-        }),
-      );
-      return;
-    }
-    c.loose = false;
-    c.perch = undefined;
-    c.mode = "drop";
-    c.vx = c.vy = 0;
-    c.do("fall", 1e9); // gravity remembers
-  });
+  if (course === on) {
+    runAlong();
+    reshape(home, on);
+  }
+  const l = ledge(on),
+    best = foothold(on, c.along, c.size);
+  if (best !== undefined && l.width > 70 * c.size && abs(best - c.along) < 420 * c.size) {
+    walk(c, best, "run", () => {
+      c.loose = false;
+      if (then) then();
+      else c.do("phew", 2.1, () => c.do("front", 2));
+    });
+    return;
+  }
+  c.loose = false;
+  c.perch = undefined;
+  c.mode = "drop";
+  c.vx = c.vy = 0;
+  c.do("fall", 1e9); // gravity remembers
 }
 
 /** A letter that fell over and can be put back, in view. */

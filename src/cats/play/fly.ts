@@ -87,7 +87,6 @@ export function huntable(c: Resident) {
       "big",
       "laser",
       "heave",
-      "coyote",
     ].includes(c.act) &&
     !c.low &&
     (!c.marla || !c.busy || c.act === "crouch")
@@ -453,6 +452,7 @@ export function feast(home: Household, c: Resident, seated = false) {
     home.caught.t = -4;
     return;
   }
+  home.hunt = undefined;
   ashore(home, c); // first somewhere to sit. it stays in her cheeks until then
   const f = home.fly,
     s = c.size,
@@ -460,7 +460,6 @@ export function feast(home: Household, c: Resident, seated = false) {
   home.caught = undefined;
   home.lostFor = 10;
   c.goal = c.errand = undefined;
-  home.hunt = undefined;
   home.hunted = between(10, 16);
   c.zoomies = 0;
   if (how === "clap") {
@@ -518,6 +517,9 @@ export function endHunt(
     home.hunted = between(10, 18);
   }
   if (!c) return;
+  if (footing(home, c)) return; // nothing under her: that first
+  ashore(home, c);
+  if (c.loose || c.mode === "drop") return; // the run is over, and so is the word she ran along
   if (
     !got &&
     prey === "fly" &&
@@ -541,7 +543,6 @@ export function endHunt(
     c.emote("what");
     c.do("front", 1.4, () => c.do("groom", 3.2));
   } // nothing happened. nobody saw that
-  if (!footing(home, c)) ashore(home, c);
 }
 
 /** The run is over: a word is only as wide again as the letters that are left of it. */
