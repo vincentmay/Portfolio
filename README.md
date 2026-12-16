@@ -40,7 +40,8 @@ redirect (`public/_redirects`).
   on the second (`pond.ts`, its outline in `shore.ts`), both flocking by the rules in
   `boids.ts`. `birds.ts` and `fish.ts` doodle their poses once with the cats' pencil into
   sprite sheets (`sprites.ts`). A `data-lure` on a ledge makes the cats prefer it: the jetty
-  has one, so they go and watch the fish.
+  has one, so they go and watch the fish and have a go at them (`fishing.ts`); `data-walk`
+  means they only get there on foot.
 - Cats: `src/cats/`. `household.ts` runs the two of them and reads their `data-` attributes
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
   out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.

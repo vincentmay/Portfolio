@@ -477,6 +477,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     water: Water | undefined,
     birds: ReturnType<Flock["starlings"]> | undefined,
     fish: ReturnType<Flock["pond"]> | undefined,
+    angle: Flock["fishing"] | undefined,
     topAt = 0,
     fieldAt = { x: 0, y: 0 };
   /** Places on the top edge of a branch where a starling could sit: up in the crown, never on a slope. */
@@ -1218,8 +1219,9 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   // ------------------------------------------------------------------ starlings and fish
   // Without them the page is only quieter, and nobody sits on a jetty that is not there.
   import("./flock")
-    .then(({ starlings, pond }) => {
+    .then(({ starlings, pond, fishing }) => {
       if (signal.aborted) return;
+      angle = fishing;
       birds = starlings($(".top"), signal, calm);
       fish = pond($(".field"), signal, calm);
       if (heaven) birds.fit(heaven);
@@ -1263,7 +1265,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           const x = school.x + fieldAt.x,
             y = school.y + fieldAt.y;
           c.watch = { x, y, t: 0.5 };
-          // close enough: she tries for one, and they never let her
+          // close enough: she has a go (fishing.ts)
           if (
             !c.busy &&
             Math.abs(x - c.x) < 120 * c.size &&
@@ -1272,11 +1274,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           ) {
             swiped = performance.now() + 7000;
             c.face(x - c.x);
-            c.chatter = 0;
-            c.do("bat", 1.3);
-            window.setTimeout(() => {
-              if (!signal.aborted) fish?.swipe(c.x + c.cat.facing * 34 * c.size - fieldAt.x);
-            }, 380);
+            if (fish) angle?.(c, fish, fieldAt, signal);
           } else if (Math.random() < 0.05) c.chatter = Math.max(c.chatter, 1.2);
           continue;
         }
