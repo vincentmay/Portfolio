@@ -336,7 +336,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   };
   /**
    * It is late on the hill: the paper darkens a little towards the top, there are stars, pencil
-   * dots and crosses and a few big ones in indigo, and a crescent moon coloured in by hand.
+   * dots and crosses and a few big ones in indigo, and a crescent moon in ink and pencil.
    */
   function sky(c: CanvasRenderingContext2D, w: number, h: number, low: number, r: () => number) {
     const dusk = c.createLinearGradient(0, 0, 0, low);
@@ -412,99 +412,124 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         c.strokeStyle = INK;
       }
     }
-    // The moon: a crescent sketched in pencil. The rest of the disc is a faint guide
-    // circle, the inside is coloured in with one back-and-forth stroke that gets heavier towards
-    // the shadow, and the edge is gone over a few times without ever landing on the same line.
-    const { x, y, R } = moon,
-      phi = -0.65,
+    moonlight(c, moon.x, moon.y, moon.R, r);
+  }
+
+  type Pt = [number, number];
+  /**
+   * The moon, inked like the tree: a crescent outlined in strokes that swell and run out to a
+   * point at the horns, shaded with pencil lines that follow its curve and darken towards the
+   * shadow, a few craters, and a faint line where the rest of the disc would be.
+   */
+  function moonlight(c: CanvasRenderingContext2D, x: number, y: number, R: number, r: () => number) {
+    const phi = -0.65,
       D = R * 0.58,
       R2 = R * 0.9,
       a = (R * R - R2 * R2 + D * D) / (2 * D),
       al = Math.acos(a / R),
       be = Math.atan2(Math.sqrt(R * R - a * a), D - a),
       ix = x + Math.cos(phi) * D,
-      iy = y + Math.sin(phi) * D;
-    /** Points on an arc; `over` carries it on past both horns. */
-    const arc = (ox: number, oy: number, rad: number, from: number, to: number, over = 0) => {
-      const pts: [number, number][] = [],
-        n = 40,
-        a0 = from - Math.sign(to - from) * over,
-        a1 = to + Math.sign(to - from) * over;
-      for (let i = 0; i <= n; i++) {
-        const t = a0 + ((a1 - a0) * i) / n;
-        pts.push([ox + Math.cos(t) * rad, oy + Math.sin(t) * rad]);
-      }
-      return pts;
-    };
-    const back = (o = 0) => arc(x, y, R, phi + al, phi + Math.PI * 2 - al, o),
-      bite = (o = 0) => arc(ix, iy, R2, phi - Math.PI + be, phi - Math.PI - be, o),
-      shape = new Path2D();
-    [...back(), ...bite().slice(1, -1)].forEach(([px, py], i) =>
-      i ? shape.lineTo(px, py) : shape.moveTo(px, py),
-    );
+      iy = y + Math.sin(phi) * D,
+      k = Math.max(0.75, R / 38),
+      TAU = Math.PI * 2;
+    const arc = (ox: number, oy: number, rad: number, from: number, to: number, n = 48) =>
+      Array.from({ length: n + 1 }, (_, i): Pt => {
+        const t = from + ((to - from) * i) / n;
+        return [ox + Math.cos(t) * rad, oy + Math.sin(t) * rad];
+      });
+    const shape = new Path2D();
+    [
+      ...arc(x, y, R, phi + al, phi + TAU - al),
+      ...arc(ix, iy, R2, phi - Math.PI + be, phi - Math.PI - be).slice(1, -1),
+    ].forEach(([px, py], i) => (i ? shape.lineTo(px, py) : shape.moveTo(px, py)));
     shape.closePath();
-    /** One pass of the pencil along `pts`: it drifts slowly off the line and presses unevenly. */
-    const pass = (pts: [number, number][], drift: number, width: number) => {
-      const p1 = r() * 7,
-        p2 = r() * 7,
-        at = (i: number): [number, number] => [
-          pts[i][0] + Math.sin(i * 0.21 + p1) * drift + (r() - 0.5) * 0.5,
-          pts[i][1] + Math.cos(i * 0.17 + p2) * drift + (r() - 0.5) * 0.5,
-        ];
-      let [px, py] = at(0);
-      for (let i = 1; i < pts.length; i++) {
-        const [qx, qy] = at(i);
-        c.lineWidth = width * (0.65 + 0.45 * Math.abs(Math.sin(i * 0.13 + p1)));
+    /** An inked line, thickest in the middle and pointed at both ends, wandering a little. */
+    const ribbon = (pts: Pt[], wide: number, thin: number) => {
+      const n = pts.length - 1,
+        p = r() * 7,
+        left: Pt[] = [],
+        right: Pt[] = [];
+      pts.forEach(([px, py], i) => {
+        const [ax, ay] = pts[Math.max(0, i - 1)],
+          [bx, by] = pts[Math.min(n, i + 1)],
+          l = Math.hypot(bx - ax, by - ay) || 1,
+          nx = -(by - ay) / l,
+          ny = (bx - ax) / l,
+          t = i / n,
+          off = Math.sin(t * 8 + p) * 0.5,
+          half = ((thin + (wide - thin) * Math.sin(Math.PI * t) ** 0.7) * (0.88 + r() * 0.24)) / 2;
+        left.push([px + nx * (off + half), py + ny * (off + half)]);
+        right.unshift([px + nx * (off - half), py + ny * (off - half)]);
+      });
+      c.beginPath();
+      [...left, ...right].forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+      c.fill();
+    };
+    /** Part of a circle in short pencil strokes with small gaps between them. */
+    const broken = (ox: number, oy: number, rad: number, from: number, to: number) => {
+      for (let t = from; t < to; ) {
+        const end = Math.min(to, t + (8 + r() * 18) / rad);
         c.beginPath();
-        c.moveTo(px, py);
-        c.lineTo(qx, qy);
+        for (let s = t; s <= end + 1e-6; s += Math.min(0.2, 3 / rad)) {
+          const q = rad + (r() - 0.5) * 0.35;
+          c.lineTo(ox + Math.cos(s) * q, oy + Math.sin(s) * q);
+        }
         c.stroke();
-        px = qx;
-        py = qy;
+        t = end + (1.5 + r() * 4) / rad;
       }
     };
-    // the guide circle for the part in shadow
-    c.globalAlpha = 0.22;
-    c.lineWidth = 0.9;
-    const ghost: [number, number][] = [];
-    for (let t = phi - al - 0.25; t <= phi + al + 0.25; t += 0.08)
-      ghost.push([x + Math.cos(t) * R * 1.01, y + Math.sin(t) * R * 1.01]);
-    wobbly(c, ghost, r, 0.9);
+    // The paper is a little lighter round it.
+    const glow = c.createRadialGradient(x, y, R * 0.7, x, y, R * 2.4);
+    glow.addColorStop(0, "rgba(241,239,231,.5)");
+    glow.addColorStop(1, "rgba(241,239,231,0)");
+    c.fillStyle = glow;
+    c.fillRect(x - R * 2.5, y - R * 2.5, R * 5, R * 5);
+    c.strokeStyle = INK;
+    c.globalAlpha = 0.17;
+    c.lineWidth = 0.8;
+    broken(x, y, R * 1.005, phi - al + 0.06, phi + al - 0.06);
     c.globalAlpha = 1;
     c.fillStyle = "#f1efe7";
     c.fill(shape);
-    /** Colouring in: one zigzag stroke across the crescent, with uneven gaps. It turns outside the moon, where the clip hides it. */
-    const colour = (gap: number, angle: number, width: number, alpha: number) => {
-      const ux = Math.cos(angle),
-        uy = Math.sin(angle),
-        to = (t: number, l: number) => c.lineTo(x - uy * t + ux * l, y + ux * t + uy * l);
-      c.lineWidth = width;
-      c.globalAlpha = alpha;
-      c.beginPath();
-      let side = 1;
-      for (let t = -R * 1.1; t <= R * 1.1; t += gap * (0.7 + r() * 0.6)) {
-        to(t, R * 1.15 * side);
-        to(t + gap * 0.5, -R * 1.13 * side);
-        side = -side;
-      }
-      c.stroke();
-    };
     c.save();
     c.clip(shape);
-    colour(3.6, -0.95, 1, 0.38);
-    // heavier towards the shadow side
-    c.beginPath();
-    c.arc(ix, iy, R2 * 1.28, 0, 7);
-    c.clip();
-    colour(3, 0.6, 0.9, 0.32);
+    // shading that follows the curve, from the lit rim in to the shadow
+    for (let i = 1, n = Math.round(R / 3.2); i <= n; i++) {
+      const u = i / n;
+      c.globalAlpha = 0.08 + 0.5 * u ** 1.8;
+      c.lineWidth = 0.6 + 0.6 * u;
+      broken(x + (ix - x) * u, y + (iy - y) * u, R + (R2 - R) * u - 1.2, 0, TAU);
+    }
+    // craters, squashed towards the rim as if on a ball
+    for (const [da, dr, s] of [
+      [-0.45, 0.76, 0.09],
+      [0.15, 0.64, 0.12],
+      [0.65, 0.8, 0.07],
+    ]) {
+      const t = phi + Math.PI + da;
+      c.save();
+      c.translate(x + Math.cos(t) * R * dr, y + Math.sin(t) * R * dr);
+      c.rotate(t);
+      c.scale(0.6 - dr * 0.25, 1);
+      c.globalAlpha = 0.4;
+      c.lineWidth = 0.8;
+      broken(0, 0, R * s, 0, TAU + 0.3);
+      c.globalAlpha = 0.25;
+      c.lineWidth = 1.4;
+      broken(0, 0, R * s * 0.7, Math.PI * 0.6, Math.PI * 1.4);
+      c.restore();
+    }
     c.restore();
-    c.globalAlpha = 0.92;
-    pass(back(0.04), 1, 2.3);
-    pass(bite(0.05), 1, 2);
-    c.globalAlpha = 0.55;
-    pass(back(0.12), 1.8, 1.1);
-    pass(bite(0.16), 1.8, 1);
+    // a couple of light lines where the pencil felt for the shape first
+    c.globalAlpha = 0.4;
+    c.lineWidth = 0.7;
+    wobbly(c, arc(x, y, R * 1.04, phi + al + 0.5, phi + TAU - al - 0.9, 30), r, 0.6);
+    wobbly(c, arc(ix, iy, R2 * 0.96, phi - Math.PI + be - 0.15, phi - Math.PI - be + 0.4, 24), r, 0.6);
+    // and the ink
     c.globalAlpha = 1;
+    c.fillStyle = INK;
+    ribbon(arc(x, y, R, phi + al - 0.04, phi + TAU - al + 0.06, 64), 3.1 * k, 0.5);
+    ribbon(arc(ix, iy, R2, phi - Math.PI + be + 0.05, phi - Math.PI - be - 0.02, 48), 1.9 * k, 0.4);
   }
 
   // ------------------------------------------------------------------ the hill, the tree, the star on its thread
