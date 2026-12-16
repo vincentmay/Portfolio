@@ -867,7 +867,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           false,
           0.012,
         );
-        const gap = wide && el.closest(".margin") ? 16 : 44, // beside notes in the margin: between them and the picture
+        const notes = wide && !!el.closest(".margin"), // notes in the margin: keep to the gap between them and the picture, no shoots
+          gap = notes ? 18 : 44,
           out =
             side === b.l
               ? Math.max(phone ? 8 : 14, side - gap)
@@ -880,7 +881,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           ],
           3,
           true,
-          phone ? 0 : 0.06,
+          phone || notes ? 0 : 0.06,
         );
         from = [out, b.b + 30];
       }

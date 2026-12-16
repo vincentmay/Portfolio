@@ -25,7 +25,7 @@ function drawing(marks: Mark[], h: number, seed: number, arrows: boolean) {
         const left = m.side === "left",
           edge = m.line ? x + w / 2 : left ? x - 26 : x + w + 26;
         to = `<path class="to" pathLength="1" style="--i:${i}" d="${arrow(
-          [left ? -26 : W + 26, (middle(m) * h) / 100],
+          [left ? -50 : W + 50, (middle(m) * h) / 100],
           [edge, m.line ? y + t + 18 : y + t / 2],
           s + 3,
         )}"/>`;

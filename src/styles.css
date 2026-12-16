@@ -161,12 +161,12 @@ img {
     box-shadow: 0 0 8px 6px var(--bone);
   }
   .margin .notes .left {
-    right: calc(100% + 36px);
+    right: calc(100% + 48px);
     justify-content: flex-end;
     text-align: right;
   }
   .margin .notes .right {
-    left: calc(100% + 36px);
+    left: calc(100% + 48px);
   }
 }
 .marked.later .marks path {
