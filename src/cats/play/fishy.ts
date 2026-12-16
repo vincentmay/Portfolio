@@ -53,12 +53,20 @@ export function deliver(home: Household) {
 /** Whoever has him in her mouth puts him down in front of her paws. */
 export function putDown(home: Household, then: () => void, m = home.marla) {
   m.do("pick", 0.42, () => {
-    if (m.cat.carrying && m.perch) {
-      m.cat.carrying = false;
-      home.toy.put(m.perch, m.along + m.cat.facing * 40 * m.size);
-    }
+    release(home, m);
     m.do("sit", 0.5, then);
   });
+}
+
+/** Out of her mouth and onto the ledge, right where he was. */
+function release(home: Household, c: Resident) {
+  if (!c.cat.carrying || !c.perch) return;
+  const { toy } = home,
+    [x, y] = c.cat.held ?? [c.cat.facing * 40, -10];
+  c.cat.carrying = false;
+  c.cat.held = undefined;
+  toy.put(c.perch, c.along + x * c.size);
+  toy.drop = max(0, -y - 10) * c.size;
 }
 
 /** How far past her usual spot her paw still pushes him, without her taking a step. */
@@ -107,8 +115,7 @@ export function knock(home: Household) {
           n.do("pick", 0.42, () => {
             if (!n.cat.carrying) return n.do("front", 1);
             if (!n.perch) return n.letGo();
-            n.cat.carrying = false;
-            toy.put(n.perch, n.along + d * 40 * s);
+            release(home, n);
             // Marla sat down right there in the meantime: not in front of her
             if (n.perch !== perch || inTheWay()) return n.do("front", 2);
             nudge(home, d);
