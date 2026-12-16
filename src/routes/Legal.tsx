@@ -6,7 +6,10 @@ import { useDocument } from "../app/page.ts";
 type Section = { heading: string; body: readonly string[] };
 
 export const legalDescription = {
-  en: { imprint: "Contact and legal information for Vincent May’s portfolio.", privacy: "How Vincent May’s portfolio handles hosting data and email enquiries." },
+  en: {
+    imprint: "Contact and legal information for Vincent May’s portfolio.",
+    privacy: "How Vincent May’s portfolio handles hosting data and email enquiries.",
+  },
 };
 
 /**
@@ -24,12 +27,7 @@ const TEXT: Record<
       sections: [
         {
           heading: "Website operator",
-          body: [
-            "Vincent May",
-            "Rüggenweg 5",
-            "45529 Hattingen",
-            "Germany",
-          ],
+          body: ["Vincent May", "Rüggenweg 5", "45529 Hattingen", "Germany"],
         },
         { heading: "Contact", body: ["Email: contact@vincentmay.com"] },
       ],
@@ -76,25 +74,28 @@ const TEXT: Record<
   },
 };
 
-export function Legal({
-  page,
-  locale,
-}: {
-  page: "imprint" | "privacy";
-  locale: Locale;
-}) {
+export function Legal({ page, locale }: { page: "imprint" | "privacy"; locale: Locale }) {
   const doc = TEXT[locale][page];
   useDocument(locale, `${doc.title} | Vincent May`, legalDescription[locale][page], true);
 
   return (
     <Sheet>
       <article className="legal">
-        <Title text={page === "imprint" ? "Legal notice" : "Privacy"} label={doc.title} seed={page === "imprint" ? 71 : 73} level="h1" />
+        <Title
+          text={page === "imprint" ? "Legal notice" : "Privacy"}
+          label={doc.title}
+          seed={page === "imprint" ? 71 : 73}
+          level="h1"
+        />
         {page === "imprint" && <p className="kind">Impressum</p>}
         {doc.sections.map((section) => (
           <section key={section.heading}>
             <h2>{section.heading}</h2>
-            {section.body.map((line) => <p key={line}><LegalText text={line} /></p>)}
+            {section.body.map((line) => (
+              <p key={line}>
+                <LegalText text={line} />
+              </p>
+            ))}
           </section>
         ))}
       </article>
@@ -113,13 +114,15 @@ function LegalText({ text }: { text: string }) {
   if (!reference) return text;
   const position = text.indexOf(reference.value);
   const href = reference.value.includes("@") ? `mailto:${reference.value}` : reference.value;
-  return <>
-    {text.slice(0, position)}
-    {reference.value === "/legal-notice" ? (
-      <Link to="/legal-notice">{reference.label}</Link>
-    ) : (
-      <a href={href}>{reference.label}</a>
-    )}
-    {text.slice(position + reference.value.length)}
-  </>;
+  return (
+    <>
+      {text.slice(0, position)}
+      {reference.value === "/legal-notice" ? (
+        <Link to="/legal-notice">{reference.label}</Link>
+      ) : (
+        <a href={href}>{reference.label}</a>
+      )}
+      {text.slice(position + reference.value.length)}
+    </>
+  );
 }

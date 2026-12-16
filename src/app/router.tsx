@@ -13,7 +13,12 @@ import { work } from "../portfolio";
 import { SmoothScroll } from "./SmoothScroll";
 
 function Root() {
-  return <><SmoothScroll /><Outlet /></>;
+  return (
+    <>
+      <SmoothScroll />
+      <Outlet />
+    </>
+  );
 }
 
 const root = createRootRoute({
@@ -56,12 +61,20 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/en",
-    beforeLoad: () => { throw redirect({ to: "/", replace: true }); },
+    beforeLoad: () => {
+      throw redirect({ to: "/", replace: true });
+    },
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/en/work/$project",
-    beforeLoad: ({ params }) => { throw redirect({ to: "/work/$project", params: { project: moved.get(params.project) ?? params.project }, replace: true }); },
+    beforeLoad: ({ params }) => {
+      throw redirect({
+        to: "/work/$project",
+        params: { project: moved.get(params.project) ?? params.project },
+        replace: true,
+      });
+    },
   }),
 ]);
 

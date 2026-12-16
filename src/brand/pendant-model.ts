@@ -39,12 +39,15 @@ export function createPendantBody() {
   // Matched radial contours let the whole face swell into a rounded casting.
   // A planar extrusion reflects one flat sheet of light; this surface has a
   // continuous convex section and solid metal between the opening and tips.
-  const outer = shape.getPoints(28), inner = opening.getPoints(28);
+  const outer = shape.getPoints(28),
+    inner = opening.getPoints(28);
   const radius = (points: THREE.Vector2[], dx: number, dy: number) => {
     let farthest = 0;
     for (let i = 0; i < points.length - 1; i++) {
-      const p = points[i], q = points[i + 1];
-      const sx = q.x - p.x, sy = q.y - p.y;
+      const p = points[i],
+        q = points[i + 1];
+      const sx = q.x - p.x,
+        sy = q.y - p.y;
       const cross = dx * sy - dy * sx;
       if (Math.abs(cross) < 1e-9) continue;
       const t = (p.x * sy - p.y * sx) / cross;
@@ -53,21 +56,29 @@ export function createPendantBody() {
     }
     return farthest;
   };
-  const steps = 512, sides = 20;
-  const positions: number[] = [], indices: number[] = [];
+  const steps = 512,
+    sides = 20;
+  const positions: number[] = [],
+    indices: number[] = [];
   for (let i = 0; i < steps; i++) {
-    const angle = i / steps * Math.PI * 2;
-    const dx = Math.cos(angle), dy = Math.sin(angle);
-    const outside = radius(outer, dx, dy), inside = radius(inner, dx, dy);
-    const center = (outside + inside) / 2, width = (outside - inside) / 2;
+    const angle = (i / steps) * Math.PI * 2;
+    const dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    const outside = radius(outer, dx, dy),
+      inside = radius(inner, dx, dy);
+    const center = (outside + inside) / 2,
+      width = (outside - inside) / 2;
     const depth = Math.min(0.16, Math.max(0.055, width * 0.75));
     for (let j = 0; j < sides; j++) {
-      const a = j / sides * Math.PI * 2;
+      const a = (j / sides) * Math.PI * 2;
       const r = center + Math.cos(a) * width;
-      const cast = 1 + 0.045 * Math.sin(angle * 19 + Math.cos(a) * 5) + 0.025 * Math.sin(angle * 43);
+      const cast =
+        1 + 0.045 * Math.sin(angle * 19 + Math.cos(a) * 5) + 0.025 * Math.sin(angle * 43);
       positions.push(dx * r, dy * r, Math.sin(a) * depth * cast);
-      const p = i * sides + j, q = ((i + 1) % steps) * sides + j;
-      const pn = i * sides + (j + 1) % sides, qn = ((i + 1) % steps) * sides + (j + 1) % sides;
+      const p = i * sides + j,
+        q = ((i + 1) % steps) * sides + j;
+      const pn = i * sides + ((j + 1) % sides),
+        qn = ((i + 1) % steps) * sides + ((j + 1) % sides);
       indices.push(p, q, pn, q, qn, pn);
     }
   }
@@ -81,21 +92,34 @@ export function createPendantBody() {
 
 /** Flattened oval band: a broad polished face, rounded edges, front/back wrap. */
 export function createPendantOrbit() {
-  const steps = 160, sides = 16;
-  const positions: number[] = [], indices: number[] = [];
+  const steps = 160,
+    sides = 16;
+  const positions: number[] = [],
+    indices: number[] = [];
   const normal = new THREE.Vector3(0, -0.72, 0.69).normalize();
-  const tangent = new THREE.Vector3(), radial = new THREE.Vector3();
+  const tangent = new THREE.Vector3(),
+    radial = new THREE.Vector3();
   for (let i = 0; i < steps; i++) {
-    const t = i / steps * Math.PI * 2;
-    const x = 0.82 * Math.cos(t), y = 0.34 * Math.sin(t);
-    tangent.set(-0.82 * Math.sin(t), 0.34 * Math.cos(t) * 0.69, 0.34 * Math.cos(t) * 0.72).normalize();
+    const t = (i / steps) * Math.PI * 2;
+    const x = 0.82 * Math.cos(t),
+      y = 0.34 * Math.sin(t);
+    tangent
+      .set(-0.82 * Math.sin(t), 0.34 * Math.cos(t) * 0.69, 0.34 * Math.cos(t) * 0.72)
+      .normalize();
     radial.crossVectors(tangent, normal).normalize();
     for (let j = 0; j < sides; j++) {
-      const a = j / sides * Math.PI * 2;
-      const r = Math.cos(a) * 0.075, z = Math.sin(a) * 0.047;
-      positions.push(x + radial.x * r + normal.x * z, y * 0.69 + radial.y * r + normal.y * z, y * 0.72 + radial.z * r + normal.z * z);
-      const p = i * sides + j, q = ((i + 1) % steps) * sides + j;
-      const pn = i * sides + (j + 1) % sides, qn = ((i + 1) % steps) * sides + (j + 1) % sides;
+      const a = (j / sides) * Math.PI * 2;
+      const r = Math.cos(a) * 0.075,
+        z = Math.sin(a) * 0.047;
+      positions.push(
+        x + radial.x * r + normal.x * z,
+        y * 0.69 + radial.y * r + normal.y * z,
+        y * 0.72 + radial.z * r + normal.z * z,
+      );
+      const p = i * sides + j,
+        q = ((i + 1) % steps) * sides + j;
+      const pn = i * sides + ((j + 1) % sides),
+        qn = ((i + 1) % steps) * sides + ((j + 1) % sides);
       indices.push(p, q, pn, q, qn, pn);
     }
   }

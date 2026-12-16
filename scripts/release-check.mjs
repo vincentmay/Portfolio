@@ -14,4 +14,7 @@ for (const page of pages) {
 if (unfinished) {
   console.error("Complete the marked public address in src/routes/Legal.tsx, then rebuild.");
   process.exitCode = 1;
-} else console.log("PASS legal copy contains no publication placeholders. Confirm domain and hosting configuration before deployment.");
+} else
+  console.log(
+    "PASS legal copy contains no publication placeholders. Confirm domain and hosting configuration before deployment.",
+  );

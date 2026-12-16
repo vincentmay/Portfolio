@@ -8,7 +8,8 @@ import { Art, Words } from "./drawn";
 import { frame, INDIGO, letterSign, patch, star, underline } from "./sketch";
 import "./hill.css";
 
-const BONE = "#e7e5dc", email = "contact@vincentmay.com";
+const BONE = "#e7e5dc",
+  email = "contact@vincentmay.com";
 
 /**
  * The homepage is one sheet of paper. It starts on a hill with a tree, a pencil line grows
@@ -16,34 +17,64 @@ const BONE = "#e7e5dc", email = "contact@vincentmay.com";
  * links and pictures are in the markup. The scene and the two cats are added in the browser.
  */
 export function Hill() {
-  const t = words.en, root = useRef<HTMLDivElement>(null);
+  const t = words.en,
+    root = useRef<HTMLDivElement>(null);
   useDocument("en", t.metaTitle, t.metaDescription);
   useEffect(() => {
     const visit = new AbortController();
-    void import("./scene").then(({ mount }) => { if (!visit.signal.aborted) mount(root.current!, visit.signal); });
+    void import("./scene").then(({ mount }) => {
+      if (!visit.signal.aborted) mount(root.current!, visit.signal);
+    });
     return () => visit.abort();
   }, []);
 
   return (
     <div className="hill" ref={root}>
-      <a className="skip" href="#main">{t.skip}</a>
+      <a className="skip" href="#main">
+        {t.skip}
+      </a>
       <div className="top" id="top">
         <canvas id="land" aria-hidden="true" />
         <header className="bar">
-          <a className="mark" href="#top" aria-label="Vincent May"><Art svg={logo(INDIGO)} /></a>
-          <p>{t.role}<br />{t.place}</p>
-          <nav aria-label="Main"><a href="#work">{t.work}</a><a href="#about">{t.about}</a><a href="#contact">{t.contact}</a></nav>
+          <a className="mark" href="#top" aria-label="Vincent May">
+            <Art svg={logo(INDIGO)} />
+          </a>
+          <p>
+            {t.role}
+            <br />
+            {t.place}
+          </p>
+          <nav aria-label="Main">
+            <a href="#work">{t.work}</a>
+            <a href="#about">{t.about}</a>
+            <a href="#contact">{t.contact}</a>
+          </nav>
         </header>
-        <h1 className="name" aria-label="Vincent May"><Words text="Vincent May" seed={12} look="ink" perch={false} /></h1>
+        <h1 className="name" aria-label="Vincent May">
+          <Words text="Vincent May" seed={12} look="ink" perch={false} />
+        </h1>
         <i className="ledge" id="crest" data-perch="" data-kind="ground" />
         <i className="ledge" id="bough" data-perch="" data-kind="branch" />
         <i className="ledge" id="trunk" data-scratch="" />
         <a className="sign" id="go" href="#work">
           <svg viewBox="0 0 250 190" aria-hidden="true">
             <path d="M112 74L109 188L127 189L124 72Z" fill="currentColor" />
-            <path d="M8 22L206 12L242 46L209 82L10 78L5 50Z" fill={BONE} stroke="currentColor" strokeWidth="5" strokeLinejoin="round" />
-            <path d="M20 66Q60 70 96 67M150 26Q176 22 196 23" fill="none" stroke="currentColor" strokeWidth="1.6" opacity=".5" />
-            <circle cx="118" cy="24" r="2.6" fill="currentColor" /><circle cx="118" cy="71" r="2.6" fill="currentColor" />
+            <path
+              d="M8 22L206 12L242 46L209 82L10 78L5 50Z"
+              fill={BONE}
+              stroke="currentColor"
+              strokeWidth="5"
+              strokeLinejoin="round"
+            />
+            <path
+              d="M20 66Q60 70 96 67M150 26Q176 22 196 23"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              opacity=".5"
+            />
+            <circle cx="118" cy="24" r="2.6" fill="currentColor" />
+            <circle cx="118" cy="71" r="2.6" fill="currentColor" />
           </svg>
           <span>{t.cta}</span>
         </a>
@@ -52,7 +83,9 @@ export function Hill() {
       <div id="roots" aria-hidden="true" />
       <main id="main" tabIndex={-1}>
         <section className="deep">
-          <div className="seed" aria-hidden="true"><svg viewBox="-50 -54 100 108" dangerouslySetInnerHTML={{ __html: star("seed") }} /></div>
+          <div className="seed" aria-hidden="true">
+            <svg viewBox="-50 -54 100 108" dangerouslySetInnerHTML={{ __html: star("seed") }} />
+          </div>
           <h2 aria-label={t.heroStatement}>
             <Words text="From idea to" seed={61} look="outline" widest="working software" />
             <Words text="working software" seed={63} />
@@ -63,16 +96,42 @@ export function Hill() {
         <div id="work">
           {work.map((project, i) => (
             <section className="work" id={`work-${project.id}`} key={project.id}>
-              <Link className="shot" to="/work/$project" params={{ project: project.id }} data-perch="" data-root={i % 2 ? "left" : "right"} aria-label={`${t.read}: ${project.name}`}>
+              <Link
+                className="shot"
+                to="/work/$project"
+                params={{ project: project.id }}
+                data-perch=""
+                data-root={i % 2 ? "left" : "right"}
+                aria-label={`${t.read}: ${project.name}`}
+              >
                 <Art svg={patch(1000, 620, 70 + i, 17, 5, 20)} />
-                <span><img src={project.image} srcSet={project.imageSrcSet} sizes="(max-width: 820px) 92vw, 54vw" alt={project.alt.en} width={project.imageWidth} height={project.imageHeight} loading="lazy" decoding="async" /></span>
+                <span>
+                  <img
+                    src={project.image}
+                    srcSet={project.imageSrcSet}
+                    sizes="(max-width: 820px) 92vw, 54vw"
+                    alt={project.alt.en}
+                    width={project.imageWidth}
+                    height={project.imageHeight}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </span>
                 <Art svg={frame(7 + i)} />
               </Link>
               <div>
-                <h2 aria-label={project.name} style={{ "--w": `${project.name.length * 46}px` } as React.CSSProperties}><Words text={project.name} seed={20 + i * 20} /></h2>
+                <h2
+                  aria-label={project.name}
+                  style={{ "--w": `${project.name.length * 46}px` } as React.CSSProperties}
+                >
+                  <Words text={project.name} seed={20 + i * 20} />
+                </h2>
                 <p className="kind">{project.kind.en}</p>
                 <p>{project.summary.en}</p>
-                <Link className="more" to="/work/$project" params={{ project: project.id }}>{t.read}<Art svg={underline(30 + i)} /></Link>
+                <Link className="more" to="/work/$project" params={{ project: project.id }}>
+                  {t.read}
+                  <Art svg={underline(30 + i)} />
+                </Link>
               </div>
             </section>
           ))}
@@ -80,31 +139,64 @@ export function Hill() {
 
         <section className="about" id="about">
           <div>
-            <h2 aria-label={t.about}><Words text="About" seed={31} /></h2>
-            {t.aboutBody.map((p) => <p key={p}>{p}</p>)}
+            <h2 aria-label={t.about}>
+              <Words text="About" seed={31} />
+            </h2>
+            {t.aboutBody.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
           </div>
           <figure data-root="top">
             <Art svg={patch(800, 760, 91, 24, 8, 26)} />
-            <img src={portrait} alt="Vincent May" width="1254" height="1254" loading="lazy" decoding="async" />
+            <img
+              src={portrait}
+              alt="Vincent May"
+              width="1254"
+              height="1254"
+              loading="lazy"
+              decoding="async"
+            />
             <Art svg={frame(17)} />
             <i className="ledge" id="sill" data-perch="" data-kind="project" data-halo="" />
           </figure>
         </section>
 
         <section className="end" id="contact">
-          <h2 aria-label="Let's talk"><Words text="Let's talk" seed={44} /></h2>
+          <h2 aria-label="Let's talk">
+            <Words text="Let's talk" seed={44} />
+          </h2>
           <p>{t.contactBody}</p>
           <div className="field">
             <canvas id="field" aria-hidden="true" />
-            <a className="post" id="post" href={`mailto:${email}`}><Art svg={letterSign(BONE)} /><span>Write to me</span></a>
+            <a className="post" id="post" href={`mailto:${email}`}>
+              <Art svg={letterSign(BONE)} />
+              <span>Write to me</span>
+            </a>
             <i className="ledge" id="soil" data-perch="" data-kind="ground" />
             <i className="ledge" id="ask" data-perch="" data-cue="#post" data-wait="5" />
             <div className="soil">
-              <a className="mail" href={`mailto:${email}`} aria-label={email}><Words text={email.replace("@", "@ ")} seed={52} gap={20} look="ink" perch={false} /><Art svg={underline(47)} /></a>
+              <a className="mail" href={`mailto:${email}`} aria-label={email}>
+                <Words
+                  text={email.replace("@", "@ ")}
+                  seed={52}
+                  gap={20}
+                  look="ink"
+                  perch={false}
+                />
+                <Art svg={underline(47)} />
+              </a>
               <footer>
                 <span>© {new Date().getFullYear()} Vincent May</span>
-                <a href="https://github.com/vincentmay" target="_blank" rel="me noreferrer">GitHub</a>
-                <a href="https://www.linkedin.com/in/vincent-may/" target="_blank" rel="me noreferrer">LinkedIn</a>
+                <a href="https://github.com/vincentmay" target="_blank" rel="me noreferrer">
+                  GitHub
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/vincent-may/"
+                  target="_blank"
+                  rel="me noreferrer"
+                >
+                  LinkedIn
+                </a>
                 <Link to="/legal-notice">{t.legal}</Link>
                 <Link to="/privacy">{t.privacy}</Link>
               </footer>
