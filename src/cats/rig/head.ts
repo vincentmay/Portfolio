@@ -105,7 +105,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       }; // the cup turns on its foot
     const inner = cup(0.1, 0.9, 0.42),
       outer = cup(0.93, 0.3, -0.1),
-      behind = cup(0.56, 0.66, -0.5),
+      heel = cup(0.56, 0.66, -0.5),
       tip = put(
         out + back * 0.36 + w * 0.42 + p.sway * side * 0.4,
         tall - back * 0.8 - max(0, w) * 0.46,
@@ -125,9 +125,15 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         ];
       });
     };
+    // Her ear stands on whichever two of its three corners are outermost as seen from the tip.
+    // When her head bobs, two corners can trade places; hand over between them gradually, or
+    // the foot of the ear jumps between frames and the ear seems to flick behind her head.
     const slope = (q: Pt) => atan2(q[0] - tip[0], q[1] - tip[1]),
-      base = [inner, outer, behind].sort((a, b) => slope(a) - slope(b)),
-      [l, r] = [base[0], base[2]],
+      outermost = (s: number): Pt => {
+        const [a, b] = [inner, outer, heel].sort((u, v) => (slope(v) - slope(u)) * s);
+        return at(b, a, clamp01(0.5 + ((slope(a) - slope(b)) * s) / 0.4));
+      },
+      [l, r] = [outermost(-1), outermost(1)],
       wide = hypot(r[0] - l[0], r[1] - l[1]),
       fat = wide * -0.17,
       foot = at(l, r, 0.5),
