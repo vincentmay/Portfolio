@@ -306,7 +306,6 @@ export class Household {
     step: number;
     beat(t: number): { u: number; last: boolean; moved: number; look: number };
   };
-  /** Into her paws. */
   /** Manuka purrs. Whatever is near her joins in. */
   rumble(c: Resident) {
     if (calm.matches || !c.perch) return;
@@ -407,8 +406,7 @@ export class Household {
   /** Seconds until the fly is given up for lost, if whoever has it gets called away in the middle of it. */
   lostFor = 0;
   // ---------------------------------------------------------------- the eyes
-  /* How long it takes to get angry enough. */
-  /** A laser, once in a while, when the fly got away once too often. Public for the console. */
+  /** A laser, once in a while, when the fly got away once too often. `cats.fireLaser(home, cat)` in the dev console. */
   zap?: {
     c: Resident;
     t: number;
