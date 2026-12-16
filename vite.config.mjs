@@ -1,0 +1,27 @@
+import { appendFile, mkdir, writeFile } from "node:fs/promises";
+import { defineConfig } from "vite";
+
+/** Notes from the animation board, with their pictures, go to .preview/review. Dev server only. */
+const review = () => ({
+  name: "review-notes", apply: "serve",
+  configureServer(server) {
+    server.middlewares.use("/__review", (req, res) => {
+      const own = `http://${req.headers.host}`; if (req.method !== "POST" || req.headers.origin !== own || req.headers["content-type"] !== "application/json") { res.statusCode = 403; return res.end(); }
+      const parts = []; let size = 0;
+      req.on("data", (part) => { size += part.length; if (size > 2e7) req.destroy(); else parts.push(part); });
+      req.on("end", async () => {
+        try {
+          const { sheet, ...note } = JSON.parse(Buffer.concat(parts).toString("utf8")), id = new Date().toISOString().replace(/[:.]/g, "-"), dir = new URL("./.preview/review/", import.meta.url);
+          await mkdir(dir, { recursive: true }); if (sheet) await writeFile(new URL(`${id}.jpg`, dir), Buffer.from(sheet.split(",")[1] ?? "", "base64"));
+          await appendFile(new URL("notes.jsonl", dir), `${JSON.stringify({ id, ...note })}\n`); res.statusCode = 204;
+        } catch { res.statusCode = 400; }
+        res.end();
+      });
+    });
+  },
+});
+
+export default defineConfig({
+  plugins: [review()],
+  server: { watch: { ignored: ["**/public/demos/**", "**/.preview/**"] } },
+});

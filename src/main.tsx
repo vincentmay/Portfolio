@@ -18,6 +18,11 @@ const app = (
 // An initial view transition can commit before React hydrates the server tree.
 // Reserve transitions for navigation after the initial route has loaded.
 router.update({ defaultViewTransition: false });
+// A plain #anchor makes a history entry without a key, and the router then invents a new one
+// on every visit. Write the first one down, so that Back finds the scroll position again.
+router.history.subscribe(({ location }) => {
+  if (!window.history.state?.__TSR_key) History.prototype.replaceState.call(window.history, location.state, "");
+});
 await router.load();
 if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);

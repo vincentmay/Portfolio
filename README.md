@@ -22,48 +22,39 @@ Cloudflare's build command is `pnpm run build`, with output directory `dist`.
 GitHub Actions runs both checks on pushes to `main` and pull requests.
 The build prerenders seven public pages and a static 404 fallback. Complete
 content and legal pages work without JavaScript; the browser hydrates the same
-React components. The site is English-only, with home at `/` and `/en`, project
-studies at `/en/work/<project>`, and legal pages linked in each footer.
+React components. The site is English-only, with home at `/`, project studies at
+`/work/<project>`, and legal pages linked in each footer. Old `/en` addresses
+redirect (`public/_redirects`).
 
 ## Maintenance
 
 - Copy and project images: `src/portfolio.ts`.
 - Search titles and descriptions: `words.en` and each project's `seo` fields in
   `src/portfolio.ts`, shared by prerendering and client navigation. Keep the
-  fallback head in `index.html` and social card in `scripts/social-assets.py`
-  aligned with the homepage. `/en` shares the root homepage's canonical URL.
-- Page components: `src/routes/`; shared presentation: `src/components/`.
-- Styling: `src/styles.css`. Keep the cascade in one file.
+  fallback head in `index.html` aligned with the homepage.
+- Homepage and case studies: `src/hill/`. `Hill.tsx` and `Case.tsx` hold all words,
+  links and pictures; `scene.ts` draws the landscape and `cats.ts` runs the two cats.
+- Styling: `src/styles.css` for what every page shares, `src/hill/hill.css` and
+  `src/hill/case.css` for the rest.
+- Animation board: `/dev/board.html` on the dev server plays every cat animation by
+  number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
+  the last four seconds for a note. It is not part of the build.
 - Operator details and privacy notice: `src/routes/Legal.tsx`.
-- Brand geometry: `src/brand/pendant-model.ts`. `pnpm run icons` regenerates the
-  matching mark, favicon, and touch icon; `pnpm run model:export` exports the GLB.
+- Pendant model: `src/brand/pendant-model.ts`. `pnpm run model:export` exports the GLB.
+- Favicon, touch icon and share picture are plain files in `public/`.
 
 Public images use WebP with responsive derivatives and reserved proportions.
-Homepage previews load eagerly so transformed gallery cards remain reliable
-when returning from a study. Larger study galleries load lazily. Skeletons show
-only during genuine loading; cached images skip them. Failed images have a
-quiet fallback. Image dialogs support Escape, focus return, and native scrolling.
+Project pictures load lazily.
 
-The hero uses a matching poster before loading Three.js. GPU initialization
-waits until the star is visible and input has been quiet for 900 ms, then runs
-in an OffscreenCanvas worker so context creation cannot block page JavaScript.
-Reduced motion, data-saving mode, and unsupported browsers retain the poster.
-The renderer draws only for interaction,
-resize, or scroll, then stops when damping settles; it pauses offscreen and
-recovers after graphics-context loss. Wheel easing also stops its frame loop at
-rest; touch and keyboard scrolling remain native. Reduced motion disables both.
-
-The horizontal project exhibition is enabled only on large, tall viewports.
-Small screens and reduced-motion mode use the ordinary vertical document.
-Desktop static galleries retain the image-and-description composition; motion
-adds horizontal travel rather than providing the underlying layout.
-Case-study returns preserve the selected project. Hashes and section links work
-with native navigation; readers can interrupt the short return animation.
+The landscape and the cats load after the page is readable and are drawn in the
+browser. Sections outside the window are not painted, and the drawing loop slows
+down when nothing moves. Reduced motion keeps everything still. Wheel easing uses
+Lenis and stops its frame loop at rest; touch and keyboard scrolling stay native.
 
 Only content-hashed `/assets/` files have immutable year-long browser caching.
 HTML and mutable screenshot filenames use Cloudflare Pages' default
 revalidation. Font files have a one-day cache. `scripts/performance-check.mjs`
-guards compressed client JavaScript, CSS, and the deferred Three.js bundle.
+guards compressed client JavaScript, CSS, and the deferred scene and cat bundles.
 These are build budgets, not claims about real-user Core Web Vitals.
 
 ## Screenshot sources

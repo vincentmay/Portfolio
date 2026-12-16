@@ -3,45 +3,26 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  useParams,
-  Link,
+  notFound,
+  redirect,
 } from "@tanstack/react-router";
-import { Home } from "../routes/Home.tsx";
+import { Hill } from "../hill/Hill.tsx";
+import { Case, Missing } from "../hill/Case.tsx";
 import { Legal } from "../routes/Legal.tsx";
-import { Project } from "../routes/Project.tsx";
-import { Header, Footer } from "../components/Portfolio";
-import { useDocument } from "./page";
+import { work } from "../portfolio";
 import { SmoothScroll } from "./SmoothScroll";
 
-function NotFound() {
-  useDocument(
-    "en",
-    "Page not found | Vincent May",
-    "This page could not be found. Explore Vincent May’s selected projects.",
-    true,
-  );
-  return (
-    <div className="portfolio">
-      <Header locale="en" />
-      <main id="top" className="wrap not-found">
-        <p className="eyebrow">404 / PAGE NOT FOUND</p>
-        <h1>Page not found.</h1>
-        <Link to="/en" className="text-link">
-          ← Back to the portfolio
-        </Link>
-      </main>
-      <Footer locale="en" />
-    </div>
-  );
-}
 function Root() {
   return <><SmoothScroll /><Outlet /></>;
 }
 
 const root = createRootRoute({
   component: Root,
-  notFoundComponent: NotFound,
+  notFoundComponent: Missing,
 });
+
+/** Case studies that moved to a new address. public/_redirects says the same to static hosting. */
+const moved = new Map([["city-signal", "povline"]]);
 
 // Written out one by one rather than through a helper: the router derives its
 // type-safe link paths from these literals.
@@ -49,17 +30,17 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <Home locale="en" />,
+    component: Hill,
   }),
   createRoute({
     getParentRoute: () => root,
-    path: "/en",
-    component: () => <Home locale="en" />,
-  }),
-  createRoute({
-    getParentRoute: () => root,
-    path: "/en/work/$project",
-    component: EnglishProject,
+    path: "/work/$project",
+    beforeLoad: ({ params }) => {
+      const project = moved.get(params.project);
+      if (project) throw redirect({ to: "/work/$project", params: { project }, replace: true });
+      if (!work.some((p) => p.id === params.project)) throw notFound();
+    },
+    component: Case,
   }),
   createRoute({
     getParentRoute: () => root,
@@ -71,6 +52,17 @@ const routeTree = root.addChildren([
     path: "/privacy",
     component: () => <Legal page="privacy" locale="en" />,
   }),
+  // English is the only language, so the old /en prefix leads to the same pages without it.
+  createRoute({
+    getParentRoute: () => root,
+    path: "/en",
+    beforeLoad: () => { throw redirect({ to: "/", replace: true }); },
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/en/work/$project",
+    beforeLoad: ({ params }) => { throw redirect({ to: "/work/$project", params: { project: moved.get(params.project) ?? params.project }, replace: true }); },
+  }),
 ]);
 
 export const router = createRouter({
@@ -80,17 +72,13 @@ export const router = createRouter({
   // while a project link comes under the pointer during ordinary scrolling.
   defaultPreload: false,
   defaultViewTransition: true,
+  // Back from a case study, back to the place it was opened from.
+  scrollRestoration: true,
+  // The page scrolls smoothly to its own sections, but a new page starts where it starts.
+  scrollRestorationBehavior: "instant",
 });
 
-function EnglishProject() {
-  const { project } = useParams({ strict: false });
-  return <Project locale="en" id={project ?? ""} />;
-}
-
 declare module "@tanstack/react-router" {
-  interface HistoryState {
-    smoothWorkReturn?: boolean;
-  }
   interface Register {
     router: typeof router;
   }
