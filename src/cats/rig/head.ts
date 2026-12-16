@@ -6,6 +6,7 @@ import { mix } from "../motion";
 import { seeded } from "../../lib/random";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
+import { drawBow, drawOutfit } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, atan2, abs } = Math;
 
@@ -570,6 +571,11 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         { wobble: 0.25 },
       );
     }
+  }
+  if (cat.dressed) {
+    const back = round && cos(yaw) < 0.12; // only the headband shows from behind
+    drawOutfit(cat, k, { place, gone, yaw, back });
+    if (!back) drawBow(cat, k, RY * 0.93);
   }
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
   for (const s of [-1, 1])

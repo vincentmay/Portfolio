@@ -52,6 +52,7 @@ export function jumpCost(cat: Resident, el: HTMLElement) {
     (near ? 170 : 0) +
     (been < 0 ? 0 : [420, 300, 170, 80][been]) +
     (kind === "text" ? 70 : 0) +
+    (el.dataset.for ? (el.dataset.for !== cat.name ? 260 : been < 0 ? -380 : 0) : 0) + // somebody else's desk, and her own when she has not been there for a while
     random() * 330
   );
 }

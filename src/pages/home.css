@@ -396,13 +396,15 @@ html:has(.hill) {
   scale: 1.02;
 }
 .hill .work > div,
-.hill .about > div,
+.hill .about .me > div,
+.hill .team .intro,
+.hill .team .duty,
 .hill .deep p {
   background: var(--bone);
   box-shadow: 0 0 18px 16px var(--bone);
 }
 .hill .work > div,
-.hill .about > div {
+.hill .about .me > div {
   z-index: 0;
 }
 .hill .work h2 {
@@ -433,35 +435,36 @@ html:has(.hill) {
 }
 
 .hill .about {
-  min-height: 100vh;
+  padding-block: 14vh 10vh;
+}
+.hill .about .me {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
   gap: 7vw;
   align-items: center;
-  padding-block: 14vh 12vh;
 }
 .hill .about h2 {
   width: min(100%, 380px);
   margin-bottom: 34px;
 }
-.hill .about p {
+.hill .about .me p {
   max-width: 32em;
   margin-bottom: 1.1em;
 }
-.hill .about figure {
+.hill .about .me figure {
   position: relative;
   width: min(100%, 560px);
   aspect-ratio: 1;
   justify-self: center;
   margin-top: 8vh;
 }
-.hill .about .patch {
+.hill .about .me .patch {
   left: 5%;
   top: 9%;
   width: 90%;
   height: 88%;
 }
-.hill .about img {
+.hill .about .me img {
   position: absolute;
   left: 0;
   bottom: 0;
@@ -472,11 +475,115 @@ html:has(.hill) {
 .hill #sill {
   inset: auto 3% 0 12%;
 }
-.hill .about .frame {
+.hill .about .me .frame {
   top: auto;
   bottom: 0;
   height: 78%;
   clip-path: polygon(-10% -10%, 14% -10%, 14% 60%, 4% 60%, 4% 97%, 110% 97%, 110% 110%, -10% 110%);
+}
+
+/* The team: two nameplates for the cats to sit on, and a chart that means nothing. */
+.hill .team {
+  margin-top: 12vh;
+}
+.hill .team h3 {
+  width: min(62%, 300px);
+  margin-bottom: 22px;
+}
+.hill .team .intro {
+  max-width: 32em;
+}
+.hill .staff {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) minmax(0, 2.4fr) minmax(170px, 1fr);
+  gap: clamp(20px, 3vw, 48px);
+  align-items: end;
+  margin-top: 5vh;
+}
+.hill .member {
+  display: grid;
+  gap: 14px;
+}
+.hill .plate {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding: 12px 16px 13px;
+  border: 2.4px solid var(--ink);
+  border-radius: 6px 9px 5px 8px;
+  background: #f1eee6;
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.hill .plate b {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.hill .plate span {
+  color: #4f52c4;
+  font-weight: 700;
+  font-size: 14.5px;
+}
+.hill .team .duty {
+  color: var(--dim);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.hill .chart {
+  margin: 0;
+}
+.hill .chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: inherit;
+}
+.hill .chart figcaption {
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 13.5px;
+  text-align: center;
+}
+.hill .chart .rider {
+  transform: translate(var(--x), var(--y));
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) and (offset-path: path("M0 0")) {
+    /* One timeline for the whole chart, so the line and the cat riding it stay together */
+    .hill .chart {
+      view-timeline: --chart;
+    }
+    .hill .chart .run {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: --chart;
+      animation-range: entry 30% cover 60%;
+    }
+    .hill .chart .rider {
+      transform: none;
+      offset-path: var(--ride);
+      offset-rotate: 0deg;
+      animation: ride linear both;
+      animation-timeline: --chart;
+      animation-range: entry 30% cover 60%;
+    }
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes ride {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
+  }
 }
 
 /* And another hill. */
@@ -616,7 +723,7 @@ html:has(.hill) {
   .hill .deep,
   .hill .work,
   .hill .work:nth-of-type(even),
-  .hill .about {
+  .hill .about .me {
     grid-template-columns: minmax(0, 1fr);
   }
   .hill .work:nth-of-type(even) .shot {
@@ -633,10 +740,46 @@ html:has(.hill) {
     min-height: 0;
     padding-block: 11vh;
   }
-  .hill .about {
+  .hill .about .me {
     gap: 4vh;
   }
-  .hill .about figure {
+  .hill .staff {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    row-gap: 0;
+    align-items: start;
+    margin-top: 6vh;
+  }
+  .hill .chart text {
+    font-size: 18px;
+  }
+  .hill .chart .ticks text,
+  .hill .chart .key text {
+    font-size: 15px;
+  }
+  .hill .chart {
+    grid-column: 1 / -1;
+    margin-bottom: 150px;
+  }
+  .hill .member:first-child {
+    order: 1;
+  }
+  .hill .member:last-child {
+    order: 2;
+  }
+  .hill .plate {
+    padding: 10px 12px 11px;
+  }
+  .hill .plate b {
+    font-size: 18px;
+  }
+  .hill .plate span {
+    font-size: 13px;
+  }
+  .hill .team .duty {
+    font-size: 14px;
+  }
+  .hill .about .me figure {
     margin-top: 4vh;
   }
   .hill .mail .words {

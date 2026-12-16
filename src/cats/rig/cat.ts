@@ -65,6 +65,8 @@ export class Cat {
   /** Takes away whatever is behind the thing she lies on. One leg always is. */
   cover?: (c: CanvasRenderingContext2D) => void;
   emote?: { kind: Emote; age: number };
+  /** At work: glasses and a bow tie for Marla, a headset for Manuka. */
+  dressed = false;
   constructor(
     readonly coat: Coat,
     public look: Theme = theme,

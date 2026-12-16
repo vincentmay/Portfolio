@@ -522,10 +522,30 @@ export const words = {
   source: "Source code",
   demo: "Explore the workflow",
   aboutBody: [
-    "I’m a full-stack developer at GFOS mbH, working on business software with Java, React, and TypeScript. Based in Hattingen, Germany, I also design and build independent tools and web products.",
-    "My own projects go from idea to release. Lemma turns course material into cited answers and practice, Kiming follows esports and chess with its own ratings, POVLINE brings live discovery and viewing together, and Blockwright gives coding agents a creative toolchain.",
+    "I’m a full-stack developer at GFOS mbH in Hattingen, Germany, building business software with Java, React, and TypeScript. In my own time I design and build independent products and take them from the first idea to release.",
     "I’m looking for a product engineering role where I can own features from the initial problem through release, work directly with users, and keep improving the result. I care about clear interfaces and reliable systems.",
+    "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
+  team: {
+    title: "The team",
+    intro:
+      "Marla and Manuka. Both came to me as rescues, both sleep wherever there is a basket, and both insisted on a job title.",
+    members: [
+      {
+        name: "Marla",
+        role: "Head of User Research",
+        duty: "Follows every visitor around the page and never leaves their side. Her only stakeholder is Fishy.",
+      },
+      {
+        name: "Manuka",
+        role: "Incident Lead, on call",
+        duty: "Quiet all day. At 6:00 sharp she raises the loudest alert in the house: breakfast.",
+      },
+    ],
+    chart:
+      "A made-up chart of productivity over one day. The average developer draws a polite curve from nine to five. The team lies flat along the bottom, apart from a breakfast alert at 6:00, a cuddle attack, finding Fishy, and dinner.",
+    source: "Data: made up. Sample size: two cats. Peer review: Fishy.",
+  },
   contactBody:
     "For product engineering roles, collaboration, or questions about these projects, contact me by email.",
   legal: "Legal notice / Impressum",
