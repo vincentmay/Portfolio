@@ -304,7 +304,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   const dome = (x: number) =>
     ground + ((x - cx) / (W * 0.5)) ** 2 * H * 0.115 + Math.sin(x * 0.013) * 3;
   function land() {
-    const { x: c, w } = surface($<HTMLCanvasElement>("#land")),
+    const { x: c, w, h: all } = surface($<HTMLCanvasElement>("#land")),
       h = $(".top").clientHeight;
     W = w;
     H = h;
@@ -418,7 +418,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
-    const deep = Math.max(50, Math.min(h * 0.11, w * 0.16, 110));
+    const deep = Math.max(30, Math.min(h * 0.11, w * 0.16, 110, all - h - 90)); // crumbs stay on the canvas
     underside(c, w, h, deep, r);
     below = h + deep + 80; // under the hill and its crumbs
     worn(c, w, dome, r);
@@ -490,7 +490,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     main: boolean;
     y0: number;
     y1: number;
-    faint: boolean;
   };
   let roots: Root[] = [],
     mains: Root[] = [],
@@ -524,8 +523,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       w: number,
       main: boolean,
       shoots: number,
-      faint = false,
-      hug = faint,
+      hug = false,
     ) => {
       const p: number[] = [...from];
       let [x, y] = from,
@@ -560,7 +558,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         y0 = Math.min(y0, p[i]);
         y1 = Math.max(y1, p[i]);
       }
-      const strand = { pts: new Float32Array(p), w, main, y0, y1, faint };
+      const strand = { pts: new Float32Array(p), w, main, y0, y1 };
       if (main) mains.push(strand);
       if (main || p.length < 260) roots.push(strand);
       else
@@ -572,7 +570,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
             lo = Math.min(lo, part[i]);
             hi = Math.max(hi, part[i]);
           }
-          roots.push({ pts: new Float32Array(part), w, main, y0: lo, y1: hi, faint });
+          roots.push({ pts: new Float32Array(part), w, main, y0: lo, y1: hi });
         } // long ones in pieces, so only what is on screen is drawn
       for (let i = 10; i < p.length - 4; i += 2)
         if (r() < shoots) {
@@ -609,7 +607,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           2.6,
           true,
           0,
-          false,
           true,
         ).pts;
         from = [down[down.length - 2], down[down.length - 1]];
@@ -721,7 +718,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
               [q, s] = at(Math.min(b, i + 1));
             x.quadraticCurveTo(u, v, (u + q) / 2, (v + s) / 2);
           }
-          x.globalAlpha = alpha * (r.main ? 1 : r.faint ? 0.5 : 0.75);
+          x.globalAlpha = alpha * (r.main ? 1 : 0.75);
           x.lineWidth = r.w * width * (1 - part * (r.main ? 0.05 : 0.2));
           x.stroke();
         }
@@ -879,7 +876,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       host: root,
       signal,
       theme: { paper: BONE, lead: INK, ginger: INDIGO },
-      halo: (y) => (y > ground && y < H * 1.2) || y > floor,
+      halo: (y) => (y > ground && y < below - 80) || y > floor,
       scenery: { canvas: $<HTMLCanvasElement>("#land"), trunk: $("#trunk") },
     });
     home.star = star;
