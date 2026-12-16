@@ -412,7 +412,9 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         c.strokeStyle = INK;
       }
     }
-    // The moon: a disc with a bite out of it, hatched, outlined twice
+    // The moon: a crescent sketched in pencil. The rest of the disc is a faint guide
+    // circle, the inside is coloured in with one back-and-forth stroke that gets heavier towards
+    // the shadow, and the edge is gone over a few times without ever landing on the same line.
     const { x, y, R } = moon,
       phi = -0.65,
       D = R * 0.58,
@@ -422,39 +424,87 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       be = Math.atan2(Math.sqrt(R * R - a * a), D - a),
       ix = x + Math.cos(phi) * D,
       iy = y + Math.sin(phi) * D;
-    const shape = new Path2D();
-    shape.arc(x, y, R, phi + al, phi + Math.PI * 2 - al);
-    shape.arc(ix, iy, R2, phi - Math.PI + be, phi + Math.PI - be, true);
+    /** Points on an arc; `over` carries it on past both horns. */
+    const arc = (ox: number, oy: number, rad: number, from: number, to: number, over = 0) => {
+      const pts: [number, number][] = [],
+        n = 40,
+        a0 = from - Math.sign(to - from) * over,
+        a1 = to + Math.sign(to - from) * over;
+      for (let i = 0; i <= n; i++) {
+        const t = a0 + ((a1 - a0) * i) / n;
+        pts.push([ox + Math.cos(t) * rad, oy + Math.sin(t) * rad]);
+      }
+      return pts;
+    };
+    const back = (o = 0) => arc(x, y, R, phi + al, phi + Math.PI * 2 - al, o),
+      bite = (o = 0) => arc(ix, iy, R2, phi - Math.PI + be, phi - Math.PI - be, o),
+      shape = new Path2D();
+    [...back(), ...bite().slice(1, -1)].forEach(([px, py], i) =>
+      i ? shape.lineTo(px, py) : shape.moveTo(px, py),
+    );
     shape.closePath();
+    /** One pass of the pencil along `pts`: it drifts slowly off the line and presses unevenly. */
+    const pass = (pts: [number, number][], drift: number, width: number) => {
+      const p1 = r() * 7,
+        p2 = r() * 7,
+        at = (i: number): [number, number] => [
+          pts[i][0] + Math.sin(i * 0.21 + p1) * drift + (r() - 0.5) * 0.5,
+          pts[i][1] + Math.cos(i * 0.17 + p2) * drift + (r() - 0.5) * 0.5,
+        ];
+      let [px, py] = at(0);
+      for (let i = 1; i < pts.length; i++) {
+        const [qx, qy] = at(i);
+        c.lineWidth = width * (0.65 + 0.45 * Math.abs(Math.sin(i * 0.13 + p1)));
+        c.beginPath();
+        c.moveTo(px, py);
+        c.lineTo(qx, qy);
+        c.stroke();
+        px = qx;
+        py = qy;
+      }
+    };
+    // the guide circle for the part in shadow
+    c.globalAlpha = 0.22;
+    c.lineWidth = 0.9;
+    const ghost: [number, number][] = [];
+    for (let t = phi - al - 0.25; t <= phi + al + 0.25; t += 0.08)
+      ghost.push([x + Math.cos(t) * R * 1.01, y + Math.sin(t) * R * 1.01]);
+    wobbly(c, ghost, r, 0.9);
     c.globalAlpha = 1;
     c.fillStyle = "#f1efe7";
     c.fill(shape);
+    /** Colouring in: one zigzag stroke across the crescent, with uneven gaps. It turns outside the moon, where the clip hides it. */
+    const colour = (gap: number, angle: number, width: number, alpha: number) => {
+      const ux = Math.cos(angle),
+        uy = Math.sin(angle),
+        to = (t: number, l: number) => c.lineTo(x - uy * t + ux * l, y + ux * t + uy * l);
+      c.lineWidth = width;
+      c.globalAlpha = alpha;
+      c.beginPath();
+      let side = 1;
+      for (let t = -R * 1.1; t <= R * 1.1; t += gap * (0.7 + r() * 0.6)) {
+        to(t, R * 1.15 * side);
+        to(t + gap * 0.5, -R * 1.13 * side);
+        side = -side;
+      }
+      c.stroke();
+    };
     c.save();
     c.clip(shape);
-    c.lineWidth = 1.3;
-    c.globalAlpha = 0.45;
-    for (let t = -R * 2; t < R * 2; t += 4.2)
-      wobbly(
-        c,
-        [
-          [x + t - R, y + R * 1.2],
-          [x + t + R, y - R * 1.2],
-        ],
-        r,
-        0.6,
-      );
+    colour(3.6, -0.95, 1, 0.38);
+    // heavier towards the shadow side
+    c.beginPath();
+    c.arc(ix, iy, R2 * 1.28, 0, 7);
+    c.clip();
+    colour(3, 0.6, 0.9, 0.32);
     c.restore();
+    c.globalAlpha = 0.92;
+    pass(back(0.04), 1, 2.3);
+    pass(bite(0.05), 1, 2);
+    c.globalAlpha = 0.55;
+    pass(back(0.12), 1.8, 1.1);
+    pass(bite(0.16), 1.8, 1);
     c.globalAlpha = 1;
-    for (const [o, wd] of [
-      [0, 2.4],
-      [1.2, 1.1],
-    ]) {
-      c.lineWidth = wd;
-      c.save();
-      c.translate(o, -o * 0.6);
-      c.stroke(shape);
-      c.restore();
-    }
   }
 
   // ------------------------------------------------------------------ the hill, the tree, the star on its thread
