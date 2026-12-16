@@ -81,7 +81,7 @@ function pattern(c: CanvasRenderingContext2D, paper: string) {
 export function grain(paper: string) {
   let g = grains.get(paper); if (g) return g;
   const n = 192, all = n * n; g = document.createElement("canvas"); g.width = g.height = n; const x = g.getContext("2d")!; x.fillStyle = paper;
-  const hex = String(x.fillStyle), r = parseInt(hex.slice(1, 3), 16), gr = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16); // the canvas spells any colour as #rrggbb
+  const spelled = String(x.fillStyle), [r, gr, b] = spelled[0] === "#" ? [1, 3, 5].map((i) => parseInt(spelled.slice(i, i + 2), 16)) : spelled.match(/[\d.]+/g)!.map(Number); // the canvas spells a colour as #rrggbb, or rgba(r, g, b, a) when it lets light through
   const d = x.createImageData(n, n), px = d.data, soft = new Float32Array(all); for (let i = 0; i < all; i++) soft[i] = Math.random();
   for (let i = 0, o = 0; i < all; i++, o += 4) {
     const v = (soft[i] * 2 + soft[i + 1 < all ? i + 1 : 0] + soft[i + n < all ? i + n : i + n - all]) / 4;

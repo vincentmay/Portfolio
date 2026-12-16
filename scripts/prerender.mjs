@@ -30,9 +30,13 @@ try {
   const portrait = assets.find((name) =>
     name.startsWith("vincent-may-about-cutout-v3-"),
   );
-  // The homepage draws its hill as soon as the scene arrives: fetch it alongside the app. The cats come after.
-  const scene = assets
-    .filter((name) => /^scene-.*\.js$/.test(name))
+  // The homepage draws its hill as soon as the scene arrives: fetch it and what it imports alongside the app. The cats come after.
+  const sceneChunk = assets.find((name) => /^scene-.*\.js$/.test(name));
+  const sceneImports = sceneChunk
+    ? [...(await readFile(join("dist/assets", sceneChunk), "utf8")).matchAll(/from"\.\/([\w.-]+\.js)"/g)].map((m) => m[1])
+    : [];
+  const scene = [sceneChunk, ...sceneImports]
+    .filter((name) => name && !template.includes(`/assets/${name}"`))
     .map((name) => `<link rel="modulepreload" crossorigin href="/assets/${name}">`)
     .join("");
   const paths = [
