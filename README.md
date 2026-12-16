@@ -35,7 +35,12 @@ redirect (`public/_redirects`).
 - Pages: `src/pages/`, with `home.css` and `case.css` beside them. `src/styles.css` is what
   every page shares, `src/app/` is the router and the document head.
 - Landscape: `src/hill/`. `scene.ts` draws it, `sketch.ts`, `letters.ts` and `grain.ts` are
-  the pencil, the lettering and the paper.
+  the pencil, the lettering and the paper. `flock.ts` is a separate bundle with what lives
+  there: starlings over the first hill (`starlings.ts`) and fish in the pond with its jetty
+  on the second (`pond.ts`, its outline in `shore.ts`), both flocking by the rules in
+  `boids.ts`. `birds.ts` and `fish.ts` doodle their poses once with the cats' pencil into
+  sprite sheets (`sprites.ts`). A `data-lure` on a ledge makes the cats prefer it: the jetty
+  has one, so they go and watch the fish.
 - Cats: `src/cats/`. `household.ts` runs the two of them and reads their `data-` attributes
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
   out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
@@ -51,13 +56,17 @@ Project pictures load lazily.
 
 The landscape and the cats load after the page is readable and are drawn in the
 browser. Sections outside the window are not painted, and the drawing loop slows
-down when nothing moves. Reduced motion keeps everything still. Wheel easing uses
-Lenis and stops its frame loop at rest; touch and keyboard scrolling stay native.
+down when nothing moves. The starlings and the fish only move while they are on
+screen. The fish draw at most 30 frames a second, the starlings too on phones, and the
+starlings drop to 8 while they sit in the tree. Reduced motion keeps everything still: the starlings sit in the tree
+and the fish hold where they are. Wheel easing uses Lenis and stops its frame loop at
+rest; touch and keyboard scrolling stay native.
 
 Only content-hashed `/assets/` files have immutable year-long browser caching.
 HTML and mutable screenshot filenames use Cloudflare Pages' default
 revalidation. Font files have a one-day cache. `scripts/performance-check.mjs`
-guards compressed client JavaScript, CSS, and the deferred scene and cat bundles.
+guards compressed client JavaScript, CSS, and the deferred scene, cat and flock
+bundles and the pencil they share.
 These are build budgets, not claims about real-user Core Web Vitals.
 
 ## Screenshot sources

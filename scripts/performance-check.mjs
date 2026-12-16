@@ -10,6 +10,10 @@ for (const [label, pattern, limit] of [
   // The homepage scene and the cats load after first paint.
   ["scene", /^scene-.*\.js$/, 12 * 1024],
   ["cats", /^household-.*\.js$/, 88 * 1024],
+  // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
+  ["flock", /^flock-.*\.js$/, 10 * 1024],
+  // The pencil and the device checks they share; Rollup names the chunk after the second.
+  ["pencil", /^device-.*\.js$/, 3 * 1024],
 ]) {
   const files = assets.filter((name) => pattern.test(name));
   assert.equal(files.length, 1, `Expected one ${label} bundle`);

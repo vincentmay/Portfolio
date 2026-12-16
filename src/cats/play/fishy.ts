@@ -164,7 +164,7 @@ export function retrieve(home: Household, m: Resident) {
     () => {
       m.fetching = false;
       if (m.mode !== "away" || home.options.signal.aborted) return;
-      const to = choosePerch(home, m, m.other.perch) ?? choosePerch(home, m);
+      const to = choosePerch(home, m, m.other.perch, true) ?? choosePerch(home, m, undefined, true);
       if (!to) return;
       if (home.toy.mode === "away") {
         home.toy.mode = "mouth";

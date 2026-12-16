@@ -51,19 +51,24 @@ export function jumpCost(cat: Resident, el: HTMLElement) {
   return (
     (near ? 170 : 0) +
     (been < 0 ? 0 : [420, 300, 170, 80][been]) +
-    (kind === "text" ? 70 : 0) +
+    (kind === "text" ? 70 : 0) -
+    (parseFloat(el.dataset.lure ?? "") || 0) +
     random() * 330
   );
 }
 
-/** A good place in view that she has not been to for a while. */
-export function choosePerch(home: Household, cat: Resident, except?: HTMLElement) {
+/**
+ * A good place in view that she has not been to for a while. `appear` leaves out the places she
+ * only gets to on foot (`data-walk`), for when she turns up there out of nowhere.
+ */
+export function choosePerch(home: Household, cat: Resident, except?: HTMLElement, appear = false) {
   const mid = view.h * 0.55;
   return home.perches
     .filter(
       (el) =>
         el !== except &&
         kindOf(el) !== "cue" &&
+        !(appear && el.dataset.walk !== undefined) &&
         !isTaken(home, cat, el) &&
         ledge(el).width > 40 &&
         inView(el, 112 * cat.size),
@@ -87,6 +92,7 @@ export function perchAhead(home: Household, cat: Resident) {
       const y = level(el) - view.y;
       return (
         kindOf(el) !== "cue" &&
+        el.dataset.walk === undefined &&
         !isTaken(home, cat, el) &&
         ledge(el).width > 60 &&
         (down ? y > h + 100 * cat.size && y < h * 2 : y < -6 && y > -h)

@@ -666,7 +666,7 @@ export class Resident {
     const { world } = this,
       { toy } = world;
     if (calm.matches) {
-      const to = choosePerch(world, this, this.other.perch);
+      const to = choosePerch(world, this, this.other.perch, true);
       if (to) {
         place(this, to);
         this.along = ledge(to).width * (this.marla ? 0.4 : 0.68);
@@ -714,7 +714,7 @@ export class Resident {
     if (this.gone < (this.marla ? 1 : 1.8)) return;
     const seen = world.appeared;
     if (performance.now() - seen.at < between(900, 1600)) return; // never both at once
-    const to = choosePerch(world, this);
+    const to = choosePerch(world, this, undefined, true);
     if (!to) return;
     bring();
     this.gone = 0;
