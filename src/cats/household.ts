@@ -103,7 +103,7 @@ export class Household {
     const { signal } = options;
     for (const c of [this.toy, ...this.cats]) this.layer.append(c.canvas, c.handle);
     this.fx = new Fx(this.layer, this.theme, () => calm.matches);
-    this.fly = new Fly(this.layer, this.theme, signal);
+    this.fly = new Fly(this.layer, this.theme, signal, () => (this.impact.running ? 0 : this.rate));
     let moved = 0,
       top = view.y;
     for (const type of ["pointermove", "pointerdown"] as const)
@@ -196,9 +196,12 @@ export class Household {
       if (beat < gear) last = max(last, now - 17);
       gear = beat;
       /* no leap starts with a jolt */ const dt = clamp((now - last) / 1000, 0, 0.05) * this.rate;
-      if (dt <= 0) return;
+      if (dt <= 0) return this.fly.update(0); // the fly stops with everybody else
       last = now;
-      if (this.impact.running) return this.impact.update(dt); // time stands still
+      if (this.impact.running) {
+        this.fly.update(0);
+        return this.impact.update(dt);
+      } // time stands still
       this.still += dt;
       this.idle += dt;
       this.scrolled += dt;
@@ -243,14 +246,7 @@ export class Household {
       this.star?.held
     )
       return 7.6;
-    return min(
-      ms,
-      this.teeter ||
-        (this.star && !this.star.quiet) ||
-        (this.fly.mode !== "off" && this.fly.mode !== "gone")
-        ? 15
-        : 30,
-    );
+    return min(ms, this.teeter || (this.star && !this.star.quiet) ? 15 : 30);
   }
   /** The trunk, if it is in view. */
   tree() {
