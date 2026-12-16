@@ -112,7 +112,7 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = -1;
           h.hunt = undefined;
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           setTimeout(() => cats().chaseAfter(h, c, "fly", true), 900);
         },
       },
@@ -135,7 +135,7 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = -1;
           h.hunt = undefined;
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           setTimeout(() => cats().chaseAfter(h, c, "fly", true), 900);
         },
       },
@@ -146,7 +146,7 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunt = undefined;
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           h.fly.grab();
           h.caught = { c, how: "eat", t: 0 };
           cats().feast(h, c);
@@ -159,7 +159,7 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunted = -1;
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           setTimeout(() => {
             h.hunt = { c, prey: "fly", until: 1e9, t: 0, run: 0, going: true, tries: 0, hops: 0 };
             cats().pin(h, c, true);
@@ -198,7 +198,7 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           setTimeout(
             () =>
               h.fly.lure(c.x + 320, c.y - 190, 0.01, () => {
@@ -266,7 +266,7 @@ const groups: [string, Entry[]][] = [
         at: "crest",
         play: (h, c) => {
           h.hunted = 1e9;
-          h.fly.start(cats().flyMark(h, c));
+          h.fly.start(cats().flyMark(h, c), false);
           h.fly.lure(c.x + 44, c.y - 66, 0.01, () =>
             h.fly.lure(c.x + 40, c.y - 60, 0.6, () =>
               h.fly.lure(c.x + 46, c.y - 48, 1.6, () => {}),

@@ -675,7 +675,7 @@ export class Fly {
   private readonly trail: { slit: HTMLElement; dots: HTMLElement; run: Animation[] }[] = [];
   private stretch = 0;
   /** The stretch being drawn now, and until when. */
-  private drawing?: { run: Animation[]; el: HTMLElement; until: number };
+  private drawing?: { run: Animation[]; el: HTMLElement; ms: number };
   /** How far it has come, so the dashes keep their spacing round corners. */
   private along = 0;
   /** None of it stays on the page while there is no fly. */
@@ -708,8 +708,8 @@ export class Fly {
       const slit = document.createElement("div"),
         dots = document.createElement("div");
       slit.style.cssText =
-        "position:absolute;left:0;top:-2px;height:4px;overflow:hidden;opacity:0;transform-origin:0 2px;will-change:transform,opacity";
-      dots.style.cssText = `height:4px;will-change:transform;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 1.5px/${DOTS}px 1px repeat-x`;
+        "position:absolute;left:0;top:-2px;height:4px;overflow:hidden;opacity:0;transform-origin:0 2px";
+      dots.style.cssText = `height:4px;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 1.5px/${DOTS}px 1px repeat-x`;
       slit.append(dots);
       this.trail.push({ slit, dots, run: [] });
     }
@@ -940,15 +940,13 @@ export class Fly {
     }
     if (p !== this.paced) {
       this.paced = p;
-      for (const a of this.loop) a.playbackRate = p;
-      if (this.leg)
-        this.lay(this.leg.vx, this.leg.vy, max(0, this.leg.T - (this.clock - this.leg.t)));
+      for (const a of [...this.loop, ...this.trail.flatMap((t) => t.run), this.moving])
+        if (a) a.playbackRate = p;
     }
   }
   /** A straight line from here, handed to the compositor along with the trail behind it. */
   private lay(vx: number, vy: number, T: number) {
     const { x, y } = this,
-      p = this.paced,
       s = T + RUN,
       slow = hypot(vx, vy) < 100;
     this.leg = { x, y, vx, vy, t: this.clock, T };
@@ -956,10 +954,6 @@ export class Fly {
     this.show("fly");
     this.moving?.cancel();
     this.lift();
-    if (!p) {
-      this.el.style.transform = at(x, y);
-      return;
-    }
     const frames: Keyframe[] = [];
     for (let i = 0, n = slow ? 4 : 1; i <= n; i++)
       frames.push({
@@ -968,8 +962,8 @@ export class Fly {
           y + (vy * s * i) / n + (slow ? sin((i / n) * PI * 2) * 1.6 : 0),
         ),
       }); // hovering, it bobs
-    this.moving = this.el.animate(frames, { duration: (s * 1000) / p, fill: "forwards" });
-    if (!slow && !this.firefly) this.draw(x, y, vx * s, vy * s, (s * 1000) / p);
+    this.moving = this.go(this.el.animate(frames, { duration: s * 1000, fill: "forwards" }));
+    if (!slow && !this.firefly) this.draw(x, y, vx * s, vy * s, s * 1000);
   }
   /** Placed by hand, this frame, wherever it is. */
   private put() {
@@ -1022,18 +1016,23 @@ export class Fly {
         ],
         timing,
       ),
-    ];
-    this.drawing = { run: t.run, el: t.dots, until: performance.now() + ms };
+    ].map((a) => this.go(a));
+    this.drawing = { run: t.run, el: t.dots, ms };
   }
   /** The stretch being drawn stops here, and fades from now on. */
   private lift() {
     const d = this.drawing;
     this.drawing = undefined;
-    if (!d || performance.now() >= d.until) return;
+    if (!d || (d.run[0].currentTime as number) >= d.ms) return;
     for (const r of d.run) r.pause();
     d.run.push(
-      d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, fill: "forwards" }),
+      this.go(d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, fill: "forwards" })),
     );
+  }
+  /** Every animation runs at the household's pace, and stops when it does. */
+  private go(a: Animation) {
+    a.playbackRate = this.paced;
+    return a;
   }
   private quiet() {
     this.loud = false;
@@ -1098,7 +1097,6 @@ export class Fly {
           ),
         );
     }
-    for (const a of loop) a.playbackRate = this.paced;
-    this.loop = loop;
+    this.loop = loop.map((a) => this.go(a));
   }
 }
