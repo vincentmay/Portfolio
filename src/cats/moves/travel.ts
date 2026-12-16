@@ -136,6 +136,8 @@ export function place(resident: Resident, el: HTMLElement) {
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;
+  resident.x = l.left + along;
+  resident.y = l.y + dip(el, along); // where she is now, not where she was
   resident.goal =
     resident.errand =
     resident.after =
@@ -234,20 +236,28 @@ export function stroll(resident: Resident, el: HTMLElement) {
   };
 }
 
-/** Scrolling back up, she comes from up there too: out of the top of the window and down onto it. */
-export function drop(resident: Resident, el: HTMLElement) {
+/** Scrolling back up, she comes from up there too: out of the top of the window and down onto it. Or, `aside`, in from the nearer edge of the window. */
+export function drop(resident: Resident, el: HTMLElement, aside = false) {
   place(resident, el);
-  resident.do("duck", 1e9); // out of sight until then
+  resident.do("duck", 1e9);
+  resident.clock = 1; // out of sight from the start until then
   resident.waits = {
     act: "duck",
     hold: 1,
     then: () => {
-      const { along } = resident;
+      const { along, size } = resident,
+        l = ledge(el),
+        x = l.left + along;
       resident.sink = 0;
-      resident.x = ledge(el).left + along - resident.cat.facing * between(40, 90) * resident.size;
-      resident.y = view.y - 160 * resident.size;
+      resident.x = !aside
+        ? x - resident.cat.facing * between(40, 90) * size
+        : x - view.x > view.w / 2
+          ? view.x + view.w + 90 * size
+          : view.x - 90 * size;
+      resident.y = aside ? l.y - 70 * size : view.y - 160 * size;
+      resident.face(x - resident.x);
       resident.was = { x: resident.x, y: resident.y };
-      leap(resident, el, "front", along, true, true, 0.4);
+      leap(resident, el, "front", along, true, true, aside ? 1 : 0.4);
     },
   };
 }

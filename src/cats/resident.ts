@@ -22,6 +22,23 @@ import { choosePerch, perchAhead } from "./mind/places";
 
 const { sign, min, hypot, sin, max, random, abs, PI } = Math;
 
+/** A feint is an emerge for its first second: to the reader, they are the same way in. */
+const family = (way: string) => (way === "feint" ? "emerge" : way);
+
+/** The reader saw her turn up this way: the next one does it differently. */
+function arrived(world: Household, way: string) {
+  world.appeared = { at: performance.now(), kinds: [family(way), world.appeared.kinds[0] ?? ""] };
+}
+
+/** A way to turn up that neither of the last two arrivals the reader saw used, if there is one. */
+function fresh<K extends string>(world: Household, can: Record<K, boolean>, pending = "") {
+  const all = (Object.keys(can) as K[]).filter((k) => can[k]),
+    seen = [...world.appeared.kinds, family(pending)],
+    unused = all.filter((k) => !seen.includes(family(k))),
+    from = unused.length ? unused : all.filter((k) => family(k) !== seen[0]);
+  return from[Math.floor(random() * from.length)] ?? all[0];
+}
+
 export type Name = "Marla" | "Manuka";
 
 export const BOX = 340,
@@ -340,7 +357,7 @@ export class Resident {
     if (!this.moving) this.blink = min(this.blink, 0.12);
   } // the eyes are there first, then nobody turns their head with them open
   /** The way in she is holding at its start until the reader scrolls to her, and what she does then. */
-  waits?: { act: Act; hold: number; then?: () => void };
+  waits?: { act: Act; hold: number; then?: () => void; way?: string };
   /** Her first look over the edge is only a look. */
   feint = false;
   /** The belly was never for you. */
@@ -444,6 +461,7 @@ export class Resident {
       if (w && this.act !== w.act) this.waits = undefined;
       else if (w && there) {
         this.waits = undefined;
+        if (w.way) arrived(world, w.way);
         if (w.then) {
           this.after = w.then;
           this.until = 0;
@@ -725,11 +743,7 @@ export class Resident {
           stroll: roomy && width > 360 && this.other.perch !== to,
           settle: true,
         }, // from below scrolling down, from above scrolling up: always from where the reader is going
-        ways = (Object.keys(can) as (keyof typeof can)[]).filter(
-          (k) => can[k] && k !== world.appeared.kind,
-        ),
-        way = ways[Math.floor(random() * ways.length)] ?? "settle";
-      world.appeared = { at: performance.now(), kind: way }; // the two of them never arrive the same way
+        way = fresh(world, can, this.other.waits?.way);
       if (way === "cling") cling(this, to);
       else if (way === "drop") drop(this, to);
       else if (way === "doze") doze(this, to);
@@ -742,17 +756,18 @@ export class Resident {
         this.feint = way === "feint";
         this.waits = { act: "emerge", hold: 0 };
       }
+      if (this.waits) this.waits.way = way; // it only counts once somebody sees it
       return;
     }
     if (this.gone < (this.marla ? 1 : 1.8)) return;
-    const seen = world.appeared;
-    if (performance.now() - seen.at < between(900, 1600)) return; // never both at once
+    if (performance.now() - world.appeared.at < between(900, 1600)) return; // never both at once
     const to = choosePerch(world, this);
     if (!to) return;
     bring();
     this.gone = 0;
     const tree = world.tree(),
       l = ledge(to);
+    const hides = kindOf(to) !== "text" || l.width <= 160 * this.size; // letters have gaps: nobody can hide behind them
     const can = {
       peek:
         !!tree &&
@@ -762,16 +777,20 @@ export class Resident {
         tree.x < l.left + l.width - 200 &&
         abs(this.other.x - tree.x) > 230 * this.size,
       climb: ["project", "text"].includes(kindOf(to)) && l.width > 160 * this.size,
-      emerge: kindOf(to) !== "text" || l.width <= 160 * this.size,
-    }; // letters have gaps: nobody can hide behind them
-    const ways = (Object.keys(can) as (keyof typeof can)[]).filter(
-        (k) => can[k] && k !== seen.kind,
-      ),
-      way = ways[Math.floor(random() * ways.length)] ?? "emerge";
-    world.appeared = { at: performance.now(), kind: way }; // and not the same way twice
+      emerge: hides,
+      feint: hides,
+      drop: level(to) - view.y < view.h * 0.5, // not all the way down the window
+      bound: true,
+    };
+    const way = fresh(world, can);
+    arrived(world, way);
     if (way === "peek") peek(this, to, this.other.x > tree!.x ? -1 : 1);
     else if (way === "climb") scramble(this, to);
-    else emerge(this, to);
+    else if (way === "drop" || way === "bound") drop(this, to, way === "bound");
+    else {
+      emerge(this, to);
+      this.feint = way === "feint";
+    }
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */
