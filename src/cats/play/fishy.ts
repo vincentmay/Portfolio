@@ -67,6 +67,7 @@ function release(home: Household, c: Resident) {
   c.cat.held = undefined;
   toy.put(c.perch, c.along + x * c.size);
   toy.drop = max(0, -y - 10) * c.size;
+  toy.angle = 0;
 }
 
 /** How far past her usual spot her paw still pushes him, without her taking a step. */
