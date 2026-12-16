@@ -606,19 +606,22 @@ export type Mark = { x: number; y: number; size: number; head: () => { x: number
 const FLY = 1.45;
 /** The dashed trail behind it: pixels from one dash to the next, how many stretches of it there are, and how long one takes to fade. */
 const DOTS = 6;
-const TRAIL = 24;
+const TRAIL = 48;
 const FADE = 450;
-/** Each straight line runs on a little past its end, so the fly never waits at a corner for the page. */
+/** Each curve runs on a little past its end, so the fly never waits for the page, and is drawn as this many straight pieces. */
 const RUN = 0.06;
+const BEND = 5;
 const at = (x: number, y: number) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+/** How far its nose dips or lifts, flying this way. */
+const nose = (vx: number, vy: number) => max(-0.6, min(0.6, atan2(vy, abs(vx) || 1) * 0.55));
 
 /**
  * A fly. It buzzes round whoever is nearest, lands on a head now and then, dodges paws and
  * leaves when it has had enough, or when you tap it.
  *
- * It flies in straight lines, and each line is one Web Animation: the compositor moves it, beats
- * its wings and draws the dashes behind it, and the page only has to think at the corners, a few
- * times a second. Only when it sits, or swerves into a paw, is it placed frame by frame.
+ * It flies in short curves, each carrying on the way the last one went, and each curve is one Web
+ * Animation: the compositor moves and tilts it, beats its wings and draws the dashes behind it, and
+ * the page only has to think when it changes its mind, a few times a second. Only when it sits, or swerves into a paw, is it placed frame by frame.
  *
  * Now and then it is a firefly: slower, quiet, no trail, and a warm light that comes and goes.
  */
@@ -642,8 +645,18 @@ export class Fly {
     T: number;
     then: () => void;
   };
-  /** The straight line it is on: from where, how fast, since when and for how long. Flies do not do curves. */
-  private leg?: { x: number; y: number; vx: number; vy: number; t: number; T: number };
+  /** The curve it is on: from where, bent towards which point, to where, since when, for how long and until when. */
+  private leg?: {
+    x: number;
+    y: number;
+    cx: number;
+    cy: number;
+    ex: number;
+    ey: number;
+    t: number;
+    T: number;
+    end: number;
+  };
   /** Its own clock in seconds: the time on the page, slowed down or stopped with the household. */
   private clock = 0;
   private wall = 0;
@@ -660,7 +673,8 @@ export class Fly {
   private tilt = 0;
   private loud = false;
   private shown: "off" | "fly" | "sit" | "stun" = "off";
-  private moving?: Animation;
+  /** Along the curve, and nose up or down along it. */
+  private moving: Animation[] = [];
   /** Wings beating, hands rubbing or the whole fly shaking: whatever it keeps doing in this state. */
   private loop: Animation[] = [];
   private readonly pose = document.createElement("div");
@@ -668,14 +682,11 @@ export class Fly {
   private readonly hands: SVGPathElement[];
   private readonly bzz = document.createElement("span");
   private readonly glow = document.createElement("i");
-  /**
-   * The trail: one dashed stretch for each straight line, which a sliding window uncovers as the
-   * fly goes along it and which then fades, all of it on the compositor.
-   */
-  private readonly trail: { slit: HTMLElement; dots: HTMLElement; run: Animation[] }[] = [];
+  /** The trail: a dashed stretch for each straight piece of a curve, shown once the fly is past it and then faded, all of it on the compositor. */
+  private readonly trail: { el: HTMLElement; run?: Animation }[] = [];
   private stretch = 0;
-  /** The stretch being drawn now, and until when. */
-  private drawing?: { run: Animation[]; el: HTMLElement; ms: number };
+  /** The stretches of this curve, and when the fly gets to the end of each. */
+  private drawing: { run: Animation; b: number }[] = [];
   /** How far it has come, so the dashes keep their spacing round corners. */
   private along = 0;
   /** None of it stays on the page while there is no fly. */
@@ -705,13 +716,9 @@ export class Fly {
     this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
     calm.addEventListener("change", () => calm.matches && this.vanish(), { signal });
     for (let i = 0; i < TRAIL; i++) {
-      const slit = document.createElement("div"),
-        dots = document.createElement("div");
-      slit.style.cssText =
-        "position:absolute;left:0;top:-2px;height:4px;overflow:hidden;opacity:0;transform-origin:0 2px";
-      dots.style.cssText = `height:4px;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 1.5px/${DOTS}px 1px repeat-x`;
-      slit.append(dots);
-      this.trail.push({ slit, dots, run: [] });
+      const el = document.createElement("div");
+      el.style.cssText = `position:absolute;left:0;top:0;height:1px;opacity:0;transform-origin:0 0;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 0/${DOTS}px 1px`;
+      this.trail.push({ el });
     }
   }
   get alive() {
@@ -742,7 +749,7 @@ export class Fly {
     this.mode = "leave";
     this.show("fly");
     if (sat) this.lay(0, -300, 0.12);
-    else if (this.leg) this.leg.T = this.clock - this.leg.t; // turn for the exit from right here
+    else if (this.leg) this.leg.end = this.clock - this.leg.t; // turn for the exit from right here
   }
   /** A paw went past. It is somewhere else now. */
   dodge(from: number, size: number) {
@@ -897,8 +904,8 @@ export class Fly {
       }
       const fast = (this.panic -= dt) > 0,
         l = this.leg;
-      if (!l || this.clock - l.t >= l.T) {
-        // straight on, then suddenly somewhere else
+      if (!l || this.clock - l.t >= l.end) {
+        // on it goes, then suddenly somewhere else
         const dx = this.aim.x - this.x,
           dy = this.aim.y - this.y,
           d = hypot(dx, dy) || 1,
@@ -933,42 +940,73 @@ export class Fly {
     this.clock += (max(0, now - this.wall) / 1000) * this.paced;
     this.wall = now;
     const l = this.leg;
-    if (l) {
-      const s = min(this.clock - l.t, l.T + RUN);
-      this.x = l.x + l.vx * s;
-      this.y = l.y + l.vy * s;
-    }
+    if (l) [this.x, this.y] = this.pos(min(this.clock - l.t, l.T + RUN));
     if (p !== this.paced) {
       this.paced = p;
-      for (const a of [...this.loop, ...this.trail.flatMap((t) => t.run), this.moving])
+      for (const a of [...this.loop, ...this.moving, ...this.trail.map((t) => t.run)])
         if (a) a.playbackRate = p;
     }
   }
-  /** A straight line from here, handed to the compositor along with the trail behind it. */
+  /** Where it is `s` seconds into its curve, and how fast it is going there. */
+  private pos(s: number) {
+    const { x, y, cx, cy, ex, ey, T } = this.leg!,
+      u = min(s, T) / T,
+      ax = cx - x,
+      ay = cy - y,
+      bx = ex - cx - ax,
+      by = ey - cy - ay,
+      vx = (2 * (ax + bx * u)) / T,
+      vy = (2 * (ay + by * u)) / T,
+      r = max(0, s - T);
+    return [x + (2 * ax + bx * u) * u + vx * r, y + (2 * ay + by * u) * u + vy * r, vx, vy];
+  }
+  /**
+   * A curve from here to where (vx, vy) would take it in T seconds. It sets off the way it was
+   * already going, so it never turns a corner, and the compositor gets a few points along it, the
+   * tilt of its nose at each, and the trail behind it.
+   */
   private lay(vx: number, vy: number, T: number) {
     const { x, y } = this,
-      s = T + RUN,
-      slow = hypot(vx, vy) < 100;
-    this.leg = { x, y, vx, vy, t: this.clock, T };
+      l = this.leg,
+      [, , wx, wy] = l ? this.pos(this.clock - l.t) : [0, 0, 0, 0],
+      k = min(T / 2, (0.6 * hypot(vx, vy) * T) / (hypot(wx, wy) || 1)), // never most of the way
+      frames: Keyframe[] = [],
+      turns: Keyframe[] = [],
+      dots: number[][] = [];
+    this.leg = {
+      x,
+      y,
+      cx: x + wx * k,
+      cy: y + wy * k,
+      ex: x + vx * T,
+      ey: y + vy * T,
+      t: this.clock,
+      T,
+      end: T,
+    };
     this.lean(vx, vy);
     this.show("fly");
-    this.moving?.cancel();
+    for (const a of this.moving) a.cancel();
     this.lift();
-    const frames: Keyframe[] = [];
-    for (let i = 0, n = slow ? 4 : 1; i <= n; i++)
-      frames.push({
-        transform: at(
-          x + (vx * s * i) / n,
-          y + (vy * s * i) / n + (slow ? sin((i / n) * PI * 2) * 1.6 : 0),
-        ),
-      }); // hovering, it bobs
-    this.moving = this.go(this.el.animate(frames, { duration: s * 1000, fill: "forwards" }));
-    if (!slow && !this.firefly) this.draw(x, y, vx * s, vy * s, s * 1000);
+    for (let i = 0; i <= BEND + 1; i++) {
+      const s = i > BEND ? T + RUN : (T * i) / BEND,
+        [px, py, ux, uy] = this.pos(s),
+        offset = s / (T + RUN);
+      dots.push([px, py, s * 1000]);
+      frames.push({ transform: at(px, py), offset });
+      turns.push({ transform: `scaleX(${this.face}) rotate(${nose(ux, uy).toFixed(2)}rad)`, offset });
+    }
+    const timing = { duration: (T + RUN) * 1000, fill: "forwards" } as const;
+    this.moving = [this.el.animate(frames, timing), this.pose.animate(turns, timing)].map((a) =>
+      this.go(a),
+    );
+    if (hypot(vx, vy) > 100 && !this.firefly) this.draw(dots);
   }
   /** Placed by hand, this frame, wherever it is. */
   private put() {
-    this.moving?.cancel();
-    this.moving = this.leg = undefined;
+    for (const a of this.moving) a.cancel();
+    this.moving = [];
+    this.leg = undefined;
     this.el.style.transform = at(this.x, this.y);
   }
   /** Stopped where it is, for whatever comes next. */
@@ -980,54 +1018,35 @@ export class Fly {
   /** Nose into the wind. It only turns round when it really means it. */
   private lean(vx: number, vy: number) {
     const face = abs(vx) > 40 ? sign(vx) : this.face,
-      tilt = max(-0.6, min(0.6, atan2(vy, abs(vx) || 1) * 0.55));
+      tilt = nose(vx, vy);
     if (face === this.face && abs(tilt - this.tilt) < 0.05) return;
     this.face = face;
     this.tilt = tilt;
     this.pose.style.transform = `scaleX(${face}) rotate(${tilt.toFixed(2)}rad)`;
   }
-  /** A stretch of trail from (x, y), uncovered over `ms` and then faded. The one before stops where the fly is now. */
-  private draw(x: number, y: number, dx: number, dy: number, ms: number) {
-    this.lift();
-    const L = hypot(dx, dy);
-    if (L < 1) return;
-    const t = this.trail[(this.stretch = (this.stretch + 1) % TRAIL)],
-      k = ms / (ms + FADE),
-      timing: KeyframeAnimationOptions = { duration: ms + FADE, fill: "forwards" };
-    for (const r of t.run) r.cancel();
-    const on = `${at(x, y)} rotate(${atan2(dy, dx).toFixed(3)}rad) translateX`;
-    t.slit.style.width = t.dots.style.width = `${L.toFixed(1)}px`;
-    t.dots.style.backgroundPositionX = `${(-this.along % DOTS).toFixed(1)}px`;
-    this.along += L;
-    t.run = [
-      t.slit.animate(
-        [
-          { transform: `${on}(${-L}px)`, opacity: 0.55 },
-          { transform: `${on}(0)`, opacity: 0.55, offset: k },
-          { transform: `${on}(0)`, opacity: 0 },
-        ],
-        timing,
-      ),
-      t.dots.animate(
-        [
-          { transform: `translateX(${L}px)` },
-          { transform: "translateX(0)", offset: k },
-          { transform: "translateX(0)" },
-        ],
-        timing,
-      ),
-    ].map((a) => this.go(a));
-    this.drawing = { run: t.run, el: t.dots, ms };
+  /** The trail along points [x, y, ms]: each piece appears as the fly gets past it, then fades. */
+  private draw(p: number[][]) {
+    for (let i = 1; i < p.length; i++) {
+      const [x, y] = p[i - 1],
+        [x1, y1, b] = p[i],
+        L = hypot(x1 - x, y1 - y);
+      if (L < 1) continue;
+      const t = this.trail[(this.stretch = (this.stretch + 1) % TRAIL)];
+      t.run?.cancel();
+      t.el.style.width = `${L.toFixed(1)}px`;
+      t.el.style.transform = `${at(x, y)} rotate(${atan2(y1 - y, x1 - x).toFixed(3)}rad)`;
+      t.el.style.backgroundPositionX = `${(-this.along % DOTS).toFixed(1)}px`;
+      this.along += L;
+      t.run = this.go(
+        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: FADE, fill: "forwards" }),
+      );
+      this.drawing.push({ run: t.run, b });
+    }
   }
-  /** The stretch being drawn stops here, and fades from now on. */
+  /** The fly is off somewhere else: the pieces it has not got past are never shown. */
   private lift() {
-    const d = this.drawing;
-    this.drawing = undefined;
-    if (!d || (d.run[0].currentTime as number) >= d.ms) return;
-    for (const r of d.run) r.pause();
-    d.run.push(
-      this.go(d.el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, fill: "forwards" })),
-    );
+    for (const { run, b } of this.drawing) if ((run.currentTime as number) < b) run.cancel();
+    this.drawing = [];
   }
   /** Every animation runs at the household's pace, and stops when it does. */
   private go(a: Animation) {
@@ -1047,11 +1066,11 @@ export class Fly {
       this.lift();
       this.el.remove();
       this.clear = window.setTimeout(() => {
-        for (const t of this.trail) t.slit.remove();
+        for (const t of this.trail) t.el.remove();
       }, FADE);
     } else if (this.shown === "off") {
       clearTimeout(this.clear);
-      this.layer.append(...this.trail.map((t) => t.slit), this.el);
+      this.layer.append(...this.trail.map((t) => t.el), this.el);
     }
     this.shown = kind;
     for (const a of this.loop) a.cancel();
