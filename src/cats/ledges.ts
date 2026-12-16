@@ -22,7 +22,7 @@ export const dip = (el: HTMLElement, along: number) => {
 /** `inset`: how far the first letter that still stands is from the left end of the word. */
 export type Ledge = { left: number; width: number; y: number; at: number; inset: number };
 
-export const ledges = new WeakMap<HTMLElement, Ledge>();
+export let ledges = new WeakMap<HTMLElement, Ledge>();
 
 /** The word somebody is running across at the moment. Whoever runs fast enough does not notice what is missing. */
 export let course: HTMLElement | undefined;
@@ -79,7 +79,13 @@ export function ledge(el: HTMLElement): Ledge {
   return l;
 }
 
-export const spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();
+export let spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();
+
+/** The window changed size: everything measured before is somewhere else now. */
+export function remeasure() {
+  ledges = new WeakMap();
+  spots = new WeakMap();
+}
 
 /** Where a letter or a sign stands: its middle and its foot, in the document. Good for half a second, unless somebody knocks it over. */
 export function spot(el: HTMLElement) {

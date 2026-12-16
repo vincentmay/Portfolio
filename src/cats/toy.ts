@@ -38,12 +38,10 @@ export class Toy {
   private dpr = 1;
   constructor(
     readonly world: Household,
-    readonly size: number,
+    public size: number,
   ) {
-    const w = 64 * size;
-    this.dpr = min(2, devicePixelRatio || 1);
-    this.canvas.width = this.canvas.height = Math.round(w * this.dpr);
-    this.canvas.style.cssText = `position:absolute;left:0;top:0;width:${w}px;height:${w}px;pointer-events:none;will-change:transform`;
+    this.canvas.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;will-change:transform`;
+    this.resize(size);
     this.handle.style.cssText = `position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;pointer-events:auto;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none`;
     this.handle.title = "Fishy";
     this.handle.style.zIndex = "1";
@@ -68,6 +66,14 @@ export class Toy {
       },
       world.options.signal,
     );
+  }
+  resize(size: number) {
+    const w = 64 * size;
+    this.size = size;
+    this.dpr = min(2, devicePixelRatio || 1);
+    this.canvas.width = this.canvas.height = Math.round(w * this.dpr);
+    Object.assign(this.canvas.style, { width: `${w}px`, height: `${w}px` });
+    this.frame = 1;
   }
   get visible() {
     const s = this.y - view.y;

@@ -26,7 +26,7 @@ import type { Star } from "../hill/star";
 import { between, clamp } from "./motion";
 import { calm } from "./device";
 import { decide, direct, settle, startle } from "./mind/decide";
-import { inView, kindOf, ledge } from "./ledges";
+import { inView, kindOf, ledge, ledges, remeasure } from "./ledges";
 import { admire } from "./play/star";
 import { peek, place } from "./moves/travel";
 import { drawResident } from "./moves/draw";
@@ -94,7 +94,7 @@ export class Household {
       "position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:40";
     options.host.append(this.layer);
     this.perches = [...options.host.querySelectorAll<HTMLElement>("[data-perch]")];
-    const size = (options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
+    const size = this.scale;
     this.marla = new Resident(this, "Marla", "tabby", size);
     this.manuka = new Resident(this, "Manuka", "calico", size);
     this.cats = [this.marla, this.manuka];
@@ -143,10 +143,7 @@ export class Household {
     );
     addEventListener(
       "resize",
-      () => {
-        look();
-        for (const c of this.cats) c.resize();
-      },
+      () => this.refit(),
       { signal },
     );
     for (const el of this.perches) {
@@ -230,6 +227,36 @@ export class Household {
     };
     requestAnimationFrame(loop);
     return this;
+  }
+  /** How big they are drawn: in step with the hill, which grows with the window. */
+  private get scale() {
+    return (this.options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
+  }
+  /**
+   * The window changed size, and the page with it. Everybody stays where she was on her ledge,
+   * as far along it as before, at the new scale. Whoever was behind the tree is behind it where
+   * it stands now.
+   */
+  private refit() {
+    look();
+    const before = ledges;
+    remeasure();
+    this.rects = new WeakMap();
+    const size = this.scale,
+      tree = this.tree(),
+      along = (el: HTMLElement | undefined, at: number) => {
+        const was = el && before.get(el)?.width;
+        return el && was ? (at * ledge(el).width) / was : at;
+      };
+    for (const c of this.cats) {
+      c.along = along(c.perch, c.along);
+      if (c.goal !== undefined) c.goal = along(c.perch, c.goal);
+      if (c.flight) c.flight.along = along(c.flight.to, c.flight.along);
+      if (c.veil) c.veil = tree && { ...c.veil, x: tree.x, half: tree.half };
+      c.resize(size);
+    }
+    this.toy.along = along(this.toy.perch, this.toy.along);
+    this.toy.resize(size);
   }
   /** Milliseconds between two looks. Whatever crosses the page gets every picture the screen can show up to 120 a second, a paw gets 60, and a sleeping cat 30. */
   private get beat() {
