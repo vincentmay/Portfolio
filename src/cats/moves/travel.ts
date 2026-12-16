@@ -143,7 +143,8 @@ export function place(resident: Resident, el: HTMLElement) {
     resident.veil =
     resident.bolt =
       undefined;
-  resident.loose = false;
+  resident.loose = resident.feint = false;
+  resident.waits = undefined;
   resident.low = resident.sink = resident.vx = resident.vy = resident.spin = 0;
   resident.face(along > l.width / 2 ? -1 : 1);
   remember(resident, el);
@@ -179,7 +180,6 @@ export function emerge(
 ) {
   place(resident, el);
   resident.sink = 1;
-  resident.feint = false;
   resident.do("emerge", 2.1, then);
 }
 
@@ -215,7 +215,7 @@ export function cling(resident: Resident, el: HTMLElement) {
 export function doze(resident: Resident, el: HTMLElement) {
   place(resident, el);
   resident.do("nap", 1e9);
-  resident.waits = { act: "nap", hold: 0, then: () => resident.do("nap", between(0.6, 1.4)) };
+  resident.waits = { act: "nap", hold: 1e9, then: () => resident.do("nap", between(0.6, 1.4)) };
 }
 
 /** On her way across it when you get there, as if she had somewhere to be. */

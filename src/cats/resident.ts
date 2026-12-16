@@ -439,15 +439,16 @@ export class Resident {
     if (this.mode === "ground" && this.perch) {
       const l = ledge(this.perch);
       const w = this.waits,
-        s = this.y - view.y;
+        s = this.y - view.y,
+        there = (s > 70 && s < view.h - 130 * this.size) || (this.visible && world.scrolled > 0.8);
       if (w && this.act !== w.act) this.waits = undefined;
-      else if (w && s > 70 && s < view.h - 130 * this.size) {
+      else if (w && there) {
         this.waits = undefined;
         if (w.then) {
           this.after = w.then;
           this.until = 0;
         }
-      } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive
+      } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive, or has stopped where she can
       if (!this.perch.isConnected || !l.width) rescue(this);
       else {
         if (this.goal !== undefined) {
@@ -721,7 +722,7 @@ export class Resident {
           emerge: hides,
           feint: hides,
           doze: free && roomy,
-          stroll: roomy && width > 360,
+          stroll: roomy && width > 360 && this.other.perch !== to,
           settle: true,
         }, // from below scrolling down, from above scrolling up: always from where the reader is going
         ways = (Object.keys(can) as (keyof typeof can)[]).filter(
