@@ -528,23 +528,13 @@ export const words = {
   ],
   team: {
     title: "The team",
-    intro:
-      "Marla and Manuka. Both came to me as rescues, both sleep wherever there is a basket, and both insisted on a job title.",
     members: [
-      {
-        name: "Marla",
-        role: "Head of User Research",
-        duty: "Follows every visitor around the page and never leaves their side. Her only stakeholder is Fishy.",
-      },
-      {
-        name: "Manuka",
-        role: "Incident Lead, on call",
-        duty: "Quiet all day. At 6:00 sharp she raises the loudest alert in the house: breakfast.",
-      },
+      { name: "Marla", role: "Chief Cuddle Officer" },
+      { name: "Manuka", role: "Chief Food Officer" },
     ],
+    normie: "average dev",
     chart:
-      "A made-up chart of productivity over one day. The average developer draws a polite curve from nine to five. The team lies flat along the bottom, apart from a breakfast alert at 6:00, a cuddle attack, finding Fishy, and dinner.",
-    source: "Data: made up. Sample size: two cats. Peer review: Fishy.",
+      "A doodle of two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
   },
   contactBody:
     "For product engineering roles, collaboration, or questions about these projects, contact me by email.",

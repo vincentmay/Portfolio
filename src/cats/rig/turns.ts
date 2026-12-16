@@ -6,6 +6,7 @@ import { clamp01 } from "./shapes";
 import { trail } from "./tail";
 import { seeded } from "../../lib/random";
 import { drawHead } from "./head";
+import { cloth } from "./outfit";
 
 const { PI, max, sin, cos, min, atan2 } = Math;
 
@@ -26,7 +27,7 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
     R = (nose - root + long) / (2 * PI) + 1.5,
     K = max(0.0001, bend / R);
   type Dot = { x: number; y: number; z: number; r: number };
-  type Chain = { dots: Dot[]; color: string; order: number; z?: number; marks?(): void };
+  type Chain = { dots: Dot[]; color: string; order: number; z?: number; marks?(): void; wear?: "top" | "low" };
   const at = (s: number, side: number, y: number): [number, number, number] => {
     const u = sin(K * s) / K - sin(K * s) * side,
       v = (1 - cos(K * s)) / K - bend * R + cos(K * s) * side,
@@ -158,6 +159,7 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
         color: ink.base,
         order,
         z: home,
+        wear: fore ? "top" : "low",
         marks: () => {
           if (calico) {
             if (side > 0) {
@@ -239,6 +241,7 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
     }),
     color: ink.base,
     order: 0,
+    wear: "top",
     marks: () => {
       const along = (t0: number, t1: number, a: number, width: number, color: string) =>
         trace(
@@ -355,10 +358,11 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
       const path = paths([...all].map((i) => q.dots[i]));
       c.fillStyle = q.color;
       c.fill(path);
-      if (q.marks) {
+      const marks = cat.dressed && q.wear ? () => cloth(cat, c, q.wear === "low") : q.marks; // at work, clothes over her coat
+      if (marks) {
         c.save();
         c.clip(path);
-        q.marks();
+        marks();
         c.restore();
       }
     }

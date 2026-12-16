@@ -884,10 +884,18 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       }
     }
     const last = doc($(".end p")),
-      beside = Math.min(W - (phone ? 9 : 16), Math.max(W * 0.86, last.r + 24)); // past the words, not through them
+      beside = Math.min(W - (phone ? 9 : 16), Math.max(W * 0.86, last.r + 24)), // past the words, not through them
+      race = $(".team") && doc($(".team")),
+      edge = W - (phone ? 8 : 18); // down the margin past the race, so it does not run through it
     walk(
       from,
       [
+        ...(race
+          ? ([
+              [edge, race.t - 80],
+              [edge, race.b],
+            ] as [number, number][])
+          : []),
         [beside, last.t - (phone ? 190 : 150)],
         [beside, last.t - 20],
         [beside, last.b + 20],

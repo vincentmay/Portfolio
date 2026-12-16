@@ -5,131 +5,83 @@ import { INDIGO, rough } from "../hill/sketch";
 type Pt = [number, number];
 const t = words.team;
 
-/** Hours across, productivity up. Both made up. */
-const X = (h: number) => 64 + (h * 496) / 24,
-  Y = (v: number) => 270 - v * 220,
-  at = (series: Pt[]) => series.map(([h, v]): Pt => [X(h), Y(v)]);
+/** Points along a cubic curve. */
+const curve = (a: Pt, b: Pt, c: Pt, d: Pt, n = 14) =>
+  Array.from({ length: n }, (_, i): Pt => {
+    const s = (i + 1) / n,
+      v = 1 - s;
+    return [
+      v ** 3 * a[0] + 3 * v * v * s * b[0] + 3 * v * s * s * c[0] + s ** 3 * d[0],
+      v ** 3 * a[1] + 3 * v * v * s * b[1] + 3 * v * s * s * c[1] + s ** 3 * d[1],
+    ];
+  });
 
-const normie = at([
-  [0, 0.06],
-  [7, 0.07],
-  [8.3, 0.3],
-  [9.5, 0.52],
-  [11.5, 0.56],
-  [12.3, 0.34],
-  [13.3, 0.5],
-  [15.5, 0.54],
-  [16.8, 0.36],
-  [17.6, 0.1],
-  [19, 0.06],
-  [24, 0.06],
-]);
-const team = at([
-  [0, 0.04],
-  [5.6, 0.04],
-  [6, 1],
-  [6.35, 0.05],
-  [9.8, 0.05],
-  [10.1, 0.74],
-  [10.45, 0.05],
-  [14.4, 0.05],
-  [14.7, 0.62],
-  [15, 0.38],
-  [15.3, 0.8],
-  [15.6, 0.46],
-  [15.9, 0.86],
-  [16.2, 0.05],
-  [19.6, 0.05],
-  [20, 0.95],
-  [20.35, 0.05],
-  [22.6, 0.05],
-  [24, 1.12],
-]);
-/** The same line without the pencil, for the cat to ride along. */
-const ride = `M${team.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
-const end = team[team.length - 1];
-
-const notes: [string, number, number][] = [
-  ["zzz", X(2.4), Y(0.04) - 12],
-  ["breakfast alert", X(6), Y(1) - 12],
-  ["cuddle attack", X(10.1), Y(0.74) - 12],
-  ["Fishy found", X(15.3), Y(0.86) - 12],
-  ["nap", X(12.4), Y(0.05) - 12],
-  ["dinner", X(20), Y(0.95) - 12],
+/** Everyone else: steady, all day. The team: out from behind their desks, along the floor, then straight up. */
+const normie: Pt[] = [
+  [8, 272],
+  [880, 266],
+];
+const team: Pt[] = [
+  [20, 452],
+  [610, 448],
+  ...curve([610, 448], [790, 446], [872, 360], [888, 64]),
 ];
 
-const plot = `
-<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-  <path d="${rough(
-    [
-      [64, 18],
-      [64, 272],
-    ],
-    { seed: 5, wobble: 0.8, step: 60 },
-  )}" stroke-width="2.2"/>
-  <path d="${rough(
-    [
-      [60, 270],
-      [578, 270],
-    ],
-    { seed: 6, wobble: 0.8, step: 60 },
-  )}" stroke-width="2.2"/>
-  <path d="M56 28L64 16L72 28M566 262L579 270L566 278" stroke-width="2"/>
-  <path class="normie" d="${rough(normie, { seed: 8, wobble: 1, passes: 1, step: 26 })}" stroke-width="2.2" stroke-dasharray="9 7" opacity=".55"/>
-  <path class="run" pathLength="1" d="${rough(team, { seed: 9, wobble: 0.9, passes: 1, step: 18 })}" stroke="${INDIGO}" stroke-width="3.2"/>
-</g>
-<g font-size="15" fill="currentColor" text-anchor="middle">
-  ${notes.map(([s, x, y]) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s}</text>`).join("")}
-  <g class="ticks" font-size="13" opacity=".7">
-    ${[0, 6, 12, 18, 24].map((h) => `<text x="${X(h).toFixed(1)}" y="296">${String(h).padStart(2, "0")}:00</text>`).join("")}
-  </g>
-  <text font-size="13" opacity=".7" transform="translate(34 146) rotate(-90)">productivity (biscuits per hour)</text>
-</g>
-<g transform="translate(578 257)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".7">
-  <circle r="12"/><path d="M-4.5-2.5h.1M4.5-2.5h.1M-4.5 5h9"/>
-</g>
-<g class="key" font-size="14" fill="currentColor">
-  <path d="M120 326h34" stroke="currentColor" stroke-width="2.2" stroke-dasharray="9 7" opacity=".55"/>
-  <text x="162" y="331">average developer</text>
-  <path d="M340 326h34" stroke="${INDIGO}" stroke-width="3.2" stroke-linecap="round"/>
-  <text x="382" y="331" font-weight="700">the team</text>
-</g>
-<g class="rider" style="--x:${end[0].toFixed(1)}px;--y:${end[1].toFixed(1)}px;--ride:path('${ride}')">
-  <g transform="translate(0 -15)" fill="none" stroke="${INDIGO}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse rx="19" ry="14" style="fill:var(--bone)" stroke-dasharray="7 4"/>
-    <path d="M-15-6L-13-24L-4-13M15-6L13-24L4-13"/>
-    <path d="M-7-1h.1M7-1h.1" stroke="currentColor" stroke-width="3.4"/>
-    <path d="M-2 4L0 6L2 4M-12 5L-27 2M-12 8L-26 10M12 5L27 2M12 8L26 10" stroke="currentColor" stroke-width="1.4"/>
-  </g>
+/** Something that rides the tip of a line: the arrowhead turns with it, the face stays upright. */
+function tip(line: Pt[], className: string, head: string, face: string) {
+  const ride = `path('M${line.map(([x, y]) => `${x} ${y.toFixed(1)}`).join("L")}')`,
+    [x, y] = line[line.length - 1],
+    [px, py] = line[line.length - 2],
+    a = (Math.atan2(y - py, x - px) * 180) / Math.PI,
+    at = `--ride:${ride};--x:${x}px;--y:${y.toFixed(1)}px`;
+  return `
+<g class="tip ${className}" style="${at};--a:${a.toFixed(1)}deg">${head}</g>
+<g class="face ${className}" style="${at};--a:0deg">${face}</g>`;
+}
+
+const arrow = `<path d="M-13-8L1 0L-13 8" fill="none"/>`;
+
+const picture = `
+<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4">
+  <path class="line them" pathLength="1" d="${rough(normie, { seed: 8, wobble: 1.1, passes: 1, step: 44 })}" opacity=".6"/>
+  <path class="line us" pathLength="1" d="${rough(team, { seed: 9, wobble: 0.9, passes: 1, step: 22 })}" stroke="${INDIGO}" stroke-width="3.2"/>
+  ${tip(
+    normie,
+    "them",
+    `<g opacity=".6">${arrow}</g>`,
+    `<g opacity=".7"><g transform="translate(30 -2) scale(1.4)"><ellipse rx="11" ry="14"/><path d="M-4-3h.1M4-3h.1M-4 6h8" stroke-width="2.6"/></g>
+      <text x="30" y="50" font-size="18" fill="currentColor" stroke="none" text-anchor="middle">${t.normie}</text></g>`,
+  )}
+  ${tip(
+    team,
+    "us",
+    `<g stroke="${INDIGO}" stroke-width="3">${arrow}</g>`,
+    `<g transform="translate(0 -46) scale(1.4)" stroke-width="2">
+      <ellipse rx="22" ry="16" stroke="${INDIGO}" stroke-dasharray="7 4" style="fill:var(--bone)"/>
+      <path d="M-17-7L-15-27L-5-15M17-7L15-27L5-15" stroke="${INDIGO}"/>
+      <path d="M-8-1h.1M8-1h.1" stroke-width="3.8"/>
+      <path d="M-2 5L0 7L2 5M-13 5L-30 1M-13 9L-29 12M13 5L30 1M13 9L29 12" stroke-width="1.5"/>
+    </g>`,
+  )}
 </g>`;
 
-/** Marla and Manuka, at work. Each has a nameplate to sit on, and while they are in here they dress for it. */
+/** Marla and Manuka, at work. They race the average developer, and each has a nameplate to sit on. */
 export function Team() {
-  const [marla, manuka] = t.members;
-  const plate = (m: (typeof t.members)[number]) => (
-    <div className="member" key={m.name} {...(m.name === "Manuka" ? { "data-root": "right" } : {})}>
-      <p className="plate" data-perch="" data-kind="ground" data-for={m.name}>
-        <b>{m.name}</b>
-        <span>{m.role}</span>
-      </p>
-      <p className="duty">{m.duty}</p>
-    </div>
-  );
   return (
     <div className="team">
       <h3 aria-label={t.title}>
         <Words text={t.title} seed={83} look="outline" perch={false} />
       </h3>
-      <p className="intro">{t.intro}</p>
-      <div className="staff">
-        {plate(marla)}
-        <figure className="chart">
-          <svg viewBox="0 0 600 340" role="img" aria-label={t.chart}>
-            <g dangerouslySetInnerHTML={{ __html: plot }} />
-          </svg>
-          <figcaption>{t.source}</figcaption>
-        </figure>
-        {plate(manuka)}
+      <svg viewBox="0 0 1000 500" preserveAspectRatio="xMaxYMid slice" role="img" aria-label={t.chart}>
+        <g dangerouslySetInnerHTML={{ __html: picture }} />
+      </svg>
+      <div className="desks">
+        {t.members.map((m) => (
+          <p key={m.name} className="plate" data-perch="" data-kind="ground" data-for={m.name}>
+            <b>{m.name}</b>
+            <span>{m.role}</span>
+          </p>
+        ))}
       </div>
     </div>
   );
