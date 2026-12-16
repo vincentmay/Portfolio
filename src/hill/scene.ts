@@ -456,8 +456,9 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           nx = -(by - ay) / l,
           ny = (bx - ax) / l,
           t = i / n,
-          off = Math.sin(t * 8 + p) * 0.5,
-          half = ((thin + (wide - thin) * Math.sin(Math.PI * t) ** 0.7) * (0.88 + r() * 0.24)) / 2;
+          swell = Math.sin(Math.PI * t),
+          off = Math.sin(t * 8 + p) * 0.5 * swell,
+          half = ((thin + (wide - thin) * swell ** 0.7) * (1 + Math.sin(t * 5 + p * 1.7) * 0.12)) / 2;
         left.push([px + nx * (off + half), py + ny * (off + half)]);
         right.unshift([px + nx * (off - half), py + ny * (off - half)]);
       });
@@ -465,14 +466,26 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       [...left, ...right].forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
       c.fill();
     };
-    /** Part of a circle in short pencil strokes with small gaps between them. */
-    const broken = (ox: number, oy: number, rad: number, from: number, to: number) => {
+    /** Part of a circle in short pencil strokes with small gaps between them, optionally squashed along `turn`. */
+    const broken = (
+      ox: number,
+      oy: number,
+      rad: number,
+      from: number,
+      to: number,
+      turn = 0,
+      squash = 1,
+    ) => {
+      const ct = Math.cos(turn),
+        st = Math.sin(turn);
       for (let t = from; t < to; ) {
         const end = Math.min(to, t + (8 + r() * 18) / rad);
         c.beginPath();
         for (let s = t; s <= end + 1e-6; s += Math.min(0.2, 3 / rad)) {
-          const q = rad + (r() - 0.5) * 0.35;
-          c.lineTo(ox + Math.cos(s) * q, oy + Math.sin(s) * q);
+          const q = rad + (r() - 0.5) * 0.35,
+            u = Math.cos(s) * q * squash,
+            v = Math.sin(s) * q;
+          c.lineTo(ox + u * ct - v * st, oy + u * st + v * ct);
         }
         c.stroke();
         t = end + (1.5 + r() * 4) / rad;
@@ -495,7 +508,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     c.clip(shape);
     // shading that follows the curve, from the lit rim in to the shadow
     for (let i = 1, n = Math.round(R / 3.2); i <= n; i++) {
-      const u = i / n;
+      const u = i / (n + 1);
       c.globalAlpha = 0.08 + 0.5 * u ** 1.8;
       c.lineWidth = 0.6 + 0.6 * u;
       broken(x + (ix - x) * u, y + (iy - y) * u, R + (R2 - R) * u - 1.2, 0, TAU);
@@ -506,18 +519,16 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       [0.15, 0.64, 0.12],
       [0.65, 0.8, 0.07],
     ]) {
-      const t = phi + Math.PI + da;
-      c.save();
-      c.translate(x + Math.cos(t) * R * dr, y + Math.sin(t) * R * dr);
-      c.rotate(t);
-      c.scale(0.6 - dr * 0.25, 1);
+      const t = phi + Math.PI + da,
+        cx = x + Math.cos(t) * R * dr,
+        cy = y + Math.sin(t) * R * dr,
+        sq = 0.6 - dr * 0.25;
       c.globalAlpha = 0.4;
-      c.lineWidth = 0.8;
-      broken(0, 0, R * s, 0, TAU + 0.3);
+      c.lineWidth = 0.7;
+      broken(cx, cy, R * s, 0, TAU + 0.3, t, sq);
       c.globalAlpha = 0.25;
-      c.lineWidth = 1.4;
-      broken(0, 0, R * s * 0.7, Math.PI * 0.6, Math.PI * 1.4);
-      c.restore();
+      c.lineWidth = 1.1;
+      broken(cx, cy, R * s * 0.7, Math.PI * 0.6, Math.PI * 1.4, t, sq);
     }
     c.restore();
     // a couple of light lines where the pencil felt for the shape first
