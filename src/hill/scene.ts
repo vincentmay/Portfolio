@@ -639,7 +639,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     Object.assign($("#post").style, { left: `${post}px`, top: `${knoll(post) + 10}px` });
     put("#soil", small ? 8 : w * 0.05, w * (small ? 0.96 : 0.9), 0);
     slopes.set($("#soil"), (along) => knoll((small ? 8 : w * 0.05) + along) + 2);
-    const beside = post - $("#post").clientWidth / 2 - (small ? 52 : 74);
+    // close enough to the letter to touch it. It hangs 84 of 250 in from the sign's left edge
+    const beside = post - $("#post").clientWidth * (0.5 - 84 / 250) - 40 * unit;
     put("#ask", beside - 30, 60, knoll(beside) + 2);
     floor = $(".field").getBoundingClientRect().top + scrollY + rise.y;
   }

@@ -172,7 +172,7 @@ export function Home() {
               <span>Write to me</span>
             </a>
             <i className="ledge" id="soil" data-perch="" data-kind="ground" />
-            <i className="ledge" id="ask" data-perch="" data-cue="#post" data-wait="5" />
+            <i className="ledge" id="ask" data-perch="" data-cue="#post .letter" data-wait="5" />
             <div className="soil">
               <a className="mail" href={`mailto:${email}`} aria-label={email}>
                 <Words

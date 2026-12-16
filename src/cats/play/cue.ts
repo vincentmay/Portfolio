@@ -1,4 +1,4 @@
-/** Manuka points at the call to action. */
+/** Manuka taps the call to action until you click it. */
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import type { Resident } from "../resident";
@@ -6,7 +6,7 @@ import { kindOf, ledge } from "../ledges";
 import { goTo, walk } from "../moves/travel";
 import { decide } from "../mind/decide";
 
-const { max, abs } = Math;
+const { abs } = Math;
 
 /** Where the call to action is in the window. Measured a few times a second, not every frame. */
 export function buttonBox(home: Household, cue: HTMLElement) {
@@ -28,14 +28,26 @@ export function aimAt(home: Household, cue: HTMLElement) {
   return b.left + b.width / 2 > a.left + a.width / 2 ? 1 : -1;
 }
 
-/** How far up or down the button is from her shoulder. */
-export function slant(home: Household, c: Resident) {
+/** Where her paw has to go to touch the call to action: its near edge, a little below the middle. In her own units, forward and up from her feet. */
+export function reach(home: Household, c: Resident) {
   const cue = c.perch?.dataset.cue ? c.perch : home.cue;
-  if (!cue) return 0;
-  const b = buttonBox(home, cue);
-  return Math.atan2(
-    b.top + b.height / 2 - (c.y - view.y - 38 * c.size),
-    max(30, c.cat.facing > 0 ? b.left + 20 - c.x : c.x - b.right + 20),
+  if (!cue) return { x: 40, y: -50 };
+  const b = buttonBox(home, cue),
+    d = c.cat.facing;
+  return {
+    x: ((d > 0 ? b.left + 4 : b.right - 4) + view.x - c.x) * (d / c.size),
+    y: (b.top + b.height * 0.6 + view.y - c.y) / c.size,
+  };
+}
+
+/** She touched it. It swings away from her paw and back. */
+export function knock(home: Household, c: Resident) {
+  const cue = c.perch?.dataset.cue ? c.perch : home.cue,
+    el = cue && document.querySelector<Element>(cue.dataset.cue!),
+    d = -c.cat.facing;
+  el?.animate(
+    { rotate: ["0deg", `${7 * d}deg`, `${-3 * d}deg`, `${d}deg`, "0deg"] },
+    { duration: 900, easing: "ease-out" },
   );
 }
 

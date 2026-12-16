@@ -2,7 +2,7 @@
 import type { Resident } from "../resident";
 import type { Pose } from "../rig/poses";
 import { clamp, ease, mix, stroke, track } from "../motion";
-import { slant } from "../play/cue";
+import { knock, reach } from "../play/cue";
 import { prey, swat } from "../play/chase";
 import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
@@ -84,31 +84,42 @@ export function perform(resident: Resident, q: Pose) {
       break; // they are not all ten out of ten
     case "insist": {
       // you. the button. you. the button. tap tap. well?
-      const s = t % 6.4,
+      const P = 6.4,
+        taps = [2.4, 2.75, 3.5, 3.82],
+        s = t % P,
         on = (a: number, b: number, q = 0.13) => ease((s - a) / q) * (1 - ease((s - b) / q)),
         look = min(1, on(0.7, 1.3) + on(2.15, 2.65) + on(4.15, 4.5)),
         lift = on(1.6, 5.2, 0.3),
-        out = on(1.95, 5.05, 0.16),
-        jab = [2.4, 2.75, 3.5, 3.82].reduce((v, a) => v + stroke(s, a, 0.04, 0.16), 0),
-        aim = clamp(slant(world, resident), -0.45, 0.5),
+        jab = (v: number) => taps.reduce((sum, a) => sum + stroke(v % P, a, 0.04, 0.16), 0),
+        hit = jab(t),
+        { x: tx, y: ty } = reach(world, resident),
         stare = on(2.95, 4.1),
-        done = ease((s - 5.3) / 0.35);
-      q.fnX = 8 + lift * 10 + out * (18 + jab * 5);
-      q.fnY =
-        lift < 0.04
-          ? 0
-          : -lift * 24 -
-            out * 16 * (1 - max(0, jab)) +
-            out * (sin(aim) * 26 - 9 * max(0, jab)) +
-            min(0, jab) * 14;
-      q.wrist = 1.1 * (1 - out) + out * (aim - 0.35 + jab * 0.6);
-      q.chestX += out * 3 - lift * 1.5 + jab * 1.6;
+        done = ease((s - 5.3) / 0.35),
+        n = Math.floor(t / P) * 4 + taps.filter((a) => s > a + 0.04).length;
+      // the paw waits a little short of it, then touches it
+      const a = strike(
+        resident,
+        q,
+        true,
+        mix(8, clamp(tx - 14, 18, 40), lift),
+        mix(0, clamp(ty + 10, -70, -20), lift),
+        clamp(tx, 20, 58),
+        clamp(ty, -88, -16),
+        (v) => jab(v) * lift,
+        4,
+      );
+      q.fore = lift > 0.2 ? 1 : 0;
+      q.wrist = mix(1.1, mix(0.5, a + 0.3, clamp(hit, 0, 1)), lift);
       q.hipX -= lift;
-      q.headX += out * 1.5 - jab * 0.8 + stare * 2.5;
+      q.headX += stare * 2.5 - hit * 0.8;
       q.headY += stare * 1.5;
       q.yaw = (look * 0.95 - 0.05) * dir;
       q.gazeX = look * 0.9 * dir;
-      q.gazeY = 0;
+      q.gazeY = look * clamp((-64 - ty) * -0.02, -1, 1);
+      if (n !== resident.pulls) {
+        if (n > resident.pulls && tx < 62) knock(world, resident);
+        resident.pulls = n;
+      }
       q.sly = 0.5 + min(1, t / 7) * 0.14 + stare * 0.12 - look * 0.28;
       q.roll = (stare * -0.1 + done * 0.16) * dir;
       q.pitch = -0.04 + stare * 0.1 + done * 0.06;
