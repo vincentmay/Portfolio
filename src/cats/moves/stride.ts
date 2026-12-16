@@ -28,8 +28,8 @@ export function stride(resident: Resident, dt: number): Shape {
           : (running ? (marla ? 290 : 380) : (marla ? 54 : 78) + run * 170) *
             (mad ? 3 : resident.gait),
     grip = marla ? 640 : 1100;
-  const set = mad || resident.loose ? 0 : running ? (marla ? 0.27 : 0.2) : marla ? 0.3 : 0.2,
-    waits = t < set || resident.cat.turn * resident.cat.facing < (running ? -0.2 : 0.5); // mind made up (nothing to think over with no floor), right way round, go
+  const set = mad ? 0 : running ? (marla ? 0.27 : 0.2) : marla ? 0.3 : 0.2,
+    waits = t < set || resident.cat.turn * resident.cat.facing < (running ? -0.2 : 0.5); // mind made up, right way round, go
   const halts =
     running &&
     !mad &&

@@ -357,10 +357,10 @@ export function land(resident: Resident, el: HTMLElement, along: number, then?: 
   resident.vx = resident.vy = 0;
   remember(resident, el);
   bump(resident.world, el, resident.x, force, d, resident);
-  if (resident.loose) {
+  if (resident.mode !== "ground") {
     resident.prize = false;
     return resident.letGo();
-  } // that was the letter she landed on. she is already on her way off it, and whatever she carried falls
+  } // that was the letter she landed on. she is already jumping off it, and whatever she carried falls
   const next = resident.errand,
     far = resident.reachOf;
   resident.errand = undefined;

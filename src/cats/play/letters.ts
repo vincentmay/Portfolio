@@ -219,14 +219,6 @@ export function fell(
 /** It fell over. She did that. She cannot believe she did that. */
 export function knocked(home: Household, c: Resident, g: HTMLElement) {
   if (c.mode !== "ground" || !c.perch || home.hunt?.c === c) return;
-  const off = c.loose && c.after;
-  if (off) {
-    c.after = () => {
-      off();
-      if (!c.loose) knocked(home, c, g);
-    };
-    return;
-  } // it was the one under her. first off it, then the look
   const r = g.getBoundingClientRect(),
     x = r.left + view.x + r.width / 2;
   c.watch = { x, y: r.top + view.y + r.height * 0.7, t: 1.6 };
@@ -443,11 +435,11 @@ export function reshape(home: Household, word: HTMLElement) {
   }
 }
 
-/** The letter under her is gone. She does not wait to find out: back to the nearest one that is still there, or down. */
+/** The letter under her is gone. She jumps for the nearest one that is still there, and then has a look down the hole. Or down she goes. */
 export function stumble(home: Household, c: Resident, then?: () => void) {
   const on = c.perch;
   if (!on) return;
-  c.loose = true;
+  c.loose = true; // nobody moves her about while she finds her feet
   c.goal = c.errand = undefined;
   c.zoomies = 0;
   c.emote("what");
@@ -457,18 +449,22 @@ export function stumble(home: Household, c: Resident, then?: () => void) {
     runAlong();
     reshape(home, on);
   }
+  c.loose = false;
   const l = ledge(on),
-    best = foothold(on, c.along, c.size);
+    best = foothold(on, c.along, c.size),
+    hole = { x: c.x, y: c.y + 30 * c.size };
   if (best !== undefined && l.width > 70 * c.size && abs(best - c.along) < 420 * c.size) {
-    walk(c, best, "run", () => {
-      c.loose = false;
-      if (then) then();
-      else c.do("phew", 2.1, () => c.do("front", 2));
-    });
-    c.goal = best; // already on a letter: no room kept from the ends
+    c.face(best - c.along);
+    c.errand =
+      then ??
+      (() => {
+        c.face(hole.x - c.x);
+        c.watch = { ...hole, t: 1.4 };
+        c.do("peer", 1.2, () => c.do("phew", 2.1, () => c.do("front", 2)));
+      }); // where was that
+    leap(c, on, undefined, best, true, true, 0.6);
     return;
   }
-  c.loose = false;
   c.perch = undefined;
   c.mode = "drop";
   c.vx = c.vy = 0;
