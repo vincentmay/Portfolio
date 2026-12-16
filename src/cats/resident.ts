@@ -241,8 +241,10 @@ export class Resident {
   oy = OY;
   /** A new window: she is drawn at `size` from now on, and nothing gets the old one again. */
   resize(size = this.size) {
+    const dpr = min(small ? 1.5 : 2, devicePixelRatio || 1);
+    if (size === this.size && dpr === this.dpr && this.canvas.style.width) return;
     this.size = size;
-    this.dpr = min(small ? 1.5 : 2, devicePixelRatio || 1);
+    this.dpr = dpr;
     this.canvas.width = this.canvas.height = Math.round(BOX * size * this.dpr);
     Object.assign(this.canvas.style, { width: `${BOX * size}px`, height: `${BOX * size}px` });
     Object.assign(this.handle.style, { width: `${78 * size}px`, height: `${88 * size}px` });

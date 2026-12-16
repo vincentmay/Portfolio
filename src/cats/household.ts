@@ -234,29 +234,49 @@ export class Household {
   }
   /**
    * The window changed size, and the page with it. Everybody stays where she was on her ledge,
-   * as far along it as before, at the new scale. Whoever was behind the tree is behind it where
-   * it stands now.
+   * as far along it as before, at the new scale. Whoever was behind the tree stays behind it,
+   * where it stands now.
    */
   private refit() {
     look();
-    const before = ledges;
+    const before = ledges,
+      now = performance.now();
     remeasure();
     this.rects = new WeakMap();
     const size = this.scale,
       tree = this.tree(),
-      along = (el: HTMLElement | undefined, at: number) => {
-        const was = el && before.get(el)?.width;
-        return el && was ? (at * ledge(el).width) / was : at;
+      /** How much longer a ledge got. Only what was measured just now says how long it was. */
+      stretch = (el?: HTMLElement) => {
+        const was = el && before.get(el);
+        return el && was?.width && now - was.at < 1000 ? ledge(el).width / was.width : 1;
       };
     for (const c of this.cats) {
-      c.along = along(c.perch, c.along);
-      if (c.goal !== undefined) c.goal = along(c.perch, c.goal);
-      if (c.flight) c.flight.along = along(c.flight.to, c.flight.along);
-      if (c.veil) c.veil = tree && { ...c.veil, x: tree.x, half: tree.half };
+      const k = stretch(c.perch),
+        grow = size / c.size,
+        v = c.veil,
+        left = c.x - c.along;
+      // behind the tree she keeps her distance from the trunk, not her share of the ledge
+      const at =
+        v && tree && c.perch
+          ? (a: number) => tree.x - ledge(c.perch!).left + (left + a - v.x) * grow
+          : (a: number) => a * k;
+      c.along = at(c.along);
+      if (c.goal !== undefined) c.goal = at(c.goal);
+      if (v && tree) c.veil = { ...v, x: tree.x, half: tree.half };
+      if (c.flight) {
+        c.flight.along *= stretch(c.flight.to);
+        c.flight.lift *= grow;
+        if (c.flight.low) c.flight.low *= grow;
+      }
+      c.low *= grow;
       c.resize(size);
     }
-    this.toy.along = along(this.toy.perch, this.toy.along);
-    this.toy.resize(size);
+    const k = stretch(this.toy.perch);
+    this.toy.refit(size, k);
+    if (this.shunt) {
+      this.shunt.from *= k;
+      this.shunt.step *= k;
+    }
   }
   /** Milliseconds between two looks. Whatever crosses the page gets every picture the screen can show up to 120 a second, a paw gets 60, and a sleeping cat 30. */
   private get beat() {

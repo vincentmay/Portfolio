@@ -67,10 +67,18 @@ export class Toy {
       world.options.signal,
     );
   }
-  resize(size: number) {
-    const w = 64 * size;
+  /** A new window: drawn at `size`, and his ledge is `k` times as long as it was. */
+  refit(size: number, k: number) {
+    this.along *= k;
+    if (this.want !== undefined) this.want *= k;
+    this.resize(size);
+  }
+  private resize(size: number) {
+    const w = 64 * size,
+      dpr = min(2, devicePixelRatio || 1);
+    if (size === this.size && dpr === this.dpr && this.canvas.style.width) return;
     this.size = size;
-    this.dpr = min(2, devicePixelRatio || 1);
+    this.dpr = dpr;
     this.canvas.width = this.canvas.height = Math.round(w * this.dpr);
     Object.assign(this.canvas.style, { width: `${w}px`, height: `${w}px` });
     this.frame = 1;
