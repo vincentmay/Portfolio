@@ -179,6 +179,7 @@ export function emerge(
 ) {
   place(resident, el);
   resident.sink = 1;
+  resident.feint = false;
   resident.do("emerge", 2.1, then);
 }
 
@@ -207,7 +208,48 @@ export function cling(resident: Resident, el: HTMLElement) {
   place(resident, el);
   Object.assign(resident.cat.pose, poses.hang);
   climbUp(resident, () => resident.do("front", between(1.5, 3)));
-  resident.clings = true;
+  resident.waits = { act: "hang", hold: 0.4 };
+}
+
+/** Asleep there since long before you came. She wakes up when you do. */
+export function doze(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  resident.do("nap", 1e9);
+  resident.waits = { act: "nap", hold: 0, then: () => resident.do("nap", between(0.6, 1.4)) };
+}
+
+/** On her way across it when you get there, as if she had somewhere to be. */
+export function stroll(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  const w = ledge(el).width,
+    d = random() < 0.5 ? 1 : -1;
+  resident.along = d > 0 ? 40 * resident.size : w - 40 * resident.size;
+  resident.face(d);
+  snap(resident);
+  resident.do("stand", 1e9);
+  resident.waits = {
+    act: "stand",
+    hold: 0,
+    then: () => walk(resident, resident.along + d * between(0.35, 0.6) * w),
+  };
+}
+
+/** Scrolling back up, she comes from up there too: out of the top of the window and down onto it. */
+export function drop(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  resident.do("duck", 1e9); // out of sight until then
+  resident.waits = {
+    act: "duck",
+    hold: 1,
+    then: () => {
+      const { along } = resident;
+      resident.sink = 0;
+      resident.x = ledge(el).left + along - resident.cat.facing * between(40, 90) * resident.size;
+      resident.y = view.y - 160 * resident.size;
+      resident.was = { x: resident.x, y: resident.y };
+      leap(resident, el, "front", along, true, true, 0.4);
+    },
+  };
 }
 
 /** She comes up with her back to you, turns round, and needs a moment. */

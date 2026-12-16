@@ -16,7 +16,7 @@ import { stride } from "./moves/stride";
 import { bump } from "./play/letters";
 import { hurtle } from "./moves/zoom";
 import { gait } from "./rig/gait";
-import { climbUp, cling, emerge, peek, place, scramble } from "./moves/travel";
+import { climbUp, cling, doze, drop, emerge, peek, place, scramble, stroll } from "./moves/travel";
 import { animate } from "./moves/animate";
 import { choosePerch, perchAhead } from "./mind/places";
 
@@ -339,7 +339,10 @@ export class Resident {
     this.cat.facing = to;
     if (!this.moving) this.blink = min(this.blink, 0.12);
   } // the eyes are there first, then nobody turns their head with them open
-  clings = false;
+  /** The way in she is holding at its start until the reader scrolls to her, and what she does then. */
+  waits?: { act: Act; hold: number; then?: () => void };
+  /** Her first look over the edge is only a look. */
+  feint = false;
   /** The belly was never for you. */
   private trap() {
     this.petting = 0;
@@ -435,13 +438,16 @@ export class Resident {
       lean = 0;
     if (this.mode === "ground" && this.perch) {
       const l = ledge(this.perch);
-      if (this.clings) {
-        const s = this.y - view.y;
-        if (this.act !== "hang") this.clings = false;
-        else if (s > 70 && s < view.h - 130 * this.size) {
-          this.clings = false;
-        } else this.clock = min(this.clock, 0.4);
-      }
+      const w = this.waits,
+        s = this.y - view.y;
+      if (w && this.act !== w.act) this.waits = undefined;
+      else if (w && s > 70 && s < view.h - 130 * this.size) {
+        this.waits = undefined;
+        if (w.then) {
+          this.after = w.then;
+          this.until = 0;
+        }
+      } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive
       if (!this.perch.isConnected || !l.width) rescue(this);
       else {
         if (this.goal !== undefined) {
@@ -486,6 +492,13 @@ export class Resident {
             1.86,
             0,
           );
+          if (this.feint && t > 0.8) {
+            this.sink = max(this.sink, ease((t - 0.8) / 0.25));
+            if (t > 1.1) {
+              this.feint = false;
+              this.clock = -between(0.7, 1.3);
+            }
+          } // nobody there. back down. wait. and then properly
           if (t > 1.86 && t - this.step <= 1.86) {
             this.squashV = -5;
             bump(world, this.perch, this.x, 0.5, 0, this);
@@ -694,20 +707,39 @@ export class Resident {
       )
         return; // already waiting there
       const to = perchAhead(world, this);
-      if (to) {
-        bring();
-        if (
-          world.heading > 0 &&
-          !this.cat.carrying &&
-          ["project", "text"].includes(kindOf(to)) &&
-          ledge(to).width > 160 * this.size &&
-          random() < 0.3
-        )
-          cling(this, to);
-        else {
-          place(this, to);
-          settle(this);
-        }
+      if (!to) return;
+      bring();
+      const width = ledge(to).width / this.size,
+        kind = kindOf(to),
+        down = world.heading > 0,
+        free = !this.cat.carrying,
+        hides = kind !== "text" || width <= 160,
+        roomy = ["project", "ground"].includes(kind),
+        can = {
+          cling: down && free && width > 160 && ["project", "text"].includes(kind),
+          drop: !down,
+          emerge: hides,
+          feint: hides,
+          doze: free && roomy,
+          stroll: roomy && width > 360,
+          settle: true,
+        }, // from below scrolling down, from above scrolling up: always from where the reader is going
+        ways = (Object.keys(can) as (keyof typeof can)[]).filter(
+          (k) => can[k] && k !== world.appeared.kind,
+        ),
+        way = ways[Math.floor(random() * ways.length)] ?? "settle";
+      world.appeared = { at: performance.now(), kind: way }; // the two of them never arrive the same way
+      if (way === "cling") cling(this, to);
+      else if (way === "drop") drop(this, to);
+      else if (way === "doze") doze(this, to);
+      else if (way === "stroll") stroll(this, to);
+      else if (way === "settle") {
+        place(this, to);
+        settle(this);
+      } else {
+        emerge(this, to);
+        this.feint = way === "feint";
+        this.waits = { act: "emerge", hold: 0 };
       }
       return;
     }
