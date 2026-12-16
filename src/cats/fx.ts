@@ -621,7 +621,8 @@ const nose = (vx: number, vy: number) => max(-0.6, min(0.6, atan2(vy, abs(vx) ||
  *
  * It flies in short curves, each carrying on the way the last one went, and each curve is one Web
  * Animation: the compositor moves and tilts it, beats its wings and draws the dashes behind it, and
- * the page only has to think when it changes its mind, a few times a second. Only when it sits, or swerves into a paw, is it placed frame by frame.
+ * the page only has to think when it changes its mind, a few times a second. Only when it sits, or
+ * is lured somewhere, is it placed frame by frame.
  *
  * Now and then it is a firefly: slower, quiet, no trail, and a warm light that comes and goes.
  */
@@ -715,6 +716,7 @@ export class Fly {
     this.el.append(this.pose, this.bzz);
     this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
     calm.addEventListener("change", () => calm.matches && this.vanish(), { signal });
+    signal.addEventListener("abort", () => this.vanish()); // nothing of it keeps going once the cats have left
     for (let i = 0; i < TRAIL; i++) {
       const el = document.createElement("div");
       el.style.cssText = `position:absolute;left:0;top:0;height:1px;opacity:0;transform-origin:0 0;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 0/${DOTS}px 1px`;
@@ -729,6 +731,7 @@ export class Fly {
   start(near: Mark, firefly = random() < 0.3) {
     const left = near.x - view.x < view.w / 2;
     this.tick();
+    this.shown = "off"; // its wings and light start over for whichever kind of fly this is
     this.firefly = firefly;
     this.glow.style.display = firefly ? "" : "none";
     this.near = near;
@@ -973,6 +976,8 @@ export class Fly {
       frames: Keyframe[] = [],
       turns: Keyframe[] = [],
       dots: number[][] = [];
+    let f = this.face,
+      u: number[] = [];
     this.leg = {
       x,
       y,
@@ -984,18 +989,19 @@ export class Fly {
       T,
       end: T,
     };
-    this.lean(vx, vy);
     this.show("fly");
     for (const a of this.moving) a.cancel();
     this.lift();
     for (let i = 0; i <= BEND + 1; i++) {
       const s = i > BEND ? T + RUN : (T * i) / BEND,
-        [px, py, ux, uy] = this.pos(s),
+        [px, py, ux, uy] = (u = this.pos(s)),
         offset = s / (T + RUN);
+      if (abs(ux) > 40) f = sign(ux); // it turns round partway, when the curve does
       dots.push([px, py, s * 1000]);
       frames.push({ transform: at(px, py), offset });
-      turns.push({ transform: `scaleX(${this.face}) rotate(${nose(ux, uy).toFixed(2)}rad)`, offset });
+      turns.push({ transform: `scaleX(${f}) rotate(${nose(ux, uy).toFixed(2)}rad)`, offset });
     }
+    this.lean(u[2], u[3]); // how it is left when the curve is cut short
     const timing = { duration: (T + RUN) * 1000, fill: "forwards" } as const;
     this.moving = [this.el.animate(frames, timing), this.pose.animate(turns, timing)].map((a) =>
       this.go(a),
@@ -1077,7 +1083,7 @@ export class Fly {
     this.wings.style.transform = kind === "sit" ? "rotate(-56deg) scale(.88)" : "";
     const again = { iterations: Infinity, direction: "alternate" } as const,
       loop: Animation[] = [];
-    if (!calm.matches) {
+    if (!calm.matches && kind !== "off") {
       if (kind === "fly")
         loop.push(
           this.wings.animate(
