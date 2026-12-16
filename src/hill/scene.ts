@@ -419,7 +419,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   /**
    * The moon, inked like the tree: a crescent outlined in strokes that swell and run out to a
    * point at the horns, shaded with pencil lines that follow its curve and darken towards the
-   * shadow, a few craters, and a faint line where the rest of the disc would be.
+   * shadow, and a few craters. The paper glows a little round it.
    */
   function moonlight(c: CanvasRenderingContext2D, x: number, y: number, R: number, r: () => number) {
     const phi = -0.65,
@@ -498,9 +498,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     c.fillStyle = glow;
     c.fillRect(x - R * 2.5, y - R * 2.5, R * 5, R * 5);
     c.strokeStyle = INK;
-    c.globalAlpha = 0.17;
-    c.lineWidth = 0.8;
-    broken(x, y, R * 1.005, phi - al + 0.06, phi + al - 0.06);
     c.globalAlpha = 1;
     c.fillStyle = "#f1efe7";
     c.fill(shape);
