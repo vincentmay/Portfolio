@@ -11,6 +11,8 @@ const vite = await createServer({
   server: { middlewareMode: true, watch: null },
   appType: "custom",
   logLevel: "error",
+  // Nothing here runs in a browser: no need to look for packages to bundle.
+  optimizeDeps: { noDiscovery: true },
 });
 const escape = (value) =>
   value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
@@ -40,7 +42,6 @@ try {
   const paths = ["/", "/legal-notice", "/privacy", ...work.map((p) => `/work/${p.id}`)];
   for (const path of [...paths, "/404"]) {
     const notFound = path === "/404";
-    const locale = "en";
     const project = work.find((p) => path.endsWith(`/work/${p.id}`));
     const legalName = {
       "/legal-notice": "Legal notice / Impressum",
@@ -49,15 +50,15 @@ try {
     const title = notFound
       ? "Page not found | Vincent May"
       : project
-        ? project.seo.title[locale]
+        ? project.seo.title
         : legalName
           ? `${legalName} | Vincent May`
-          : words[locale].metaTitle;
+          : words.metaTitle;
     const legalPage = path === "/privacy" ? "privacy" : "imprint";
     const description = notFound
       ? "This page could not be found. Explore Vincent May’s selected projects."
-      : (project?.seo.description[locale] ??
-        (legalName ? legalDescription[locale][legalPage] : words[locale].metaDescription));
+      : (project?.seo.description ??
+        (legalName ? legalDescription[legalPage] : words.metaDescription));
     const canonical = `https://vincentmay.com${path}`;
     // Scroll restoration runs in the client. Its inline script would only be blocked by the CSP.
     router.update({
@@ -74,14 +75,12 @@ try {
     if (!markup.includes("<h1")) throw new Error(`Missing content at ${path}`);
     let html = template
       .replace('<div id="root"></div>', `<div id="root" data-route="${path}">${markup}</div>`)
-      .replace(/<html lang="[^"]+">/, `<html lang="${locale}">`)
       .replace(/<title>.*?<\/title>/s, `<title>${escape(title)}</title>`)
       .replace(/(<meta\s+name="description"\s+content=")[^"]*/, `$1${escape(description)}`)
       .replace(/(<meta property="og:title" content=")[^"]*/, `$1${escape(title)}`)
       .replace(/(<meta\s+property="og:description"\s+content=")[^"]*/, `$1${escape(description)}`)
       .replace(/(<meta property="og:url" content=")[^"]*/, `$1${canonical}`)
-      .replace(/(<link rel="canonical" href=")[^"]*/, `$1${canonical}`)
-      .replace(/(<meta property="og:locale" content=")[^"]*/, "$1en_GB");
+      .replace(/(<link rel="canonical" href=")[^"]*/, `$1${canonical}`);
     if (path === "/") html = html.replace("</head>", `${scene}</head>`);
     if (notFound || legalName)
       html = html.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');

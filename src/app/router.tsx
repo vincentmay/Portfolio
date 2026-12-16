@@ -6,9 +6,9 @@ import {
   notFound,
   redirect,
 } from "@tanstack/react-router";
-import { Home } from "../pages/Home.tsx";
-import { Case, Missing } from "../pages/Case.tsx";
-import { Legal } from "../pages/Legal.tsx";
+import { Home } from "../pages/Home";
+import { Case, Missing } from "../pages/Case";
+import { Legal } from "../pages/Legal";
 import { work } from "../portfolio";
 import { SmoothScroll } from "./SmoothScroll";
 
@@ -50,12 +50,12 @@ const routeTree = root.addChildren([
   createRoute({
     getParentRoute: () => root,
     path: "/legal-notice",
-    component: () => <Legal page="imprint" locale="en" />,
+    component: () => <Legal page="imprint" />,
   }),
   createRoute({
     getParentRoute: () => root,
     path: "/privacy",
-    component: () => <Legal page="privacy" locale="en" />,
+    component: () => <Legal page="privacy" />,
   }),
   // English is the only language, so the old /en prefix leads to the same pages without it.
   createRoute({

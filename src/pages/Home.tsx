@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
 import { useDocument } from "../app/page";
-import { showcase as work, words } from "../portfolio";
+import { showcase as work, words as t } from "../portfolio";
 import { logo } from "../hill/logo";
 import { Art, Words } from "../hill/drawn";
 import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
@@ -17,9 +17,8 @@ const BONE = "#e7e5dc",
  * links and pictures are in the markup. The scene and the two cats are added in the browser.
  */
 export function Home() {
-  const t = words.en,
-    root = useRef<HTMLDivElement>(null);
-  useDocument("en", t.metaTitle, t.metaDescription);
+  const root = useRef<HTMLDivElement>(null);
+  useDocument(t.metaTitle, t.metaDescription);
   useEffect(() => {
     const visit = new AbortController();
     void import("../hill/scene").then(({ mount }) => {
@@ -110,7 +109,7 @@ export function Home() {
                     src={project.image}
                     srcSet={project.imageSrcSet}
                     sizes="(max-width: 820px) 92vw, 54vw"
-                    alt={project.alt.en}
+                    alt={project.alt}
                     width={project.imageWidth}
                     height={project.imageHeight}
                     loading="lazy"
@@ -126,8 +125,8 @@ export function Home() {
                 >
                   <Words text={project.name} seed={20 + i * 20} />
                 </h2>
-                <p className="kind">{project.kind.en}</p>
-                <p>{project.summary.en}</p>
+                <p className="kind">{project.kind}</p>
+                <p>{project.summary}</p>
                 <Link className="more" to="/work/$project" params={{ project: project.id }}>
                   {t.read}
                   <Art svg={underline(30 + i)} />
