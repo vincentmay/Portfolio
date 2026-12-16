@@ -601,7 +601,7 @@ export class Resident {
         bump(world, f.to, this.x, 0.5, 0, this); // the very same picture, measured from the edge
         const next = this.errand ?? (() => this.do("front", 1.6));
         this.errand = undefined;
-        if (!this.loose) climbUp(this, next); // unless the letter she caught just went over
+        climbUp(this, next);
       }
     } else if (this.mode === "held") target = hangFromHand(this, dt);
     else if (this.mode === "swing") target = vine(this, dt);

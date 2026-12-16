@@ -18,9 +18,9 @@ export function walk(
   if (!resident.perch) return;
   const { perch, size } = resident,
     edge = 30 * size,
-    to =
-      resident.loose || holds(perch, along, size) ? along : (foothold(perch, along, size) ?? along); // stop on a letter, not over a gap
-  resident.goal = clamp(to, edge, max(edge + 1, ledge(perch).width - edge));
+    to = clamp(along, edge, max(edge + 1, ledge(perch).width - edge));
+  resident.goal =
+    resident.loose || holds(perch, to, size) ? to : (foothold(perch, to, size) ?? to); // stop on a letter, not over a gap
   resident.face(resident.goal - resident.along);
   resident.pace = resident.brake = 0;
   resident.gait = between(0.93, 1.08);

@@ -448,12 +448,16 @@ export function pin(home: Household, c: Resident, sure = false) {
 export function feast(home: Household, c: Resident, seated = false) {
   c.zoomies = 0;
   if (c.mode !== "ground") return;
-  if (home.caught && !seated && footing(home, c, () => feast(home, c, true))) {
+  home.hunt = undefined;
+  ashore(home, c); // the run is over: the word is only as wide as its letters again
+  if (
+    home.caught &&
+    !seated &&
+    (c.mode !== "ground" || footing(home, c, () => feast(home, c, true)))
+  ) {
     home.caught.t = -4;
     return;
-  }
-  home.hunt = undefined;
-  ashore(home, c); // first somewhere to sit. it stays in her cheeks until then
+  } // first somewhere to sit. it stays in her cheeks until then
   const f = home.fly,
     s = c.size,
     how = home.caught?.how;
@@ -469,6 +473,7 @@ export function feast(home: Household, c: Resident, seated = false) {
       c.do("front", 1.8, () => c.do("groom", 3));
     });
     setTimeout(() => {
+      if (f.mode !== "held") return; // it got out already
       f.free(c.x + c.cat.facing * 24 * s, c.y - 72 * s, s);
       c.watch = { x: c.x, y: c.y - 340 * s, t: 1.4 };
     }, 1850);

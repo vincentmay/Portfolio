@@ -422,7 +422,10 @@ export function settle(c: Resident) {
 export function footing(home: Household, c: Resident, then?: () => void) {
   const on = c.perch;
   if (!on || kindOf(on) !== "text" || c.mode !== "ground" || c.low) return false;
-  if (holds(on, c.along, c.size) && !c.loose) return false;
+  const l = ledge(on),
+    e = 10 * c.size,
+    off = c.along < e || c.along > l.width - e;
+  if (holds(on, c.along, c.size) && !off && !c.loose) return false;
   c.loose = false;
   stumble(home, c, then);
   return true;

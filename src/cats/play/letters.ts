@@ -219,11 +219,11 @@ export function fell(
 /** It fell over. She did that. She cannot believe she did that. */
 export function knocked(home: Household, c: Resident, g: HTMLElement) {
   if (c.mode !== "ground" || !c.perch || home.hunt?.c === c) return;
-  if (c.loose) {
-    const off = c.after;
+  const off = c.loose && c.after;
+  if (off) {
     c.after = () => {
-      off?.();
-      knocked(home, c, g);
+      off();
+      if (!c.loose) knocked(home, c, g);
     };
     return;
   } // it was the one under her. first off it, then the look
@@ -434,7 +434,10 @@ export function reshape(home: Household, word: HTMLElement) {
     c.along += d;
     if (c.goal !== undefined)
       c.goal += c.loose ? d : clamp(c.goal + d, 12, max(12, now.width - 12)) - c.goal;
-    if (word === course || c.low || c.loose) continue;
+    if ((word === course && home.hunt?.c === c) || c.low) continue; // speed carries the hunter, nobody else
+    if (c.goal !== undefined && !holds(word, c.goal, c.size))
+      c.goal = foothold(word, c.goal, c.size) ?? c.goal; // where she was going is gone: the next letter along
+    if (c.loose) continue;
     const e = 10 * c.size;
     if (c.along < e || c.along > now.width - e || !holds(word, c.along, c.size)) stumble(home, c);
   }
@@ -448,6 +451,8 @@ export function stumble(home: Household, c: Resident, then?: () => void) {
   c.goal = c.errand = undefined;
   c.zoomies = 0;
   c.emote("what");
+  if (["chomp", "buzzed", "cupped"].includes(c.act) && home.fly.mode === "held")
+    home.fly.free(c.x + c.cat.facing * 16 * c.size, c.y - 60 * c.size, c.size); // her mouth falls open. out it gets
   if (course === on) {
     runAlong();
     reshape(home, on);
@@ -460,6 +465,7 @@ export function stumble(home: Household, c: Resident, then?: () => void) {
       if (then) then();
       else c.do("phew", 2.1, () => c.do("front", 2));
     });
+    c.goal = best; // already on a letter: no room kept from the ends
     return;
   }
   c.loose = false;
