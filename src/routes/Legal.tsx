@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Header, Footer } from "../components/Portfolio";
+import { Sheet, Title } from "../hill/Case";
 import type { Locale } from "../content.ts";
-import { words } from "../portfolio";
 import { useDocument } from "../app/page.ts";
 
 type Section = { heading: string; body: readonly string[] };
@@ -84,34 +83,22 @@ export function Legal({
   page: "imprint" | "privacy";
   locale: Locale;
 }) {
-  const t = words[locale];
   const doc = TEXT[locale][page];
   useDocument(locale, `${doc.title} | Vincent May`, legalDescription[locale][page], true);
 
   return (
-    <div className="portfolio legal-site" id="top">
-      <a className="skip" href="#main">
-        {t.skip}
-      </a>
-      <Header locale={locale} />
-
-      <main id="main" className="legal wrap" tabIndex={-1}>
-        <Link className="text-link" to={`/${locale}`}>
-          ← Back to home
-        </Link>
-        <h1>{doc.title}</h1>
+    <Sheet>
+      <article className="legal">
+        <Title text={page === "imprint" ? "Legal notice" : "Privacy"} label={doc.title} seed={page === "imprint" ? 71 : 73} level="h1" />
+        {page === "imprint" && <p className="kind">Impressum</p>}
         {doc.sections.map((section) => (
           <section key={section.heading}>
             <h2>{section.heading}</h2>
-            {section.body.map((line) => {
-              return <p key={line}><LegalText text={line} /></p>;
-            })}
+            {section.body.map((line) => <p key={line}><LegalText text={line} /></p>)}
           </section>
         ))}
-      </main>
-
-      <Footer locale={locale} />
-    </div>
+      </article>
+    </Sheet>
   );
 }
 
@@ -129,9 +116,9 @@ function LegalText({ text }: { text: string }) {
   return <>
     {text.slice(0, position)}
     {reference.value === "/legal-notice" ? (
-      <Link to="/legal-notice" style={{ textDecoration: "underline" }}>{reference.label}</Link>
+      <Link to="/legal-notice">{reference.label}</Link>
     ) : (
-      <a href={href} style={{ textDecoration: "underline" }}>{reference.label}</a>
+      <a href={href}>{reference.label}</a>
     )}
     {text.slice(position + reference.value.length)}
   </>;

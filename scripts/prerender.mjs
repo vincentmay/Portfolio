@@ -32,10 +32,9 @@ try {
   );
   const paths = [
     "/",
-    "/en",
     "/legal-notice",
     "/privacy",
-    ...work.map((p) => `/en/work/${p.id}`),
+    ...work.map((p) => `/work/${p.id}`),
   ];
   for (const path of [...paths, "/404"]) {
     const notFound = path === "/404";
@@ -52,8 +51,9 @@ try {
         : words[locale].metaTitle;
     const legalPage = path === "/privacy" ? "privacy" : "imprint";
     const description = notFound ? "This page could not be found. Explore Vincent May’s selected projects." : project?.seo.description[locale] ?? (legalName ? legalDescription[locale][legalPage] : words[locale].metaDescription);
-    const canonical = `https://vincentmay.com${path === "/en" ? "/" : path}`;
-    router.update({ history: createMemoryHistory({ initialEntries: [path] }) });
+    const canonical = `https://vincentmay.com${path}`;
+    // Scroll restoration runs in the client. Its inline script would only be blocked by the CSP.
+    router.update({ history: createMemoryHistory({ initialEntries: [path] }), scrollRestoration: false });
     await router.load();
     let markup = renderToString(createElement(RouterProvider, { router }));
     if (portrait)
@@ -103,9 +103,9 @@ try {
   }
   await writeFile(
     "dist/sitemap.xml",
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.filter((path) => path !== "/en" && path !== "/legal-notice" && path !== "/privacy").map((path) => `<url><loc>https://vincentmay.com${path}</loc></url>`).join("")}</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.filter((path) => path !== "/legal-notice" && path !== "/privacy").map((path) => `<url><loc>https://vincentmay.com${path}</loc></url>`).join("")}</urlset>\n`,
   );
-  console.log(`Prerendered ${paths.length} pages, Cloudflare 404 fallback, and sitemap.`);
+  console.log(`Prerendered ${paths.length} pages, Cloudflare 404 fallback, and sitemap. /en redirects live in public/_redirects.`);
 } finally {
   await vite.close();
 }

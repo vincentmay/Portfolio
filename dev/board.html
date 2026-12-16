@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Animation board</title>
+    <style>
+      :root { --paper: #e7e5dc; --ink: #14120f; --indigo: #5b5ed0; --line: #c9c5b6; }
+      * { box-sizing: border-box; } body { margin: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) 470px; background: var(--paper); color: var(--ink); font: 500 14px/1.45 Manrope, system-ui, sans-serif; }
+      #stage { position: relative; background: #cfcbbd; display: grid; place-items: center; overflow: hidden; } iframe { border: 0; width: 100%; height: 100%; background: var(--paper); } #stage.phone iframe { width: 390px; height: min(844px, 100%); }
+      [hidden] { display: none !important; } #now { position: absolute; left: 14px; top: 14px; padding: 6px 12px; background: var(--ink); color: var(--paper); font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; }
+      aside { display: flex; flex-direction: column; min-height: 0; border-left: 2px solid var(--ink); } header { padding: 14px 16px; border-bottom: 2px solid var(--ink); display: grid; gap: 10px; } h1 { font-size: 18px; margin: 0; }
+      .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } button { font: inherit; font-weight: 700; padding: 4px 10px; border: 1.5px solid var(--ink); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; } button:hover { background: #d9d6c8; } button[aria-pressed="true"] { background: var(--ink); color: var(--paper); } button:focus-visible, input:focus-visible { outline: 3px solid var(--indigo); outline-offset: 2px; }
+      main { overflow: auto; padding: 4px 16px 60px; } h2 { font-size: 15px; margin: 22px 0 6px; } .item { display: grid; grid-template-columns: 30px 1fr auto; gap: 4px 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .item.on { background: linear-gradient(90deg, #d4d3ee, transparent); } .item b { color: var(--indigo); font-variant-numeric: tabular-nums; } .item small { display: block; color: #625d52; }
+      .item .mark { grid-column: 2 / -1; display: flex; gap: 6px; } .item input { flex: 1; min-width: 0; font: inherit; padding: 4px 8px; border: 1.5px solid var(--line); border-radius: 6px; background: #f4f2ea; } .mark button { padding: 2px 9px; font-size: 13px; } .mark [data-v="good"][aria-pressed="true"] { background: #2f7a4f; border-color: #2f7a4f; } .mark [data-v="meh"][aria-pressed="true"] { background: #a56a12; border-color: #a56a12; } .mark [data-v="bad"][aria-pressed="true"] { background: #b23a2c; border-color: #b23a2c; }
+      .main { background: var(--indigo); border-color: var(--indigo); color: #fff; padding: 8px 14px; } .main:hover { background: #4548b4; } kbd { font: inherit; font-weight: 500; opacity: 0.75; margin-left: 6px; } header p { margin: 0; color: #4d483e; } #sent { color: #2f7a4f; font-weight: 700; } #sent:empty { display: none; }
+      #reel { display: grid; gap: 8px; padding: 12px; background: #d4d3ee; border-radius: 8px; } #reel strong { font-size: 20px; line-height: 1.2; }
+      #flag { position: absolute; inset: auto 0 0 0; background: var(--paper); border-top: 2px solid var(--ink); padding: 12px 14px; display: grid; gap: 10px; } #strip { display: flex; gap: 6px; overflow-x: auto; padding: 4px; } #strip button { flex: none; padding: 0; line-height: 0; border-color: var(--line); } #strip button[aria-pressed="true"] { border-color: #b23a2c; outline: 3px solid #b23a2c; } #strip canvas { width: 340px; border-radius: 5px; } textarea { font: inherit; width: 100%; padding: 8px 10px; border: 1.5px solid var(--ink); border-radius: 6px; background: #f4f2ea; resize: vertical; } summary { padding: 14px 16px; font-weight: 700; cursor: pointer; } details { min-height: 0; display: flex; flex-direction: column; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="stage"><iframe src="/" title="The homepage"></iframe><div id="now">Loading</div>
+      <form id="flag" hidden><div><b>What was wrong?</b> Click the picture where it happens, if you like.</div><div id="strip"></div><textarea id="words" rows="2" aria-label="What was wrong?" placeholder="Write it however you like"></textarea><div class="row"><button class="main">Save<kbd>Enter</kbd></button><button type="button" id="cancel">Never mind<kbd>Esc</kbd></button></div></form></div>
+    <aside>
+      <header>
+        <h1>Animation board</h1>
+        <p>Watch. When something looks off, press space: the last four seconds are kept. Write what is wrong, and Claude gets the pictures with it.</p>
+        <div class="row"><button id="review" class="main">Review what changed</button><button id="auto" aria-pressed="false">Just watch them live</button><button id="stop">Something is off<kbd>Space</kbd></button></div>
+        <div id="reel" hidden><span id="left"></span><strong id="what"></strong><span id="why"></span><div class="row"><button id="good" class="main">Good<kbd>Enter</kbd></button><button id="back">Back<kbd>←</kbd></button></div></div>
+        <div id="sent" role="status"></div>
+        <div class="row" id="speed" aria-label="Speed"></div>
+        <div class="row"><button id="loop" aria-pressed="true">Repeat</button><button id="phone" aria-pressed="false">Phone</button><button id="copy">Copy feedback</button></div>
+      </header>
+      <details><summary>All animations</summary><main id="list"></main></details>
+    </aside>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>
