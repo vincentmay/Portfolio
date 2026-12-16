@@ -23,6 +23,7 @@ import { Fly, Fx, type Mark } from "./fx";
 import { look, view } from "./view";
 import { Impact, type Actor } from "./impact";
 import { Pencil } from "./pencil";
+import { slopes } from "./slopes";
 import type { Star } from "./star";
 
 type Options = { /** Everything they add goes in here and disappears with `signal`. */ host: HTMLElement; signal: AbortSignal; size?: number; theme?: Partial<Theme>; /** Where in the document cats need a light edge. */ halo?: (y: number) => boolean; /** The drawn landscape, and the tree in it that one can hide behind. */ scenery?: { canvas: HTMLCanvasElement; trunk: HTMLElement } };
@@ -79,10 +80,9 @@ const late: Partial<Record<keyof Pose, number>> = { hipX: 1.1, hipY: 1.1, chestX
 const weighty = new Set<Act>(["stand", "sit", "front", "loaf", "sleep", "drape", "crouch", "peer", "groom", "wash", "yawn", "tail", "stargaze", "knead", "hug", "dab", "brood", "flop", "nap", "kick", "lift", "circle", "stretch"]);
 const turns: Partial<Record<keyof Pose, [down: number, up: number]>> = { hipX: [0, 0.13], hipY: [0, 0.15], hipR: [0, 0.15], haunch: [0.02, 0.15], chestX: [0.07, 0.03], chestY: [0.1, 0.04], chestR: [0.1, 0.04], headX: [0.12, 0], headY: [0.16, 0], square: [0.02, 0.02], tuck: [0.26, 0], wrap: [0.3, 0], hnX: [0.04, 0.16], hnY: [0.04, 0.16], hfX: [0.15, 0.27], hfY: [0.15, 0.27], fnX: [0.2, 0.04], fnY: [0.2, 0.04], ffX: [0.3, 0.14], ffY: [0.3, 0.14] };
 const limbs = ["hipX", "hipY", "chestX", "chestY", "headX", "headY", "fnX", "fnY", "ffX", "ffY", "hnX", "hnY", "hfX", "hfY"] as const;
+const limbSet = new Set<string>(limbs);
 /** Caught by the paws, this far below the edge: the same figure as when she hangs there, seen from where her feet would be. */
 const GRAB = 70, heights = ["hipY", "chestY", "headY", "fnY", "ffY", "hnY", "hfY"] as const, reachUp = Object.fromEntries(heights.map((k) => [k, poses.hang[k] - GRAB])) as Shape;
-/** Curved ground: the height of a perch at a given distance along it. */
-export const slopes = new WeakMap<HTMLElement, (along: number) => number>();
 /** Pictures that hang crooked at the moment: how far, in degrees, how fast that changes, where it is going, and how long it stays. */
 const crooked = new Map<HTMLElement, { a: number; v: number; to: number; t: number }>();
 const dip = (el: HTMLElement, along: number) => { const q = crooked.get(el); if (q) { const a = q.a * PI / 180, h = el.offsetHeight / 2; return (along - el.offsetWidth / 2) * Math.tan(a) + h - h / Math.cos(a); } return slopes.get(el)?.(along) ?? 0; };
@@ -179,6 +179,8 @@ export class Resident {
   private squash = 0; private squashV = 0; private spin = 0; private swing = 0; private lag = 0; private lagV = 0; private late = 0; private gripV = 0; private petting = 0; private folded = 0; private pulls = 0;
   private blink = 2; private shut = 0; private slow = 0; private gone = 0; private dpr = 1; private frame = 1; private high = 0; private reachOf = 0;
   private ctx = this.canvas.getContext("2d")!;
+  /** The pose she is heading for this frame. One object, filled again every frame. */
+  private readonly heading: Pose = { ...rest };
   /** How fast every part of the pose is changing. Nothing on her starts or stops moving from one picture to the next. */
   private readonly pace2 = Object.fromEntries(Object.keys(rest).map((k) => [k, 0])) as Pose;
   private readonly looseV = [0, 0];
@@ -730,7 +732,7 @@ export class Resident {
     return this.irked > 0 ? "annoyed" : this.smirk > 0 ? "proud" : this.perk > 0 ? "curious" : this.mull ? (this.mull.you ? "content" : "curious") : feels[act];
   }
   private animate(target: Shape, rate: number, dt: number, lean: number) {
-    const { cat, world, size, marla, other } = this, p = cat.pose, q: Pose = { ...rest, ...target }, dir = cat.facing, self = own.has(this.act), held = this.mode === "held", nod = this.nod;
+    const { cat, world, size, marla, other } = this, p = cat.pose, q = Object.assign(this.heading, rest, target), dir = cat.facing, self = own.has(this.act), held = this.mode === "held", nod = this.nod;
     const watching = world.still < 3.5 || held, moving = this.moving; let tx = watching ? world.pointer.x + view.x : this.x + dir * 240, ty = watching ? world.pointer.y + view.y : this.y - 60 * size;
     if (this.watch) { tx = this.watch.x; ty = this.watch.y; }
     else if (this.irked > 0 && other.visible) { tx = other.x; ty = other.y - 50 * size; }
@@ -811,7 +813,7 @@ export class Resident {
       if (this.treads && key in this.tread0) { this.pace2[key] = clamp((q[key] - p[key]) / max(dt, 0.004), -300, 300); p[key] = q[key]; continue; }
       if (aim) r = quick ? 13 : marla ? 8 : 11; else if (key === "gazeX" || key === "gazeY") r = marla ? 24 : 34; else if (springy.has(key)) r = (key === "fan" ? 15 : marla ? (key[2] === "L" || key[3] === "L" ? 8 : 12) : 18) * (key !== "fan" && abs(q[key]) < abs(p[key]) ? 0.6 : 1); else if (key === "open" && this.mull?.you && this.shut < 0) r = 6; else if (held && (key === "tail" || key === "curl")) r = 16;
       if (!quick && nod.on && nod.t > -0.06 && !moving && (key === "square" || (late[key] && !key.startsWith("head")))) r *= 0.3; // the body hears about it last
-      if (over && (limbs as readonly string[]).includes(key)) r = 24; const turn = load > 0 && !over ? turns[key] : undefined;
+      if (over && limbSet.has(key)) r = 24; const turn = load > 0 && !over ? turns[key] : undefined;
       if (turn) { const t = this.since / heavy - turn[this.going]; r = mix(r, ((key[2] === "Y" ? 13 : 8) * ease(t / 0.16) + 0.4) / heavy, load * (1 - ease((t - 0.5) / 0.3))); if (r < 4) this.pace2[key] *= Math.exp(-30 * dt); } // whatever waits for its turn stands still
       else if (!over && fresh > 0 && r > 12 && late[key]) r = mix(r, 12 * late[key]!, fresh); // one after the other: hips, chest, head, and the paws take turns
       if (key === "lie" && this.mode === "ground") {

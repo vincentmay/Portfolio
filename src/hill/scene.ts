@@ -3,9 +3,10 @@
  * star on its thread, the line that leads down to the work, the second hill, and the two who
  * live here.
  */
-import { Household, slopes } from "./cats";
+import { paperGrain } from "./grain";
 import { limb } from "./letters";
 import { seeded } from "./random";
+import { slopes } from "./slopes";
 import { INDIGO } from "./sketch";
 import { Star } from "./star";
 import { view } from "./view";
@@ -269,7 +270,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
   }
 
-  function grain() { const c = $(".grain"), q = document.createElement("canvas"); q.width = q.height = 220; const x = q.getContext("2d")!, d = x.createImageData(220, 220); for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data.set(v > 0.5 ? [255, 250, 235, (v - 0.5) * 23] : [0, 0, 0, v * 29], i); } x.putImageData(d, 0, 0); c.style.background = `url(${q.toDataURL()}) 0 0/190px`; }
 
   /**
    * What is not in the window is not painted. The browser is told exactly how tall each part is
@@ -277,7 +277,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
    */
   const parts = [...root.querySelectorAll<HTMLElement>("main section")], rest = (on: boolean) => { const tall = on ? parts.map((e) => { const q = getComputedStyle(e); return e.getBoundingClientRect().height - parseFloat(q.paddingTop) - parseFloat(q.paddingBottom); }) : []; parts.forEach((e, i) => { e.style.containIntrinsicSize = on ? `auto 100vw auto ${tall[i].toFixed(2)}px` : ""; e.style.contentVisibility = on ? "auto" : ""; }); };
   const layout = () => { if (signal.aborted) return; rest(false); land(); hang(); end(); plant(); rest(true); };
-  layout(); grain(); void document.fonts.ready.then(layout); addEventListener("load", () => { end(); plant(); }, { signal });
+  layout(); paperGrain($(".grain")); if (document.fonts.status !== "loaded") void document.fonts.ready.then(layout); /* fonts that arrive later change the measurements */ addEventListener("load", () => { end(); plant(); }, { signal });
   let wide = innerWidth; addEventListener("resize", () => { if (innerWidth !== wide || innerWidth > 820) { wide = innerWidth; layout(); } }, { signal });
   // Pictures above the roots can still change the height of the page.
   let tall = root.offsetHeight; const size = new ResizeObserver(() => { if (Math.abs(root.offsetHeight - tall) > 4) { tall = root.offsetHeight; end(); plant(); } }); size.observe(root);
@@ -289,12 +289,17 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     if (!calm && y > 40 && now - pulse > 90) { travel(now); pulse = now; }
   });
 
-  const home = new Household({ host: root, signal, theme: { paper: BONE, lead: INK, ginger: INDIGO }, halo: (y) => (y > ground && y < H * 1.2) || y > floor, scenery: { canvas: $<HTMLCanvasElement>("#land"), trunk: $("#trunk") } }); home.star = star;
-  home.changed = (c) => {
-    if (c.perch?.dataset.kind === "branch") star.hit(0.4);
-  };
-  home.start($("#crest"), $("#bough"), 900);
-  let next = 0; const later = () => { next = window.setTimeout(() => { if (!calm && !document.hidden && view.y < H * 0.3) { const s = Math.random() < 0.5 ? 1 : -1, x = W * (s > 0 ? 0.3 + Math.random() * 0.2 : 0.7 - Math.random() * 0.2), y = H * (0.09 + Math.random() * 0.07); home.shooting(x, y, x + s * Math.min(W * 0.34, 420), y + H * 0.13); } later(); }, 26000 + Math.random() * 30000); }; later();
-  signal.addEventListener("abort", () => { clearTimeout(next); size.disconnect(); star.el.remove(); home.leave(); });
-  if (import.meta.env.DEV) Object.assign(window, { home });
+  // The cats arrive on their own: the hill, the tree and the sign do not wait for them.
+  let next = 0; signal.addEventListener("abort", () => { clearTimeout(next); size.disconnect(); star.el.remove(); });
+  void import("./cats").then(({ Household }) => {
+    if (signal.aborted) return;
+    const home = new Household({ host: root, signal, theme: { paper: BONE, lead: INK, ginger: INDIGO }, halo: (y) => (y > ground && y < H * 1.2) || y > floor, scenery: { canvas: $<HTMLCanvasElement>("#land"), trunk: $("#trunk") } }); home.star = star;
+    home.changed = (c) => {
+      if (c.perch?.dataset.kind === "branch") star.hit(0.4);
+    };
+    home.start($("#crest"), $("#bough"), 900);
+    const later = () => { next = window.setTimeout(() => { if (!calm && !document.hidden && view.y < H * 0.3) { const s = Math.random() < 0.5 ? 1 : -1, x = W * (s > 0 ? 0.3 + Math.random() * 0.2 : 0.7 - Math.random() * 0.2), y = H * (0.09 + Math.random() * 0.07); home.shooting(x, y, x + s * Math.min(W * 0.34, 420), y + H * 0.13); } later(); }, 26000 + Math.random() * 30000); }; later();
+    signal.addEventListener("abort", () => home.leave());
+    if (import.meta.env.DEV) Object.assign(window, { home });
+  });
 }

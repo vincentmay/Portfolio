@@ -30,6 +30,15 @@ try {
   const portrait = assets.find((name) =>
     name.startsWith("vincent-may-about-cutout-v3-"),
   );
+  // The homepage draws its hill as soon as the scene arrives: fetch it and what it imports alongside the app. The cats come after.
+  const sceneChunk = assets.find((name) => /^scene-.*\.js$/.test(name));
+  const sceneImports = sceneChunk
+    ? [...(await readFile(join("dist/assets", sceneChunk), "utf8")).matchAll(/from"\.\/([\w.-]+\.js)"/g)].map((m) => m[1])
+    : [];
+  const scene = [sceneChunk, ...sceneImports]
+    .filter((name) => name && !template.includes(`/assets/${name}"`))
+    .map((name) => `<link rel="modulepreload" crossorigin href="/assets/${name}">`)
+    .join("");
   const paths = [
     "/",
     "/legal-notice",
@@ -93,6 +102,7 @@ try {
         /(<meta property="og:locale" content=")[^"]*/,
         "$1en_GB",
       );
+    if (path === "/") html = html.replace("</head>", `${scene}</head>`);
     if (notFound || legalName) html = html.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
     const directory = path === "/" ? "dist" : join("dist", path.slice(1));
     await mkdir(directory, { recursive: true });

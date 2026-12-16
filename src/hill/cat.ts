@@ -694,8 +694,11 @@ export class Cat {
     const { pose: p, look, build, coat, ink } = this, [RX, RY] = build.head, calico = coat === "calico", ctx = k.c;
     const round = this.round, yaw = round ? p.yaw : max(-1.05, min(1.05, p.yaw)), rear = round && cos(yaw) < 0, [cy, sy] = [cos(yaw), sin(yaw)], [cp, sp] = [cos(p.pitch), sin(p.pitch)];
     const turn = (a: number, b: number, c: number) => { const y1 = b * cp + c * sp, z1 = c * cp - b * sp; return [a * cy + z1 * sy, y1, z1 * cy - a * sy]; };
-    const place = (lon: number, lat: number, r = 1): Pt => { let [a, b, c] = turn(sin(lon * rad) * cos(lat * rad) * r, sin(lat * rad) * r, cos(lon * rad) * cos(lat * rad) * r); if (c < 0 && r === 1) { const l = hypot(a, b) || 1; a /= l; b /= l; } return [a * RX, -b * RY]; };
-    const ring = (m: Spot, n = 22, jag = 0): Pt[] => Array.from({ length: n }, (_, i) => { const t = (i / n) * PI * 2, j = 1 + (i % 2 ? jag : -jag * 0.5), u = cos(t) * m.a * j, v = sin(t) * m.b * j, c = cos(m.turn ?? 0), s = sin(m.turn ?? 0); return place(m.lon + u * c - v * s, m.lat + u * s + v * c); });
+    const place = (lon: number, lat: number, r = 1): Pt => { // turn() written out, without the arrays: this runs thousands of times per drawing
+      const la = lat * rad, lo = lon * rad, x = sin(lo) * cos(la) * r, y = sin(la) * r, z = cos(lo) * cos(la) * r, z1 = z * cp - y * sp; let a = x * cy + z1 * sy, b = y * cp + z * sp;
+      if (z1 * cy - x * sy < 0 && r === 1) { const l = hypot(a, b) || 1; a /= l; b /= l; } return [a * RX, -b * RY];
+    };
+    const ring = (m: Spot, n = 22, jag = 0): Pt[] => { const c = cos(m.turn ?? 0), s = sin(m.turn ?? 0), out: Pt[] = []; for (let i = 0; i < n; i++) { const t = (i / n) * PI * 2, j = 1 + (i % 2 ? jag : -jag * 0.5), u = cos(t) * m.a * j, v = sin(t) * m.b * j; out.push(place(m.lon + u * c - v * s, m.lat + u * s + v * c)); } return out; };
     const gone = (lon: number, lat: number) => round && turn(sin(lon * rad) * cos(lat * rad), sin(lat * rad), cos(lon * rad) * cos(lat * rad))[2] < 0.04; // round the other side of her head
     const spot = (lon: number, lat: number, a: number, b: number, color: string, turn = 0, jag = 0.09) => { if (gone(lon, lat)) return; ctx.fillStyle = color; ctx.fill(poly(ring({ lon, lat, a, b, turn }, 28, jag))); }, brush = (pts: Pt[], w: number, color: string) => pts.some(([a, b]) => gone(a, b)) ? undefined : this.lick(k, pts.map(([a, b]) => place(a, b)), w, color);
     ctx.save(); ctx.translate(x, y); ctx.rotate(p.roll);
