@@ -15,6 +15,8 @@
  *   data-kind        branch, project, text or ground. Guessed if it is missing
  *   data-scratch     something upright that is nice to scratch
  *   data-cue="#id"   a spot beside a call to action; data-wait is how long to let people look first
+ *   data-for="Marla" her own desk: she likes it, the other one leaves it to her
+ *   data-dress       a part of the page where they are at work, and wear their outfits
  */
 import { theme, type Theme } from "./rig/look";
 import { OX, Resident } from "./resident";
@@ -60,6 +62,8 @@ export class Household {
   readonly impact: Impact;
   readonly layer = document.createElement("div");
   readonly perches: HTMLElement[];
+  /** Parts of the page where they are at work, and dress for it (`data-dress`). */
+  readonly office: HTMLElement[];
   readonly fx: Fx;
   readonly fly: Fly;
   /** When the last one turned up, and the last two ways they did it, so the next one does it differently. */
@@ -94,6 +98,7 @@ export class Household {
       "position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:40";
     options.host.append(this.layer);
     this.perches = [...options.host.querySelectorAll<HTMLElement>("[data-perch]")];
+    this.office = [...options.host.querySelectorAll<HTMLElement>("[data-dress]")];
     const size = (options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
     this.marla = new Resident(this, "Marla", "tabby", size);
     this.manuka = new Resident(this, "Manuka", "calico", size);

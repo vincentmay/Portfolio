@@ -7,7 +7,7 @@ import { paperGrain } from "./grain";
 import { limb } from "./letters";
 import { seeded } from "../lib/random";
 import { slopes } from "./slopes";
-import { INDIGO } from "./sketch";
+import { INDIGO, rough, scrawl } from "./sketch";
 import { Star } from "./star";
 import { view } from "../lib/view";
 
@@ -412,49 +412,55 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         c.strokeStyle = INK;
       }
     }
-    // The moon: a disc with a bite out of it, hatched, outlined twice
-    const { x, y, R } = moon,
-      phi = -0.65,
+    moonlight(c, moon.x, moon.y, moon.R);
+  }
+
+  /**
+   * The moon, done the way the star on the thread is: coloured in with one long scribble of pale
+   * pencil, so the sky shows between the strokes, then outlined twice by hand, the lines
+   * crossing at the horns.
+   */
+  function moonlight(c: CanvasRenderingContext2D, x: number, y: number, R: number) {
+    const phi = -0.65,
       D = R * 0.58,
       R2 = R * 0.9,
       a = (R * R - R2 * R2 + D * D) / (2 * D),
       al = Math.acos(a / R),
       be = Math.atan2(Math.sqrt(R * R - a * a), D - a),
       ix = x + Math.cos(phi) * D,
-      iy = y + Math.sin(phi) * D;
-    const shape = new Path2D();
-    shape.arc(x, y, R, phi + al, phi + Math.PI * 2 - al);
-    shape.arc(ix, iy, R2, phi - Math.PI + be, phi + Math.PI - be, true);
+      iy = y + Math.sin(phi) * D,
+      k = R / 38,
+      arc = (ox: number, oy: number, rad: number, from: number, to: number, n: number) =>
+        Array.from({ length: n + 1 }, (_, i): [number, number] => {
+          const t = from + ((to - from) * i) / n;
+          return [ox + Math.cos(t) * rad, oy + Math.sin(t) * rad];
+        }),
+      edge = [
+        ...arc(x, y, R, phi + al, phi + Math.PI * 2 - al, 12),
+        ...arc(ix, iy, R2, phi - Math.PI + be, phi - Math.PI - be, 8).slice(1, -1),
+      ],
+      shape = new Path2D();
+    edge.forEach(([px, py], i) => (i ? shape.lineTo(px, py) : shape.moveTo(px, py)));
     shape.closePath();
-    c.globalAlpha = 1;
-    c.fillStyle = "#f1efe7";
-    c.fill(shape);
     c.save();
+    c.fillStyle = c.strokeStyle = "#f4f2ea";
+    c.globalAlpha = 0.4;
+    c.fill(shape);
     c.clip(shape);
-    c.lineWidth = 1.3;
-    c.globalAlpha = 0.45;
-    for (let t = -R * 2; t < R * 2; t += 4.2)
-      wobbly(
-        c,
-        [
-          [x + t - R, y + R * 1.2],
-          [x + t + R, y - R * 1.2],
-        ],
-        r,
-        0.6,
-      );
+    c.globalAlpha = 1;
+    c.lineWidth = 2.6 * k;
+    c.translate(x - R, y - R);
+    c.stroke(new Path2D(scrawl(R * 2, R * 2, { gap: 4.4 * k, angle: -0.95, seed: 7 })));
     c.restore();
     c.globalAlpha = 1;
-    for (const [o, wd] of [
-      [0, 2.4],
-      [1.2, 1.1],
-    ]) {
-      c.lineWidth = wd;
-      c.save();
-      c.translate(o, -o * 0.6);
-      c.stroke(shape);
-      c.restore();
-    }
+    c.strokeStyle = INK;
+    c.lineWidth = 1.8 * k;
+    // the back and the bite as two strokes, each running a little past the horns
+    for (const [pts, seed] of [
+      [arc(x, y, R, phi + al - 0.06, phi + Math.PI * 2 - al + 0.08, 12), 12],
+      [arc(ix, iy, R2, phi - Math.PI + be + 0.1, phi - Math.PI - be - 0.07, 8), 13],
+    ] as const)
+      c.stroke(new Path2D(rough([...pts], { seed, wobble: 0.9, step: 80 })));
   }
 
   // ------------------------------------------------------------------ the hill, the tree, the star on its thread
@@ -884,10 +890,19 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       }
     }
     const last = doc($(".end p")),
-      beside = Math.min(W - (phone ? 9 : 16), Math.max(W * 0.86, last.r + 24)); // past the words, not through them
+      beside = Math.min(W - (phone ? 9 : 16), Math.max(W * 0.86, last.r + 24)), // past the words, not through them
+      race = $(".team") && doc($(".team")),
+      edge = W - (phone ? 8 : 18); // down the margin past the race, so it does not run through it
     walk(
       from,
       [
+        // Every 160px, or it wanders back in over a long race
+        ...(race
+          ? Array.from(
+              { length: Math.ceil((race.b - race.t + 80) / 160) + 1 },
+              (_, i): [number, number] => [edge, Math.min(race.b, race.t - 80 + i * 160)],
+            )
+          : []),
         [beside, last.t - (phone ? 190 : 150)],
         [beside, last.t - 20],
         [beside, last.b + 20],
