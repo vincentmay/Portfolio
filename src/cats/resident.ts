@@ -74,6 +74,8 @@ export class Resident {
   readonly places: HTMLElement[] = [];
   /** How much of her is hidden behind the ledge, 0 to 1. */
   sink = 0;
+  /** In the water: the page y of its surface, under which nothing of her shows. 0 when dry. */
+  wade = 0;
   /** The tree she is behind, and the side she comes out on. */
   veil?: { x: number; half: number; side: number; out?: boolean };
   /** The edges of the post she is scratching. */
@@ -226,7 +228,7 @@ export class Resident {
         start: () => {
           this.letGo();
           this.mode = "held";
-          this.sink = 0;
+          this.sink = this.wade = 0;
           this.perch = this.flight = this.goal = this.errand = this.veil = this.bolt = undefined;
           this.low = 0;
           this.loose = this.diving = this.fetching = this.prize = false;
@@ -707,7 +709,7 @@ export class Resident {
     const { world } = this,
       { toy } = world;
     if (calm.matches) {
-      const to = choosePerch(world, this, this.other.perch);
+      const to = choosePerch(world, this, this.other.perch, true);
       if (to) {
         place(this, to);
         this.along = ledge(to).width * (this.marla ? 0.4 : 0.68);
@@ -771,7 +773,7 @@ export class Resident {
     }
     if (this.gone < (this.marla ? 1 : 1.8)) return;
     if (performance.now() - world.appeared.at < between(900, 1600)) return; // never both at once
-    const to = choosePerch(world, this);
+    const to = choosePerch(world, this, undefined, true);
     if (!to) return;
     bring();
     this.gone = 0;
@@ -801,6 +803,13 @@ export class Resident {
       emerge(this, to);
       this.feint = way === "feint";
     }
+  }
+
+  /** Out of the water, whose surface is at `surface`, onto her ledge just above it: paws on the edge, a lot of kicking, and over. */
+  haulOut(surface: number, then?: () => void) {
+    if (!this.perch) return;
+    scramble(this, this.perch, then, surface + 40 * this.size);
+    this.wade = surface;
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */

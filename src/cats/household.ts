@@ -17,6 +17,8 @@
  *   data-cue="sel"   a spot beside a call to action, and the part of it she taps; data-wait is how long to let people look first
  *   data-for="Marla" her own desk: she likes it, the other one leaves it to her
  *   data-dress       a part of the page where they are at work, and wear their outfits
+ *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
+ *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
  */
 import { theme, type Theme } from "./rig/look";
 import { OX, Resident } from "./resident";

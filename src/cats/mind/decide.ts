@@ -2,7 +2,7 @@
 import type { Household } from "../household";
 import { buttonBox, showTheWay } from "../play/cue";
 import { view } from "../../lib/view";
-import { dip, holds, type Kind, kindOf, ledge, level } from "../ledges";
+import { dip, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
 import { bump, fallen, pushLetter, putBack, stalk, stumble } from "../play/letters";
@@ -105,8 +105,18 @@ export function menuFor(home: Household, c: Resident): Record<string, number> {
     star = starPerch(home) ? 1 : 0,
     fishy = m && home.toy.mode === "lie" && home.toy.visible ? 1 : 0,
     broken = fallen(home) ? (m ? 9 : 1.5) : 0;
-  return { ...menuAt(c, m, star, fishy), fix: broken }; // whatever got knocked over, Marla puts back
+  return { ...menuAt(c, m, star, fishy), fix: broken, lure: bait(home, c) ? 6 : 0 }; // whatever got knocked over, Marla puts back
 }
+/** A place in view that she likes more than the others (`data-lure`), free, and not where she is. */
+const bait = (home: Household, c: Resident) =>
+  home.perches.find(
+    (el) =>
+      el.dataset.lure !== undefined &&
+      el !== c.perch &&
+      ledge(el).width > 40 &&
+      inView(el) &&
+      !isTaken(home, c, el),
+  );
 
 export function menuAt(
   c: Resident,
@@ -364,8 +374,9 @@ export function begin(home: Household, c: Resident, what: string): boolean {
       walk(c, clamp(to, c.along - 520, c.along + 520));
       return true;
     }
-    case "move": {
-      const to = choosePerch(home, c, c.perch);
+    case "move":
+    case "lure": {
+      const to = what === "lure" ? bait(home, c) : choosePerch(home, c, c.perch);
       if (!to) return false;
       leap(c, to);
       return true;

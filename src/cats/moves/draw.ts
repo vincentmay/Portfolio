@@ -106,6 +106,13 @@ export function drawResident(resident: Resident, dt: number) {
     ctx.rect(-OX, -resident.oy, BOX, resident.oy + 1);
     ctx.clip();
   }
+  // out of the water once she is up on the boards, however she got there
+  if (resident.wade && resident.mode === "ground" && resident.act !== "hang") resident.wade = 0;
+  if (resident.wade) {
+    ctx.beginPath();
+    ctx.rect(-OX, -resident.oy, BOX, (resident.wade - resident.y) / size + resident.oy);
+    ctx.clip();
+  }
   const v = resident.veil;
   if (v) {
     const x = (v.x - resident.x) / size;

@@ -10,9 +10,17 @@ import { slopes } from "./slopes";
 import { INDIGO, rough, scrawl } from "./sketch";
 import { Star } from "./star";
 import { view } from "../lib/view";
+import type { Sky, Water } from "./flock";
+import { bank } from "./shore";
 
 const BONE = "#e7e5dc",
   INK = "#14120f";
+/** Where the moon is in a sky w by h: the stars and the starlings both keep clear of it. */
+const moonAt = (w: number, h: number) => ({
+  x: w * (w < 700 ? 0.2 : 0.17),
+  y: Math.max(130, h * 0.21),
+  R: Math.max(26, Math.min(w, h) * 0.042),
+});
 
 /** Sets the scene inside `root`. It lasts until `signal` is aborted and leaves nothing behind. */
 export function mount(root: HTMLElement, signal: AbortSignal) {
@@ -181,11 +189,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     dusk.addColorStop(1, "rgba(111,114,220,0)");
     c.fillStyle = dusk;
     c.fillRect(0, 0, w, h);
-    const moon = {
-        x: w * (w < 700 ? 0.2 : 0.17),
-        y: Math.max(130, h * 0.21),
-        R: Math.max(26, Math.min(w, h) * 0.042),
-      },
+    const moon = moonAt(w, h),
       clear = (x: number, y: number) =>
         Math.hypot(x - moon.x, y - moon.y) > moon.R * 2.2 && !(y < 110 && (x < 340 || x > w - 360));
     c.lineCap = c.lineJoin = "round";
@@ -309,6 +313,29 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     hook = { x: 0, y: 0 };
   const dome = (x: number) =>
     ground + ((x - cx) / (W * 0.5)) ** 2 * H * 0.115 + Math.sin(x * 0.013) * 3;
+  /** Starlings and fish arrive in their own bundle; until then the sky and the water wait here. */
+  type Flock = typeof import("./flock");
+  let heaven: Sky | undefined,
+    water: Water | undefined,
+    birds: ReturnType<Flock["starlings"]> | undefined,
+    fish: ReturnType<Flock["pond"]> | undefined,
+    angle: Flock["fishing"] | undefined,
+    topAt = 0,
+    fieldAt = { x: 0, y: 0 };
+  /** Places on the top edge of a branch where a starling could sit: up in the crown, never on a slope. */
+  let spots: [number, number][] = [],
+    perchable = true;
+  const roost = (pts: [number, number][], w0: number, w1: number) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i],
+        [bx, by] = pts[i + 1],
+        len = Math.hypot(bx - ax, by - ay),
+        thick = w0 + ((w1 - w0) * i) / (pts.length - 1);
+      if (Math.abs(by - ay) > Math.abs(bx - ax) * 0.75 || ay > ground - radius * 0.62) continue;
+      for (let t = 0.15; t < 1; t += 8 / len)
+        spots.push([ax + (bx - ax) * t, ay + (by - ay) * t - thick * 0.42]);
+    }
+  };
   function land() {
     const { x: c, w, h: all } = surface($<HTMLCanvasElement>("#land")),
       h = $(".top").clientHeight;
@@ -333,6 +360,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     const r = seeded(-2090074698),
       s = radius / 179.4;
     let d = "";
+    spots = [];
     const grow = (
       x: number,
       y: number,
@@ -355,6 +383,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       }
       const w1 = Math.max(4.2 * k, w0 * 0.56);
       d += limb(pts, w0, w1, r, 0.2, 8 * s);
+      if (perchable) roost(pts, w0, w1);
       if (depth > 0) {
         grow(px, py, dir - 0.34 - r() * 0.3, len * (0.56 + r() * 0.16), w1, depth - 1, 0.3);
         grow(px, py, dir + 0.3 + r() * 0.34, len * (0.5 + r() * 0.2), w1 * 0.9, depth - 1, -0.3);
@@ -403,10 +432,14 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       0.14,
       7 * s,
     );
+    perchable = false; // the cats' bough is theirs
     const low = grow(cx - 4 * k, ground - 116 * k, Math.PI + 0.2, 118 * k, 19 * k, 2, 0.1); // nearly level: this is the one they lie on
+    perchable = true;
     const right = grow(cx + 6 * k, ground - 134 * k, -0.42, 112 * k, 19 * k, 2, -0.14);
     const kept = d;
+    perchable = false;
     grow(cx + 8 * k, ground - 80 * k, -0.3, 74 * k, 13 * k, 1, -0.2); // only for its share of the dice, so the crown stays as it is
+    perchable = true;
     const stub = seeded(9),
       at = (x: number, y: number): [number, number] => [cx + x * k, ground + y * k];
     d =
@@ -461,6 +494,23 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     along("#bough", low.slice(1, 5), 16 * k);
     const post = small ? w - 64 : cx + Math.min(w * 0.31, 430);
     Object.assign($("#go").style, { left: `${post}px`, top: `${dome(post) + 8}px` });
+    const moon = moonAt(w, h);
+    heaven = {
+      w,
+      h,
+      top: Math.max(96, h * 0.1),
+      ground,
+      k,
+      spots,
+      crown: { x: cx, y: ground - radius * 0.85, r: radius * 0.62 },
+      keep: [
+        [cx, ground - radius * 0.85, radius * 0.64],
+        [cx - 90 * k, ground - 120 * k, 150 * k],
+        [moon.x, moon.y, moon.R * 1.8],
+      ],
+    };
+    topAt = $(".top").getBoundingClientRect().top + scrollY;
+    birds?.fit(heaven);
   }
 
   // ------------------------------------------------------------------ the star on its thread
@@ -480,23 +530,97 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       rise.y +
       ((x - rise.w * 0.56) / (rise.w * 0.5)) ** 2 * rise.h * (rise.w < 700 ? 0.055 : 0.13) +
       Math.sin(x * 0.011 + 2) * 3;
+  /** The pond takes its place, and only now is there a jetty to sit on. */
+  const wet = (pond: NonNullable<typeof fish>, at: Water) => {
+    const j = at.jetty;
+    pond.fit(at);
+    put("#jetty", j.x0 + 8, j.x1 - j.x0 - 14, j.y - j.deep * 0.45);
+  };
+  /**
+   * The hill is round, not flat: faint rings around its top in paper colour, as if somebody had
+   * felt for its shape with the side of a pencil, wider and lower the further they are from it.
+   */
+  function contours(
+    c: CanvasRenderingContext2D,
+    peak: number,
+    w: number,
+    curve: Curve,
+    tilt: number,
+    bottom: number,
+    r: () => number,
+  ) {
+    c.save();
+    c.strokeStyle = BONE;
+    c.lineCap = "round";
+    for (let i = 1; i <= 8; i++) {
+      const R = w * (0.06 + 0.1 * i);
+      c.globalAlpha = 0.2 - i * 0.015;
+      c.lineWidth = 1.4 - i * 0.06;
+      c.beginPath();
+      let pen = false;
+      for (let t = 0.03; t <= Math.PI - 0.03; t += 0.015) {
+        const x = peak + R * Math.cos(t),
+          y = curve(x) + 7 + R * tilt * Math.sin(t) + (r() - 0.5) * 1.4;
+        // the pencil skips now and then
+        if (y > bottom || r() < 0.03) {
+          pen = false;
+          continue;
+        }
+        if (pen) c.lineTo(x, y);
+        else c.moveTo(x, y);
+        pen = true;
+      }
+      c.stroke();
+    }
+    c.restore();
+  }
   function end() {
     const { x: c, w, h } = surface($<HTMLCanvasElement>("#field")),
       r = seeded(58),
       small = w < 700,
       post = small ? w * 0.7 : w * 0.66;
-    Object.assign(rise, { w, h, y: h - $(".soil").clientHeight - Math.max(40, h * 0.09) });
+    const soil = h - $(".soil").clientHeight,
+      // as much as .hill .field in home.css was made taller for it: change both together
+      deeper = matchMedia("(max-width: 820px)").matches ? 84 : 150,
+      tilt = small ? 0.3 : 0.26;
+    // The hill is deeper than the lettering needs, so that the pond fits into it.
+    Object.assign(rise, { w, h, y: soil - Math.max(40, h * 0.09) - deeper });
     meadow(c, w, h + 2, knoll, r, (x) =>
       Math.abs(x - post) < 210 ? 0 : x > w * 0.16 && x < w * 0.84 ? 1 : 2,
     );
     worn(c, w, knoll, r);
+    contours(c, w * 0.56, w, knoll, tilt, soil - 16, r);
     Object.assign($("#post").style, { left: `${post}px`, top: `${knoll(post) + 10}px` });
     put("#soil", small ? 8 : w * 0.05, w * (small ? 0.96 : 0.9), 0);
     slopes.set($("#soil"), (along) => knoll((small ? 8 : w * 0.05) + along) + 2);
     // close enough to the letter to touch it. It hangs 84 of 250 in from the sign's left edge
     const beside = post - $("#post").clientWidth * (0.5 - 84 / 250) - 40 * unit();
     put("#ask", beside - 30, 60, knoll(beside) + 2);
-    floor = $(".field").getBoundingClientRect().top + scrollY + rise.y;
+    const field = $(".field").getBoundingClientRect();
+    floor = field.top + scrollY + rise.y;
+    fieldAt = { x: field.left + scrollX, y: field.top + scrollY };
+    // The pond, left of the mailbox: its far edge just under the grass, its near edge above the
+    // letters. A jetty goes out over it from the left bank, far enough for a cat to sit at the end.
+    const px = w * (small ? 0.36 : 0.31),
+      rx = small ? w * 0.29 : Math.min(320, w * 0.21);
+    let ry = Math.max(34, rx * tilt),
+      py = 0,
+      near = 0;
+    for (;;) {
+      py = near = 0;
+      for (let a = 0; a < Math.PI * 2; a += 0.1) {
+        const [u, y] = bank(a);
+        if (y < 0) py = Math.max(py, knoll(px + u * rx) + 18 - y * ry);
+        else near = Math.max(near, y * ry);
+      }
+      if (py + near < soil - 10 || ry < 20) break;
+      ry -= 2;
+    }
+    const deep = Math.max(10, ry * 0.3),
+      foot = px + rx * bank(Math.PI)[0] * 1.08,
+      jetty = { x0: foot, x1: px - rx * (small ? 0.2 : 0.3), y: py + ry * 0.1, deep };
+    water = { x: px, y: py, rx, ry, jetty };
+    if (fish) wet(fish, water);
   }
 
   // ------------------------------------------------------------------ the line that leads down
@@ -891,6 +1015,19 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
   });
 
+  // ------------------------------------------------------------------ starlings and fish
+  // Without them the page is only quieter, and nobody sits on a jetty that is not there.
+  import("./flock")
+    .then(({ starlings, pond, fishing }) => {
+      if (signal.aborted) return;
+      angle = fishing;
+      birds = starlings($(".top"), signal, calm);
+      fish = pond($(".field"), signal, calm);
+      if (heaven) birds.fit(heaven);
+      if (water) wet(fish, water);
+    })
+    .catch(() => {});
+
   // The cats arrive on their own: the hill, the tree and the sign do not wait for them.
   let next = 0;
   signal.addEventListener("abort", () => {
@@ -912,6 +1049,45 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       if (c.perch?.dataset.kind === "branch") star.hit(0.4);
     };
     home.start($("#crest"), $("#bough"), 900);
+    // They follow the starlings with their eyes and chatter at them. Birds and fish keep away from
+    // them. With reduced motion all of it holds still, the cats included.
+    let swiped = 0;
+    const glance = window.setInterval(() => {
+      if (document.hidden || calm) return;
+      for (const c of home.cats) {
+        if (c.mode === "away") continue;
+        if (c.moving) birds?.cat(c.x, c.y - topAt);
+        fish?.cat(c.x - fieldAt.x, c.y - fieldAt.y, c.moving);
+        // at the end of the jetty, there is only one thing to look at
+        const school = c.perch?.id === "jetty" && !c.moving && !c.asleep && fish?.school();
+        if (school) {
+          const x = school.x + fieldAt.x,
+            y = school.y + fieldAt.y;
+          c.watch = { x, y, t: 0.5 };
+          // close enough: she has a go (fishing.ts)
+          if (
+            !c.busy &&
+            Math.abs(x - c.x) < 120 * c.size &&
+            fish?.out(c.x - fieldAt.x) &&
+            performance.now() > swiped &&
+            Math.random() < 0.3
+          ) {
+            swiped = performance.now() + 7000;
+            c.face(x - c.x);
+            if (fish) angle?.(c, fish, () => fieldAt, signal);
+          } else if (Math.random() < 0.05) c.chatter = Math.max(c.chatter, 1.2);
+          continue;
+        }
+        const flock = !c.asleep && !c.busy && c.y < topAt + H && birds?.look(c.x, c.y - topAt);
+        if (!flock) continue;
+        const x = flock.x,
+          y = flock.y + topAt;
+        c.watch = { x, y, t: 0.5 };
+        if (Math.hypot(x - c.x, y - c.y) < 420 * c.size && Math.random() < 0.06)
+          c.chatter = Math.max(c.chatter, 1.4);
+      }
+    }, 250);
+    signal.addEventListener("abort", () => clearInterval(glance));
     const later = () => {
       next = window.setTimeout(
         () => {
