@@ -26,8 +26,19 @@ export type Water = {
 };
 type Fish = Boid & { kind: number; wander: number };
 type Ring = { u: number; v: number; r: number; life: number };
-/** Water shaken off a cat, on this canvas. */
-type Drop = { x: number; y: number; vx: number; vy: number; life: number };
+/**
+ * Water shaken off a cat, or thrown up out of the pond, on this canvas. One thrown up comes down
+ * on the surface at `down` and leaves a ring there, `from` being where it left the water.
+ */
+type Drop = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  from?: { u: number; v: number; x: number; y: number };
+  down?: number;
+};
 
 const LEAD = "#14120f",
   PAPER = "#e7e5dc",
@@ -111,6 +122,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // only moved, as when a picture further up loads: nothing to draw again
     if (same && d === min(2, devicePixelRatio || 1)) return;
     d = min(2, devicePixelRatio || 1);
+    drops = []; // in the air over a pond that is not there any more
     for (const k of [canvas, bed, top]) {
       k.width = W * d;
       k.height = H * d;
@@ -127,6 +139,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       min: 14 * unit,
       max: 40 * unit,
       steer: 90 * unit,
+      burst: 2,
     };
     if (first) {
       const n = next.rx < 180 ? 8 : 13,
@@ -505,6 +518,12 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       if (out > edge) {
         f.x -= (b.x / out) * (out - edge) * 9;
         f.y -= (b.y / out) * (out - edge) * 9;
+        // however fast they come, the bank stops them: they turn along it
+        const o = (b.vx * b.x + b.vy * b.y) / out;
+        if (o > 0) {
+          b.vx -= (b.x / out) * o;
+          b.vy -= (b.y / out) * o;
+        }
       }
       f.z += (b.z < 3 ? 3 - b.z : b.z > DEEP ? DEEP - b.z : 0) * 8 + (random() - 0.5) * 10;
       if (lure && lure.t > 0 && b.panic < 0.1) {
@@ -534,16 +553,39 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     }
     rings = rings.filter((r) => r.life > 0);
     for (const p of drops) {
-      p.vy += 600 * dt;
+      p.vy += (p.from ? 600 * unit : 600) * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.life -= dt * 1.6;
+      const o = p.from;
+      if (!o || p.vy < 0 || p.y < p.down!) continue;
+      const v = o.v + ((p.down! - o.y) * s.rx) / s.ry;
+      ring(o.u + (p.x - o.x) / (1 + (0.12 * v) / s.rx), v, 0.35);
+      p.life = 0;
     }
     drops = drops.filter((p) => p.life > 0);
   }
 
   function ring(u: number, v: number, life = 1) {
     rings.push({ u, v, r: 3, life });
+  }
+
+  /** `n` drops thrown up out of the water at (u, v), at up to `up` px/s. */
+  function splash(u: number, v: number, n: number, up: number) {
+    const [x, y] = at(u, v);
+    for (let i = 0; i < n; i++) {
+      const a = -PI / 2 + (random() - 0.5) * 1.9,
+        k = up * unit * (0.45 + random() * 0.55);
+      drops.push({
+        x: x + (random() - 0.5) * 10 * unit,
+        y,
+        vx: cos(a) * k,
+        vy: sin(a) * k,
+        life: 3,
+        from: { u, v, x, y },
+        down: y + (random() - 0.35) * 10 * unit,
+      });
+    }
   }
 
   function paint() {
@@ -588,7 +630,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     c.restore();
     c.globalAlpha = 1;
     c.drawImage(top, 0, 0);
-    // over everything: drops shaken off a wet cat
+    // over everything: drops of water, in the air
     c.setTransform(d, 0, 0, d, 0, 0);
     c.fillStyle = PAPER;
     c.strokeStyle = LEAD;
@@ -691,8 +733,9 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       startle(fish, x - w.x, -w.rx * 0.9, w.rx * 1.1, 0.9);
     },
     /**
-     * A paw comes down into the water in front of the jetty at x. A `dip` only makes rings and
-     * they stay to look; a `miss` sends them off, and so does a cat falling in.
+     * A paw comes down into the water in front of the jetty at x. On a `dip` the ones right under
+     * it dart off and the rest stay to look; a `miss` sends them all off, and so does a cat
+     * falling in, which throws the water up high.
      */
     swipe(x: number, how: "dip" | "miss" | "fall" = "miss") {
       if (!w || calm) return;
@@ -701,11 +744,22 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       if (how === "fall") {
         ring(p.u + 6 * unit, p.v + 4 * unit, 1.4);
         ring(p.u - 5 * unit, p.v - 3 * unit, 1.2);
+        splash(p.u, p.v, 26, 330);
+      } else splash(p.u, p.v, how === "dip" ? 4 : 7, 150);
+      // the ones under the paw are off at once, as fast as they go; the rest follow them
+      const reach = (how === "dip" ? 75 : 140) * unit;
+      startle(fish, p.u, p.v, reach, 1);
+      for (const f of fish) {
+        const l = hypot(f.x - p.u, f.y - p.v),
+          a = l > 0.5 ? atan2(f.y - p.v, f.x - p.u) : random() * PI * 2;
+        if (l > reach * 0.6) continue;
+        f.panic = 1;
+        f.fx = cos(a);
+        f.fy = sin(a);
+        f.vx = f.fx * rules.max * 2.8;
+        f.vy = f.fy * rules.max * 2.8;
       }
-      if (how !== "dip") {
-        startle(fish, p.u, p.v, 140 * unit, 1);
-        lure = undefined;
-      }
+      if (how !== "dip") lure = undefined;
       wake();
     },
     /** The field y of the jetty's front edge: under it there is only water. */

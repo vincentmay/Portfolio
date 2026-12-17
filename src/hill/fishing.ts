@@ -26,7 +26,7 @@ export function fishing(
   // the paw goes in at 0.75 s and again at 1.55 s, as the act draws it
   later(800, () => splash("dip"));
   if (over) {
-    later(1350, () => splash("fall"));
+    later(1250, () => splash("fall"));
     c.do("fish", 1.05, () =>
       c.do("duck", 0.9, () =>
         c.haulOut(at().y + (water.edge() ?? c.y - at().y + 10) + 2, () => {

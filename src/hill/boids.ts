@@ -28,6 +28,8 @@ export type Rules = {
   max: number;
   /** How hard a boid can turn, in px/s². */
   steer: number;
+  /** How much faster than `max` a boid may go when it is as frightened as it gets. 0.6 if not given. */
+  burst?: number;
 };
 /** What the place adds: where to go and what to keep clear of. It writes into `f`. */
 export type Push = (b: Boid, f: { x: number; y: number; z: number }) => void;
@@ -109,7 +111,7 @@ export function step(all: Boid[], rules: Rules, dt: number, push: Push) {
     p.vy += f.y * dt;
     p.vz += f.z * dt;
     const v = hypot(p.vx, p.vy, p.vz) || 1,
-      top = rules.max * (1 + p.panic * 0.6),
+      top = rules.max * (1 + p.panic * (rules.burst ?? 0.6)),
       s = min(top, max(rules.min, v)) / v;
     p.vx *= s;
     p.vy *= s;

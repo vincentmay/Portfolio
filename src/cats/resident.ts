@@ -746,15 +746,7 @@ export class Resident {
   /** Out of the water, whose surface is at `surface`, onto her ledge just above it: paws on the edge, a lot of kicking, and over. */
   haulOut(surface: number, then?: () => void) {
     if (!this.perch) return;
-    scramble(
-      this,
-      this.perch,
-      () => {
-        this.wade = 0;
-        then?.();
-      },
-      surface + 40 * this.size,
-    );
+    scramble(this, this.perch, then, surface + 40 * this.size);
     this.wade = surface;
   }
 

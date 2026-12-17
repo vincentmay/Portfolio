@@ -76,6 +76,7 @@ export function leap(
     dy < -60 &&
     l.width > 160 &&
     kind !== "text" &&
+    to.dataset.walk === undefined && // nothing to hang from off a jetty but water
     resident.mode === "ground" &&
     random() < 0.14; // she misjudges it and has to climb
   const go = () => {
