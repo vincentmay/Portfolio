@@ -37,7 +37,6 @@ export type Act =
   | "stargaze"
   | "shake"
   | "shunt"
-  | "coyote"
   | "sniff"
   | "fish";
 
@@ -69,7 +68,6 @@ export const base: Record<Exclude<Act, PoseName>, PoseName> = {
   stargaze: "sit",
   shake: "front",
   shunt: "push",
-  coyote: "front",
   sniff: "peer",
   chomp: "front",
   buzzed: "front",
@@ -133,7 +131,6 @@ export const brisk = new Set<Act>([
     "stargaze",
     "shake",
     "shunt",
-    "coyote",
     "sniff",
   ]),
   still = new Set<Act>(["sleep", "drape", "loaf", "nap"]);
@@ -241,7 +238,6 @@ export const own = new Set<Act>([
   "stargaze",
   "shake",
   "shunt",
-  "coyote",
   "sniff",
 ]);
 
@@ -447,7 +443,6 @@ export const feels: Partial<Record<Act, Mood>> = {
   drape: "sleepy",
   nap: "sleepy",
   phew: "embarrassed",
-  coyote: "startled",
   big: "startled",
 };
 
@@ -511,6 +506,5 @@ export const occupied = new Set<Act>([
   "stargaze",
   "shake",
   "shunt",
-  "coyote",
   "sniff",
 ]);

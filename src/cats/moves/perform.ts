@@ -1305,21 +1305,6 @@ export function perform(resident: Resident, q: Pose) {
       q.earL = q.earR = strain * 0.7;
       break;
     }
-    case "coyote": {
-      // do not look down
-      const look = t > 0.35 && t < 0.8;
-      q.wide = 0.9;
-      q.open = 1;
-      q.pitch = look ? -0.45 : 0;
-      q.gazeY = look ? -1 : 0;
-      q.hnY = -4 - sin(t * 40) * 4;
-      q.hfY = -4 + sin(t * 40) * 4;
-      q.fnY = -4 + sin(t * 37) * 4;
-      q.ffY = -4 - sin(t * 37) * 4;
-      q.tail = 1.7;
-      q.puff = 0.5;
-      break;
-    }
     case "big": {
       const flew = resident.landed < t + 0.1;
       for (const at of [0.85, 1.3]) {

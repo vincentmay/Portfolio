@@ -26,11 +26,32 @@ export function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1
   c.restore(); // twice, for the soft edge
 }
 
+const rooms = new WeakMap<HTMLElement, { top: number; bottom: number; at: number }>();
+/** Whether her feet are in a part of the page marked `data-dress`. Measured twice a second at most. */
+function atWork(resident: Resident) {
+  const now = performance.now();
+  return resident.world.office.some((el) => {
+    let r = rooms.get(el);
+    if (!r || now - r.at > 500) {
+      const b = el.getBoundingClientRect();
+      r = { top: b.top + view.y, bottom: b.bottom + view.y, at: now };
+      rooms.set(el, r);
+    }
+    return resident.y > r.top && resident.y < r.bottom + 4;
+  });
+}
+
 export function drawResident(resident: Resident, dt: number) {
   const { ctx, size, dpr, cat } = resident,
     sy = resident.y - view.y,
     shown = resident.mode !== "away" && resident.sink < 0.995 && sy > -150 && sy < view.h + 200,
-    loose = resident.mode !== "ground";
+    loose = resident.mode !== "ground",
+    working = resident.mode === "away" || (shown && loose) ? cat.dressed : atWork(resident); // she changes once she has landed, never in mid-air
+  if (working !== cat.dressed) {
+    cat.dressed = working;
+    resident.frame = 1;
+    if (shown) resident.world.fx.puff(resident.x, resident.y - 70 * size, size);
+  } // a puff of smoke, and she is dressed for it; out of sight she just changes
   resident.canvas.style.visibility = shown ? "visible" : "hidden";
   resident.handle.style.visibility =
     shown && resident.sink < 0.1 && !resident.veil ? "visible" : "hidden";

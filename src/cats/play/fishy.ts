@@ -50,87 +50,133 @@ export function deliver(home: Household) {
   if (!to || !goTo(m, x - (sign(x - m.x) || 1) * 60 * m.size, y, false, drop, to)) drop();
 }
 
-export function putDown(home: Household, then: () => void) {
-  const m = home.marla;
+/** Whoever has him in her mouth puts him down in front of her paws. */
+export function putDown(home: Household, then: () => void, m = home.marla) {
   m.do("pick", 0.42, () => {
-    if (m.cat.carrying && m.perch) {
-      m.cat.carrying = false;
-      home.toy.put(m.perch, m.along + m.cat.facing * 40 * m.size);
-    }
+    release(home, m);
     m.do("sit", 0.5, then);
   });
 }
 
-/** Classic. A bit further with every push, and after every push a look at Marla. */
+/** Out of her mouth and onto the ledge, right where he was. */
+function release(home: Household, c: Resident) {
+  if (!c.cat.carrying || !c.perch) return;
+  const { toy } = home,
+    [x, y] = c.cat.held ?? [c.cat.facing * 40, -10];
+  c.cat.carrying = false;
+  c.cat.held = undefined;
+  toy.put(c.perch, c.along + x * c.size);
+  toy.drop = max(0, -y - 10) * c.size;
+  toy.angle = 0;
+}
+
+/** How far past her usual spot her paw still pushes him, without her taking a step. */
+const REACH = 40;
+
+/**
+ * Classic. Too far from the edge? She carries him there first. Then she sits still, her paw goes a
+ * bit further with every push, and after every push a look at Marla.
+ */
 export function knock(home: Household) {
-  const { manuka: n, toy } = home,
+  const { manuka: n, marla: m, toy } = home,
     perch = toy.perch,
     s = n.size;
   if (toy.mode !== "lie" || !toy.visible || !perch || n.busy) return false;
   const w = ledge(perch).width,
     d = toy.along < w / 2 ? -1 : 1,
-    left = d < 0 ? toy.along : w - toy.along;
-  if (
-    left > 190 * s ||
-    (home.marla.perch === perch && abs(home.marla.x - toy.x + d * 46 * s) < 105 * s)
-  )
-    return false;
-  return goTo(
+    left = d < 0 ? toy.along : w - toy.along,
+    near = left <= REACH * s,
+    // where she sits: him right in front of her paws, close to the edge
+    at = near ? toy.along - d * 40 * s : (d < 0 ? 0 : w) - d * (max(16, 30 * s) + 40 * s),
+    inTheWay = () => m.perch === perch && abs(m.along - at) < 105 * s;
+  if (inTheWay()) return false;
+  if (near)
+    return goTo(
+      n,
+      ledge(perch).left + at,
+      toy.y,
+      false,
+      () => {
+        if (toy.mode !== "lie" || toy.perch !== perch || abs(toy.x - n.x) > 90 * s)
+          return n.do("front", 2);
+        nudge(home, d);
+      },
+      perch,
+    );
+  return reachFor(
+    home,
     n,
-    toy.x - d * 40 * s,
-    toy.y,
-    false,
-    () => {
-      if (toy.mode !== "lie" || toy.perch !== perch || abs(toy.x - n.x) > 90 * s)
-        return n.do("front", 2);
-      const m = home.marla;
-      n.face(d);
-      if (m.mode === "ground" && !m.busy && m.visible) {
-        m.face(toy.x - m.x);
-        m.perk = 6;
-        m.watch = { x: toy.x, y: toy.y - 20, t: 6 };
-      }
-      const times = left > 60 * s ? 4 : 3,
-        C = 1.5,
-        long = (times - 1) * C + 1.05;
-      home.shunt = {
-        c: n,
-        d,
-        from: toy.along,
-        step: (left + 3) / times,
-        beat: (t) => {
-          const i = min(times - 1, Math.floor(t / C)),
-            u = t - i * C,
-            last = i === times - 1;
-          return {
-            u,
-            last,
-            moved:
-              i + (last ? ease((u - 0.35) / 0.65) : 1 - (1 - clamp((u - 0.31) / 0.3, 0, 1)) ** 3),
-            look: last
-              ? ease((u - 0.3) / 0.2)
-              : ease((u - 0.62) / 0.2) * (1 - ease((u - 1.26) / 0.2)),
-          };
-        },
-      };
-      n.do("shunt", long, () => {
-        home.shunt = undefined;
-        if (toy.mode === "lie") {
-          toy.thrown = true;
-          toy.fall(toy.x + d * 5, toy.y + 6, d * 70, 30);
-        }
-        n.do("peer", 1.6, () => {
-          n.face(m.x - n.x);
-          n.smirk = 3;
-          n.do("front", 2.6, () => n.do("groom", 3));
+    () =>
+      n.do("pick", 0.42, () => {
+        if (toy.mode !== "lie" || toy.perch !== perch) return n.do("front", 1);
+        toy.mode = "mouth";
+        n.cat.carrying = true;
+        walk(n, at, "walk", () => {
+          n.face(d);
+          n.do("pick", 0.42, () => {
+            if (!n.cat.carrying) return n.do("front", 1);
+            if (!n.perch) return n.letGo();
+            release(home, n);
+            // Marla sat down right there in the meantime: not in front of her
+            if (n.perch !== perch || inTheWay()) return n.do("front", 2);
+            nudge(home, d);
+          });
         });
-      });
-    },
-    perch,
+      }),
+    false,
   );
 }
 
-/** He goes as far as her paw does. Over the edge he tips. */
+/** Push, look at Marla, push a bit further, look, and over. She stays where she sits. */
+function nudge(home: Household, d: number) {
+  const { manuka: n, marla: m, toy } = home,
+    perch = toy.perch!,
+    s = n.size,
+    left = d < 0 ? toy.along : ledge(perch).width - toy.along;
+  n.face(d);
+  if (m.mode === "ground" && !m.busy && m.visible) {
+    m.face(toy.x - m.x);
+    m.perk = 6;
+    m.watch = { x: toy.x, y: toy.y - 20, t: 6 };
+  }
+  const times = left > 24 * s ? 4 : 3,
+    C = 1.5,
+    long = (times - 1) * C + 1.05;
+  home.shunt = {
+    c: n,
+    d,
+    from: toy.along,
+    step: (left + 3) / times,
+    beat: (t) => {
+      const i = min(times - 1, Math.floor(t / C)),
+        u = t - i * C,
+        last = i === times - 1;
+      return {
+        u,
+        last,
+        moved:
+          i + (last ? ease((u - 0.35) / 0.65) : 1 - (1 - clamp((u - 0.31) / 0.3, 0, 1)) ** 3),
+        look: last
+          ? ease((u - 0.3) / 0.2)
+          : ease((u - 0.62) / 0.2) * (1 - ease((u - 1.26) / 0.2)),
+      };
+    },
+  };
+  n.do("shunt", long, () => {
+    home.shunt = undefined;
+    if (toy.mode === "lie") {
+      toy.thrown = true;
+      toy.fall(toy.x + d * 5, toy.y + 6, d * 70, 30);
+    }
+    n.do("peer", 1.6, () => {
+      n.face(m.x - n.x);
+      n.smirk = 3;
+      n.do("front", 2.6, () => n.do("groom", 3));
+    });
+  });
+}
+
+/** He goes as far as her paw does. She stays put. Over the edge he tips. */
 export function shunting(home: Household, dt: number) {
   const z = home.shunt,
     { toy } = home;
@@ -148,7 +194,6 @@ export function shunting(home: Household, dt: number) {
     toward(dt, 14);
   toy.along = to;
   toy.rested = 0;
-  c.along += (to - d * 40 * c.size - c.along) * toward(dt, 3);
 }
 
 export function takeFishy(home: Household, c: Resident) {

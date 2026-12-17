@@ -345,6 +345,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
   return {
     path,
     edge,
+    skin,
     color: ink.base,
     marks: () => {
       const side = (sq: boolean) => {

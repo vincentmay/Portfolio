@@ -19,6 +19,7 @@ import { drawArm, drawHind, join, paw } from "./legs";
 import type { Part } from "./shapes";
 import { drawBody, haunch, neck, web } from "./body";
 import { fish, FISH } from "../fishy";
+import { cloth } from "./outfit";
 
 const { max, min, sin, abs, cos, PI } = Math;
 
@@ -45,6 +46,10 @@ export class Cat {
   tip: Pt = [0, 0];
   /** How far under her feet the lowest bit of her tail is. */
   below = 0;
+  /** Where her feet are on the canvas while her head is drawn, so Fishy in her mouth knows where the floor is. */
+  feet?: DOMMatrix;
+  /** Where Fishy is while she has him in her mouth: the middle of him, seen from her feet. */
+  held?: Pt;
   theta: number[] = [];
   swing: number[] = [];
   seen = -1;
@@ -65,6 +70,8 @@ export class Cat {
   /** Takes away whatever is behind the thing she lies on. One leg always is. */
   cover?: (c: CanvasRenderingContext2D) => void;
   emote?: { kind: Emote; age: number };
+  /** At work: a black turtleneck and glasses for Marla, a pinstripe jacket and a red tie for Manuka. */
+  dressed = false;
   constructor(
     readonly coat: Coat,
     public look: Theme = theme,
@@ -261,7 +268,16 @@ export class Cat {
 
     const tail: Part =
         p.stow > 0.985 ? ({ path: new Path2D(), color: this.ink.base } as Part) : drawTail(this, k),
-      body = drawBody(this, k),
+      wear = (q: Part, arm = false) => {
+        const { marks, skin } = q;
+        if (this.dressed && skin)
+          q.marks = () => {
+            marks?.();
+            cloth(this, c, skin, arm);
+          };
+        return q;
+      }, // at work: a sweater or a jacket over her coat, and sleeves down to her wrists
+      body = wear(drawBody(this, k)),
       now = c.getTransform(),
       far: Part[] = [],
       near: Part[] = [],
@@ -289,7 +305,7 @@ export class Cat {
             : sq && !behind
               ? near
               : far
-      ).push(drawArm(this, k, false));
+      ).push(wear(drawArm(this, k, false), true));
       const [leg, foot] = drawHind(this, k, true);
       if (sits > 0.2) near.push(leg, haunch(this, k, sits), foot);
       else (lies ? front : sq || (folded && !hang) ? far : near).push(join(leg, foot));
@@ -300,7 +316,7 @@ export class Cat {
           : (behind && sq) || (folded && !hang)
             ? far
             : near
-      ).push(drawArm(this, k, true));
+      ).push(wear(drawArm(this, k, true), true));
     }
     const own = p.wrap < 0.5 && (!sq || lies),
       webs = own && p.puff < 0.2 ? web(this, body, tail) : [];
@@ -412,7 +428,9 @@ export class Cat {
       draw(group);
       if (legs.length) draw(legs, true);
     });
+    this.feet = feet;
     drawHead(this, k, p.headX * dir, p.headY, dir);
+    this.feet = undefined;
     hold("front");
     if (p.hum > 0.4)
       for (const s of [-1, 1])
