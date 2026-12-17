@@ -2,7 +2,7 @@
 import type { Resident } from "../resident";
 import { between, blend, clamp, ease, mix, toward } from "../motion";
 import { view } from "../../lib/view";
-import { dip, inView, kindOf, ledge, level } from "../ledges";
+import { dip, holds, inView, kindOf, ledge, level } from "../ledges";
 import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
 import { refuge } from "../mind/places";
@@ -219,8 +219,14 @@ export function plunge(resident: Resident, dt: number) {
       if (kindOf(el) === "cue") continue;
       const l = ledge(el),
         y = l.y + dip(el, resident.x - l.left);
-      if (before > y + 4 || resident.y < y || resident.x < l.left || resident.x > l.left + l.width)
-        continue;
+      if (
+        before > y + 4 ||
+        resident.y < y ||
+        resident.x < l.left ||
+        resident.x > l.left + l.width ||
+        !holds(el, resident.x - l.left, resident.size)
+      )
+        continue; // through the gap where a letter was
       const hard = y - resident.high > 330 && resident.vy > 1150;
       resident.y = y;
       land(resident, el, resident.x - l.left, "front");
@@ -351,6 +357,10 @@ export function land(resident: Resident, el: HTMLElement, along: number, then?: 
   resident.vx = resident.vy = 0;
   remember(resident, el);
   bump(resident.world, el, resident.x, force, d, resident);
+  if (resident.mode !== "ground") {
+    resident.prize = false;
+    return resident.letGo();
+  } // that was the letter she landed on. she is already jumping off it, and whatever she carried falls
   const next = resident.errand,
     far = resident.reachOf;
   resident.errand = undefined;
