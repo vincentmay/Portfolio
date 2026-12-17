@@ -40,6 +40,9 @@ redirect (`public/_redirects`).
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
   out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
 - What both share: `src/lib/`.
+- Logos in each case study's "Built with" list: `src/hill/logos.ts`, one-colour paths from
+  Simple Icons (CC0), Java from svgl. `brand` in `src/hill/sketch.ts` draws them in pencil. A tool
+  without a logo there stays a word.
 - Animation board: `/dev/board.html` on the dev server plays every cat animation by
   number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
   the last four seconds for a note. It is not part of the build.
