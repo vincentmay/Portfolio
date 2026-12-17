@@ -320,14 +320,18 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     radius = Math.min(h * 0.37, w * 0.46, ground - 70);
     crown = { x: cx, y: ground - radius * 0.94 };
     sky(c, w, h, ground, seeded(77));
-    let r = seeded(21);
-    const k = radius / 290;
-    meadow(c, w, h + 12, dome, r, (x) =>
+    const grass = seeded(21),
+      k = radius / 290;
+    meadow(c, w, h + 12, dome, grass, (x) =>
       Math.abs(x - cx) < 90 ? 0 : Math.abs(x - cx) < radius * 0.8 ? 1 : 2,
     );
-    // Tree: five hand-placed boughs, then they branch on their own. It has dice of its own, so
-    // the ground can change without the tree changing.
-    r = seeded(8);
+    // Tree: five hand-placed boughs, then they branch on their own. Every screen gets the tree a
+    // 390 x 844 phone drew when the tree still shared its dice with the grass, which rolls more of
+    // them the wider the screen: the seed is where the grass left off there, seeded(21) after 3453
+    // rolls. Every step and offset below grows with s, 1 on that phone (whose radius is 179.4), so
+    // that a bigger tree rolls exactly the same dice.
+    const r = seeded(-2090074698),
+      s = radius / 179.4;
     let d = "";
     const grow = (
       x: number,
@@ -350,7 +354,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         pts.push([px, py]);
       }
       const w1 = Math.max(4.2 * k, w0 * 0.56);
-      d += limb(pts, w0, w1, r, 0.2, 8);
+      d += limb(pts, w0, w1, r, 0.2, 8 * s);
       if (depth > 0) {
         grow(px, py, dir - 0.34 - r() * 0.3, len * (0.56 + r() * 0.16), w1, depth - 1, 0.3);
         grow(px, py, dir + 0.3 + r() * 0.34, len * (0.5 + r() * 0.2), w1 * 0.9, depth - 1, -0.3);
@@ -364,7 +368,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     const top: [number, number] = [cx + 4 * k, ground - 168 * k];
     d += limb(
       [
-        [cx - 3 * k, ground + 14],
+        [cx - 3 * k, ground + 14 * s],
         [cx + 5 * k, ground - 60 * k],
         [cx - 1 * k, ground - 120 * k],
         top,
@@ -373,11 +377,11 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       31 * k,
       r,
       0.1,
-      9,
+      9 * s,
     );
     d += limb(
       [
-        [cx - 34 * k, ground + 12],
+        [cx - 34 * k, ground + 12 * s],
         [cx - 12 * k, ground - 10 * k],
         [cx, ground - 44 * k],
       ],
@@ -385,10 +389,11 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       22 * k,
       r,
       0.14,
+      7 * s,
     );
     d += limb(
       [
-        [cx + 38 * k, ground + 13],
+        [cx + 38 * k, ground + 13 * s],
         [cx + 14 * k, ground - 8 * k],
         [cx + 5 * k, ground - 44 * k],
       ],
@@ -396,6 +401,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       22 * k,
       r,
       0.14,
+      7 * s,
     );
     const low = grow(cx - 4 * k, ground - 116 * k, Math.PI + 0.2, 118 * k, 19 * k, 2, 0.1); // nearly level: this is the one they lie on
     const right = grow(cx + 6 * k, ground - 134 * k, -0.42, 112 * k, 19 * k, 2, -0.14);
@@ -405,13 +411,13 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       at = (x: number, y: number): [number, number] => [cx + x * k, ground + y * k];
     d =
       kept +
-      limb([at(8, -80), at(26, -87), at(42, -97), at(56, -101)], 13 * k, 6.4 * k, stub, 0.2, 8) +
-      limb([at(40, -96), at(47, -110), at(51, -126)], 6 * k, 3.6 * k, stub, 0.2, 8) +
-      limb([at(54, -101), at(66, -97)], 5 * k, 3.4 * k, stub, 0.2, 8); // short: the star hangs right beside it
+      limb([at(8, -80), at(26, -87), at(42, -97), at(56, -101)], 13 * k, 6.4 * k, stub, 0.2, 8 * s) +
+      limb([at(40, -96), at(47, -110), at(51, -126)], 6 * k, 3.6 * k, stub, 0.2, 8 * s) +
+      limb([at(54, -101), at(66, -97)], 5 * k, 3.4 * k, stub, 0.2, 8 * s); // short: the star hangs right beside it
     grow(cx - 2 * k, ground - 152 * k, Math.PI + 0.86, 92 * k, 15 * k, 1, 0.1);
-    grow(top[0], top[1] + 6, -2.22, 108 * k, 20 * k, 2, 0.2);
-    grow(top[0], top[1] + 4, -1.52, 104 * k, 20 * k, 2, -0.12);
-    grow(top[0], top[1] + 6, -0.94, 112 * k, 20 * k, 2, 0.1);
+    grow(top[0], top[1] + 6 * s, -2.22, 108 * k, 20 * k, 2, 0.2);
+    grow(top[0], top[1] + 4 * s, -1.52, 104 * k, 20 * k, 2, -0.12);
+    grow(top[0], top[1] + 6 * s, -0.94, 112 * k, 20 * k, 2, 0.1);
     c.fill(new Path2D(d));
     // Worn print: fleck the ink with paper
     c.globalCompositeOperation = "source-atop";
