@@ -1,46 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
-import { Link, useParams } from "@tanstack/react-router";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useDocument } from "../app/page";
-import { showcase, work, words as t, type CaseStudy, type ProjectImage } from "../portfolio";
+import { showcase, work, words as t, type CaseStudy } from "../portfolio";
 import { Art, Words } from "../hill/drawn";
-import { arrow, brand, frame, patch, underline } from "../hill/sketch";
+import { brand, exitArrow, frame, patch, underline } from "../hill/sketch";
 import { logoFor } from "../hill/logos";
+import { Marked } from "./Marked";
 import { Sheet, Title } from "./Sheet";
-
-/** A screenshot on a scribbled patch, with a pencil frame around it. Cats may sit on the frame. */
-function Shot({
-  image,
-  seed,
-  sizes,
-  eager = false,
-}: {
-  image: ProjectImage;
-  seed: number;
-  sizes: string;
-  eager?: boolean;
-}) {
-  const h = Math.round((1000 * image.imageHeight) / image.imageWidth);
-  return (
-    <figure className="fig">
-      <div className="shot" data-perch="">
-        <Art svg={patch(1000, h, seed, 17, 5, 20)} />
-        <img
-          src={image.image}
-          srcSet={image.imageSrcSet}
-          sizes={image.imageSrcSet ? sizes : undefined}
-          alt={image.alt}
-          width={image.imageWidth}
-          height={image.imageHeight}
-          loading={eager ? "eager" : "lazy"}
-          fetchPriority={eager ? "high" : undefined}
-          decoding="async"
-        />
-        <Art svg={frame(seed)} />
-      </div>
-      <figcaption>{image.caption}</figcaption>
-    </figure>
-  );
-}
 
 /** A link drawn as a box. The first one gets the indigo scribble. */
 const Cta = ({
@@ -57,7 +23,7 @@ const Cta = ({
   <a className={main ? "cta main" : "cta"} href={href} target="_blank" rel="noreferrer">
     {main && <Art svg={patch(300, 80, seed, 9, 4, 8)} />}
     <span>{children}</span>
-    <Art svg={arrow(seed)} />
+    <Art svg={exitArrow(seed)} />
     <Art svg={frame(seed)} />
   </a>
 );
@@ -71,8 +37,33 @@ export function Case() {
 function Study({ project }: { project: CaseStudy }) {
   useDocument(project.seo.title, project.seo.description);
   const at = showcase.indexOf(project),
-    next = showcase[(at + 1) % showcase.length],
-    s = project.name.length * 7;
+    count = showcase.length,
+    prev = showcase[(at < 0 ? count - 1 : at - 1 + count) % count],
+    next = showcase[(at + 1) % count],
+    s = project.name.length * 7,
+    go = useNavigate();
+  // Left and right arrow keys turn the pages, like the arrows in the bar.
+  useEffect(() => {
+    const turn = (e: KeyboardEvent) => {
+      const to = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
+      if (
+        !to ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.repeat ||
+        (visualViewport?.scale ?? 1) > 1 ||
+        (e.target as Element).closest?.("input, textarea, select, [contenteditable]")
+      )
+        return;
+      e.preventDefault();
+      void go({ to: "/work/$project", params: { project: to.id } });
+    };
+    addEventListener("keydown", turn);
+    return () => removeEventListener("keydown", turn);
+  }, [go, prev, next]);
   const links = [
     project.demo && { href: project.demo, label: project.demoLabel ?? t.demo },
     project.source && { href: project.source, label: t.source },
@@ -83,7 +74,35 @@ function Study({ project }: { project: CaseStudy }) {
   ].filter((link): link is { href: string; label: string } => !!link);
 
   return (
-    <Sheet back={at < 0 ? "work" : `work-${project.id}`} cats>
+    <Sheet
+      back={at < 0 ? "work" : `work-${project.id}`}
+      cats
+      pager={
+        <nav className="pager" aria-label="Projects">
+          <Link
+            to="/work/$project"
+            params={{ project: prev.id }}
+            aria-label={`${t.previous}: ${prev.name}`}
+            aria-keyshortcuts="ArrowLeft"
+          >
+            <span aria-hidden="true">←</span> <span className="name">{prev.name}</span>
+          </Link>
+          {at >= 0 && (
+            <span className="count">
+              {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            </span>
+          )}
+          <Link
+            to="/work/$project"
+            params={{ project: next.id }}
+            aria-label={`${t.next}: ${next.name}`}
+            aria-keyshortcuts="ArrowRight"
+          >
+            <span className="name">{next.name}</span> <span aria-hidden="true">→</span>
+          </Link>
+        </nav>
+      }
+    >
       <section className="lead">
         <Title text={project.name} seed={20 + s} level="h1" />
         <p className="kind">{project.kind}</p>
@@ -127,16 +146,18 @@ function Study({ project }: { project: CaseStudy }) {
       </section>
 
       <div className="hero">
-        <Shot image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
+        <Marked image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
       </div>
 
       {project.features && (
         <section className="features" aria-label={`${project.name} in use`}>
           {project.features.map((feature, i) => (
             <article className="feature" key={feature.image}>
-              <Shot image={feature} seed={s + 11 + i} sizes="(max-width: 820px) 92vw, 58vw" />
+              <Marked image={feature} seed={s + 11 + i} sizes="(max-width: 1240px) 92vw, 1140px" />
               <div className="note">
-                <h2>{feature.title}</h2>
+                <h2>
+                  <b>{String(i + 1).padStart(2, "0")}</b> {feature.title}
+                </h2>
                 <p>{feature.body}</p>
               </div>
             </article>
@@ -151,7 +172,7 @@ function Study({ project }: { project: CaseStudy }) {
           <div>
             {project.examples.map((example, i) => (
               <div className={example.featured ? "wide" : undefined} key={example.image}>
-                <Shot
+                <Marked
                   image={example}
                   seed={s + 21 + i}
                   sizes={
@@ -200,6 +221,24 @@ function Study({ project }: { project: CaseStudy }) {
         <p className="kind">
           <b>{t.next}</b> {next.kind}
         </p>
+        <div className="also">
+          <Link to="/work/$project" params={{ project: prev.id }}>
+            ← {t.previous}: <b>{prev.name}</b>
+          </Link>
+          <ol aria-label={t.back}>
+            {showcase.map((p, i) => (
+              <li key={p.id}>
+                <Link
+                  to="/work/$project"
+                  params={{ project: p.id }}
+                  aria-current={p === project ? "page" : undefined}
+                >
+                  <b>{String(i + 1).padStart(2, "0")}</b> {p.name}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
     </Sheet>
   );

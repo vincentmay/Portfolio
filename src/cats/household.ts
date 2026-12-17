@@ -14,7 +14,7 @@
  *   data-perch="4"   a surface to stand on, with an optional offset in pixels
  *   data-kind        branch, project, text or ground. Guessed if it is missing
  *   data-scratch     something upright that is nice to scratch
- *   data-cue="#id"   a spot beside a call to action; data-wait is how long to let people look first
+ *   data-cue="sel"   a spot beside a call to action, and the part of it she taps; data-wait is how long to let people look first
  *   data-for="Marla" her own desk: she likes it, the other one leaves it to her
  *   data-dress       a part of the page where they are at work, and wear their outfits
  *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
@@ -110,7 +110,7 @@ export class Household {
     const { signal } = options;
     for (const c of [this.toy, ...this.cats]) this.layer.append(c.canvas, c.handle);
     this.fx = new Fx(this.layer, this.theme, () => calm.matches);
-    this.fly = new Fly(this.layer, this.theme, signal);
+    this.fly = new Fly(this.layer, this.theme, signal, () => (this.impact.running ? 0 : this.rate));
     let moved = 0,
       top = view.y;
     for (const type of ["pointermove", "pointerdown"] as const)
@@ -165,7 +165,8 @@ export class Household {
         );
       if (!el.dataset.cue) continue;
       this.waited.set(el, 0);
-      document.querySelector<HTMLElement>(el.dataset.cue)!.addEventListener(
+      const part = document.querySelector(el.dataset.cue)!;
+      (part.closest("a, button") ?? part).addEventListener(
         "click",
         () => {
           // finally
@@ -200,9 +201,12 @@ export class Household {
       if (beat < gear) last = max(last, now - 17);
       gear = beat;
       /* no leap starts with a jolt */ const dt = clamp((now - last) / 1000, 0, 0.05) * this.rate;
-      if (dt <= 0) return;
+      if (dt <= 0) return this.fly.update(0); // the fly stops with everybody else
       last = now;
-      if (this.impact.running) return this.impact.update(dt); // time stands still
+      if (this.impact.running) {
+        this.fly.update(0);
+        return this.impact.update(dt);
+      } // time stands still
       this.still += dt;
       this.idle += dt;
       this.scrolled += dt;
@@ -297,14 +301,7 @@ export class Household {
       this.star?.held
     )
       return 7.6;
-    return min(
-      ms,
-      this.teeter ||
-        (this.star && !this.star.quiet) ||
-        (this.fly.mode !== "off" && this.fly.mode !== "gone")
-        ? 15
-        : 30,
-    );
+    return min(ms, this.teeter || (this.star && !this.star.quiet) ? 15 : 30);
   }
   /** The trunk, if it is in view. */
   tree() {
