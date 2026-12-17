@@ -66,8 +66,8 @@ export class Household {
   readonly office: HTMLElement[];
   readonly fx: Fx;
   readonly fly: Fly;
-  /** Who turned up last and how, so the next one does it differently. */
-  appeared = { at: 0, kind: "" };
+  /** When the last one turned up, and the last two ways they did it, so the next one does it differently. */
+  appeared = { at: 0, kinds: [] as string[] };
   mouse = false;
   readonly restore = new WeakMap<HTMLElement, () => void>();
   pointer = { x: view.w / 2, y: view.h / 2 };
