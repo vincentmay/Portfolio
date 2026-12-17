@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
 import { useDocument } from "../app/page";
@@ -6,6 +6,8 @@ import { showcase as work, words as t } from "../portfolio";
 import { logo } from "../hill/logo";
 import { Art, Words } from "../hill/drawn";
 import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
+import { Marked } from "./Marked";
+import { Team } from "./Team";
 import "./home.css";
 
 const BONE = "#e7e5dc",
@@ -93,71 +95,79 @@ export function Home() {
         </section>
 
         <div id="work">
-          {work.map((project, i) => (
-            <section className="work" id={`work-${project.id}`} key={project.id}>
-              <Link
-                className="shot"
-                to="/work/$project"
-                params={{ project: project.id }}
-                data-perch=""
-                data-root={i % 2 ? "left" : "right"}
-                aria-label={`${t.read}: ${project.name}`}
-              >
-                <Art svg={patch(1000, 620, 70 + i, 17, 5, 20)} />
-                <span>
-                  <img
-                    src={project.image}
-                    srcSet={project.imageSrcSet}
-                    sizes="(max-width: 820px) 92vw, 54vw"
-                    alt={project.alt}
-                    width={project.imageWidth}
-                    height={project.imageHeight}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-                <Art svg={frame(7 + i)} />
-              </Link>
-              <div>
-                <h2
-                  aria-label={project.name}
-                  style={{ "--w": `${project.name.length * 46}px` } as React.CSSProperties}
-                >
-                  <Words text={project.name} seed={20 + i * 20} />
-                </h2>
-                <p className="kind">{project.kind}</p>
-                <p>{project.summary}</p>
-                <Link className="more" to="/work/$project" params={{ project: project.id }}>
-                  {t.read}
-                  <Art svg={underline(30 + i)} />
-                </Link>
-              </div>
-            </section>
-          ))}
+          {work.map((project, i) => {
+            // The pencil line comes down on the side with fewer notes.
+            const left = project.marks?.filter((m) => m.note && m.side === "left").length ?? 0,
+              right = project.marks?.filter((m) => m.note && m.side !== "left").length ?? 0,
+              root = left === right ? (i % 2 ? "left" : "right") : left < right ? "left" : "right";
+            return (
+              <section className="work" id={`work-${project.id}`} key={project.id}>
+                <header>
+                  <h2
+                    aria-label={project.name}
+                    style={{ "--w": `${project.name.length * 46}px` } as CSSProperties}
+                  >
+                    <Words text={project.name} seed={20 + i * 20} />
+                  </h2>
+                  <p className="kind">
+                    <b>{String(i + 1).padStart(2, "0")}</b> {project.kind}
+                  </p>
+                </header>
+                <Marked
+                  image={project}
+                  seed={7 + i}
+                  notes="margin"
+                  sizes="(max-width: 1199px) 92vw, 60vw"
+                  shot={(children) => (
+                    <Link
+                      className="shot"
+                      to="/work/$project"
+                      params={{ project: project.id }}
+                      data-perch=""
+                      data-root={root}
+                      aria-label={`${t.read}: ${project.name}`}
+                    >
+                      {children}
+                    </Link>
+                  )}
+                />
+                <div className="say">
+                  <p>{project.summary}</p>
+                  <Link className="more" to="/work/$project" params={{ project: project.id }}>
+                    {t.read}
+                    <Art svg={underline(30 + i)} />
+                  </Link>
+                </div>
+              </section>
+            );
+          })}
         </div>
 
-        <section className="about" id="about">
-          <div>
-            <h2 aria-label={t.about}>
-              <Words text="About" seed={31} />
-            </h2>
-            {t.aboutBody.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
+        <section className="about" id="about" data-dress="">
+          <div className="me">
+            <div>
+              <h2 aria-label={t.about}>
+                <Words text="About" seed={31} />
+              </h2>
+              {t.aboutBody.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+            <figure data-root="top">
+              <Art svg={patch(800, 760, 91, 24, 8, 26)} />
+              <img
+                src={portrait}
+                alt="Vincent May"
+                width="1254"
+                height="1254"
+                loading="lazy"
+                decoding="async"
+              />
+              <Art svg={frame(17)} />
+              <i className="ledge" id="sill" data-perch="" data-kind="project" data-halo="" />
+            </figure>
           </div>
-          <figure data-root="top">
-            <Art svg={patch(800, 760, 91, 24, 8, 26)} />
-            <img
-              src={portrait}
-              alt="Vincent May"
-              width="1254"
-              height="1254"
-              loading="lazy"
-              decoding="async"
-            />
-            <Art svg={frame(17)} />
-            <i className="ledge" id="sill" data-perch="" data-kind="project" data-halo="" />
-          </figure>
+          <Team />
         </section>
 
         <section className="end" id="contact">
@@ -172,7 +182,7 @@ export function Home() {
               <span>Write to me</span>
             </a>
             <i className="ledge" id="soil" data-perch="" data-kind="ground" />
-            <i className="ledge" id="ask" data-perch="" data-cue="#post" data-wait="5" />
+            <i className="ledge" id="ask" data-perch="" data-cue="#post .letter" data-wait="5" />
             <div className="soil">
               <a className="mail" href={`mailto:${email}`} aria-label={email}>
                 <Words
