@@ -1,8 +1,8 @@
 /**
- * A cat at the end of the jetty has a go at the fish. Mostly it is a splash and they are gone.
- * Sometimes one flips out of the water, turns over in the air and comes down out of reach.
- * And now and then she leans out too far, goes under, pulls herself back up onto the boards and
- * shakes the water off.
+ * A cat at the end of the jetty has a go at the fish: down on the boards, a paw into the water
+ * among them, a stir, and again, and they scatter. She never gets one. Now and then she reaches
+ * too far, loses her balance and goes in, pulls herself back up over the front edge and shakes
+ * the water off.
  */
 import type { Resident } from "../cats/resident";
 import type { pond } from "./pond";
@@ -10,25 +10,33 @@ import type { pond } from "./pond";
 export function fishing(
   c: Resident,
   water: ReturnType<typeof pond>,
-  field: { x: number; y: number },
+  at: () => { x: number; y: number },
   signal: AbortSignal,
 ) {
-  const paw = () => c.x + c.cat.facing * 34 * c.size - field.x,
+  // where the field is on the page, asked again each time: the window may have changed since
+  const paw = () => c.x + c.cat.facing * 34 * c.size - at().x,
     later = (ms: number, then: () => void) =>
       window.setTimeout(() => signal.aborted || then(), ms),
-    roll = Math.random();
+    // only while she is still at it: picked up, she splashes nothing
+    splash = (how: "dip" | "miss" | "fall") => {
+      if (c.act === "fish" || c.act === "duck") water.swipe(paw(), how);
+    },
+    over = Math.random() < 0.16;
   c.chatter = 0;
-  if (roll < 0.16) {
-    // too far: down behind the boards, a splash, a moment under, and back up
-    c.do("duck", 1.5, () =>
-      c.do("emerge", 2.1, () => {
-        c.do("shake", 1.2);
-        later(150, () => water.spray(c.x - field.x, c.y - 40 * c.size - field.y));
-      }),
+  // the paw goes in at 0.75 s and again at 1.55 s, as the act draws it
+  later(800, () => splash("dip"));
+  if (over) {
+    later(1350, () => splash("fall"));
+    c.do("fish", 1.05, () =>
+      c.do("duck", 0.9, () =>
+        c.haulOut(at().y + (water.edge() ?? c.y - at().y + 10) + 2, () => {
+          c.do("shake", 1.2);
+          later(150, () => water.spray(c.x - at().x, c.y - 40 * c.size - at().y));
+        }),
+      ),
     );
-    later(260, () => water.swipe(paw(), "fall"));
     return;
   }
-  c.do("bat", 1.3);
-  later(380, () => water.swipe(paw(), roll < 0.5 ? "flick" : "miss"));
+  c.do("fish", 2.4);
+  later(1600, () => splash("miss"));
 }

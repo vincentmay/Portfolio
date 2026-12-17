@@ -1269,12 +1269,13 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           if (
             !c.busy &&
             Math.abs(x - c.x) < 120 * c.size &&
+            fish?.out(c.x - fieldAt.x) &&
             performance.now() > swiped &&
             Math.random() < 0.3
           ) {
             swiped = performance.now() + 7000;
             c.face(x - c.x);
-            if (fish) angle?.(c, fish, fieldAt, signal);
+            if (fish) angle?.(c, fish, () => fieldAt, signal);
           } else if (Math.random() < 0.05) c.chatter = Math.max(c.chatter, 1.2);
           continue;
         }

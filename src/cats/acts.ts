@@ -38,7 +38,8 @@ export type Act =
   | "shake"
   | "shunt"
   | "coyote"
-  | "sniff";
+  | "sniff"
+  | "fish";
 
 /** Which drawn pose each act is built on. */
 export const base: Record<Exclude<Act, PoseName>, PoseName> = {
@@ -74,6 +75,7 @@ export const base: Record<Exclude<Act, PoseName>, PoseName> = {
   buzzed: "front",
   spin: "stand",
   laser: "stand",
+  fish: "crouch",
 };
 
 /** A fly in a belly rings twice, and then once more when everybody has relaxed. */
@@ -82,6 +84,7 @@ export const ringing = (t: number) =>
 
 /** Acts that are drawn every frame, acts that move a little, and everything else, which only breathes. */
 export const brisk = new Set<Act>([
+    "fish",
     "walk",
     "strut",
     "flop",
@@ -400,6 +403,7 @@ export const feels: Partial<Record<Act, Mood>> = {
   sneak: "hunting",
   wiggle: "hunting",
   crouch: "hunting",
+  fish: "hunting",
   bat: "hunting",
   rev: "hunting",
   pick: "hunting",
@@ -465,6 +469,7 @@ export const springy = new Set<keyof Pose>([
 
 /** Acts nobody should be called away from. */
 export const occupied = new Set<Act>([
+  "fish",
   "crouch",
   "wiggle",
   "tail",

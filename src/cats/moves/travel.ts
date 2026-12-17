@@ -144,7 +144,7 @@ export function place(resident: Resident, el: HTMLElement) {
     resident.bolt =
       undefined;
   resident.loose = false;
-  resident.low = resident.sink = resident.vx = resident.vy = resident.spin = 0;
+  resident.low = resident.sink = resident.wade = resident.vx = resident.vy = resident.spin = 0;
   resident.face(along > l.width / 2 ? -1 : 1);
   remember(resident, el);
   Object.assign(resident.cat.pose, rest, poses.front);
@@ -187,14 +187,18 @@ export function scramble(
   resident: Resident,
   el: HTMLElement,
   then: () => void = () => resident.do("front", between(1.5, 3)),
+  from?: number,
 ) {
-  // from below the window, paws first, and she only just gets hold of it
+  // from below the window, paws first, and she only just gets hold of it. Or out of the
+  // water at `from`, just under the edge she fell off, back to where she was
+  const at = resident.along;
   place(resident, el);
+  if (from !== undefined) resident.along = at;
   Object.assign(resident.cat.pose, poses.hang, reachUp);
   const l = ledge(el),
     { along } = resident;
   resident.x = l.left + along - resident.cat.facing * between(10, 60) * resident.size;
-  resident.y = view.y + view.h + 150 * resident.size;
+  resident.y = from ?? view.y + view.h + 150 * resident.size;
   resident.was = { x: resident.x, y: resident.y };
   resident.errand = then;
   leap(resident, el, "front", along, true, true, 0.5);

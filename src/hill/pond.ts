@@ -24,12 +24,7 @@ export type Water = {
   /** From the bank (x0) out over the water (x1); `y` is the front edge of its boards, `deep` how far back they reach. */
   jetty: { x0: number; x1: number; y: number; deep: number };
 };
-/** `leap`: flicked out of the water, from where it was to where it comes down, `t` from 0 to 1. */
-type Fish = Boid & {
-  kind: number;
-  wander: number;
-  leap?: { t: number; u0: number; v0: number; u1: number; v1: number };
-};
+type Fish = Boid & { kind: number; wander: number };
 type Ring = { u: number; v: number; r: number; life: number };
 /** Water shaken off a cat, on this canvas. */
 type Drop = { x: number; y: number; vx: number; vy: number; life: number };
@@ -538,19 +533,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       r.life -= dt * 0.55;
     }
     rings = rings.filter((r) => r.life > 0);
-    // one in the air comes down again a little further out, and is gone with the others
-    for (const f of fish) {
-      const l = f.leap;
-      if (!l) continue;
-      l.t += dt / 0.9;
-      f.x = l.u0 + (l.u1 - l.u0) * min(1, l.t);
-      f.y = l.v0 + (l.v1 - l.v0) * min(1, l.t);
-      if (l.t < 1) continue;
-      f.leap = undefined;
-      f.z = 8;
-      ring(f.x, f.y);
-      startle(fish, f.x, f.y, 90 * unit, 1);
-    }
     for (const p of drops) {
       p.vy += 600 * dt;
       p.x += p.vx * dt;
@@ -577,7 +559,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     c.clip(rim);
     // deepest first; the plane squashes where they are, but less what they look like
     for (const f of [...fish].sort((a, b) => b.z - a.z)) {
-      if (f.leap) continue;
       const [x, y] = at(f.x, f.y, f.z),
         a = atan2(f.vy, f.vx),
         k = (1 + (0.12 * f.y) / s.rx) * size * (1 - (f.z / DEEP) * 0.15) * d,
@@ -607,16 +588,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     c.restore();
     c.globalAlpha = 1;
     c.drawImage(top, 0, 0);
-    // over everything: a fish in the air, turning over, and drops of water
-    for (const f of fish) {
-      const l = f.leap;
-      if (!l) continue;
-      const [x, y] = at(f.x, f.y),
-        k = size * d * 1.3,
-        a = l.t * 5 * (l.u1 > l.u0 ? 1 : -1);
-      c.setTransform(k * cos(a), k * sin(a), -k * sin(a), k * cos(a), x * d, (y - sin(min(1, l.t) * PI) * 70 * unit) * d);
-      art.show(c, f.kind * 3 + boil, 2);
-    }
+    // over everything: drops shaken off a wet cat
     c.setTransform(d, 0, 0, d, 0, 0);
     c.fillStyle = PAPER;
     c.strokeStyle = LEAD;
@@ -718,8 +690,11 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       if (!moving || abs(x - w.x) > w.rx * 1.1 || abs(y - (w.y - w.ry)) > 70) return;
       startle(fish, x - w.x, -w.rx * 0.9, w.rx * 1.1, 0.9);
     },
-    /** A paw comes down into the water in front of the jetty at x: a splash, and they are gone. */
-    swipe(x: number, how: "miss" | "flick" | "fall" = "miss") {
+    /**
+     * A paw comes down into the water in front of the jetty at x. A `dip` only makes rings and
+     * they stay to look; a `miss` sends them off, and so does a cat falling in.
+     */
+    swipe(x: number, how: "dip" | "miss" | "fall" = "miss") {
       if (!w || calm) return;
       const p = plane(...local(x, w.jetty.y + w.ry * 0.3));
       ring(p.u, p.v);
@@ -727,14 +702,16 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         ring(p.u + 6 * unit, p.v + 4 * unit, 1.4);
         ring(p.u - 5 * unit, p.v - 3 * unit, 1.2);
       }
-      // the nearest one goes up out of the water and away from her
-      const near = how === "flick" && fish.filter((f) => !f.leap).sort((a, b) => hypot(a.x - p.u, a.y - p.v) - hypot(b.x - p.u, b.y - p.v))[0];
-      if (near && hypot(near.x - p.u, near.y - p.v) < 120 * unit)
-        near.leap = { t: 0, u0: near.x, v0: near.y, u1: near.x + 40 * unit, v1: near.y + 50 * unit };
-      startle(fish, p.u, p.v, 140 * unit, 1);
-      lure = undefined;
+      if (how !== "dip") {
+        startle(fish, p.u, p.v, 140 * unit, 1);
+        lure = undefined;
+      }
       wake();
     },
+    /** The field y of the jetty's front edge: under it there is only water. */
+    edge: () => w?.jetty.y,
+    /** Whether a cat at field x on the jetty is out over the water, and not still over the bank. */
+    out: (x: number) => !!w && x > w.x - w.rx * 0.75,
     /** A wet cat shakes herself at (x, y) in the field: drops fly off her both ways. */
     spray(x: number, y: number) {
       if (!w || calm) return;

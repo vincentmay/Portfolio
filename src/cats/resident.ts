@@ -57,6 +57,8 @@ export class Resident {
   readonly places: HTMLElement[] = [];
   /** How much of her is hidden behind the ledge, 0 to 1. */
   sink = 0;
+  /** In the water: the page y of its surface, under which nothing of her shows. 0 when dry. */
+  wade = 0;
   /** The tree she is behind, and the side she comes out on. */
   veil?: { x: number; half: number; side: number; out?: boolean };
   /** The edges of the post she is scratching. */
@@ -209,7 +211,7 @@ export class Resident {
         start: () => {
           this.letGo();
           this.mode = "held";
-          this.sink = 0;
+          this.sink = this.wade = 0;
           this.perch = this.flight = this.goal = this.errand = this.veil = this.bolt = undefined;
           this.low = 0;
           this.loose = this.diving = this.fetching = this.prize = false;
@@ -739,6 +741,21 @@ export class Resident {
     if (way === "peek") peek(this, to, this.other.x > tree!.x ? -1 : 1);
     else if (way === "climb") scramble(this, to);
     else emerge(this, to);
+  }
+
+  /** Out of the water, whose surface is at `surface`, onto her ledge just above it: paws on the edge, a lot of kicking, and over. */
+  haulOut(surface: number, then?: () => void) {
+    if (!this.perch) return;
+    scramble(
+      this,
+      this.perch,
+      () => {
+        this.wade = 0;
+        then?.();
+      },
+      surface + 40 * this.size,
+    );
+    this.wade = surface;
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */

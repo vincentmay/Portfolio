@@ -156,6 +156,23 @@ export function perform(resident: Resident, q: Pose) {
       }
       break;
     }
+    case "fish": {
+      // down at the edge of the boards, one paw into the water among them, a stir, and again.
+      // A short one never comes back: she leant out too far, and is going in
+      const k = ease(t / 0.35) * (resident.until < 1.5 ? 1 : 1 - ease((t - resident.until + 0.45) / 0.4)),
+        dip = (v: number) =>
+          clamp(stroke(v, 0.75, 0.35, 0.3) + stroke(v, 1.55, 0.3, 0.3), 0, 1) * k;
+      q.hipY += 4 * k;
+      q.chestY += 8 * k;
+      q.headX += 4 * k;
+      q.headY += 10 * k;
+      q.pitch = 0.5 * k;
+      q.gazeY = 0.9 * k;
+      q.fore = 1;
+      q.wave = 0.4;
+      strike(resident, q, true, q.fnX, q.fnY, 30, 34, dip, 5);
+      break;
+    }
     case "nudge": {
       // the letter. you. the letter. you. it goes a little. you. it goes a little more.
       const q0 = world.teeter;
