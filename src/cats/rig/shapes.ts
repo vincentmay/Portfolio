@@ -1,5 +1,6 @@
 /** Outlines: parts, limbs, and the space between two of them. */
 import { poly, type Pt } from "./pencil";
+import type { Skin } from "./skin";
 import { mix } from "../motion";
 
 const { PI, atan2, sin, cos, abs, hypot } = Math;
@@ -23,6 +24,8 @@ export type Part = {
   belly?: Path2D;
   /** Everywhere but where it joins her. */
   root?: Path2D;
+  /** Coordinates on her fur, for clothes to follow. */
+  skin?: Skin;
 };
 
 /** Four joints with their thickness, and where the paw is and how it lies. */

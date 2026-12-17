@@ -6,11 +6,12 @@ import { mix } from "../motion";
 import { seeded } from "../../lib/random";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
+import { collar, glasses } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, atan2, abs } = Math;
 
 // --------------------------------------------------------------- head
-export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number, halo = false) {
+export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number, halo = false, bare = false) {
   const { pose: p, look, build, coat, ink } = cat,
     [RX, RY] = build.head,
     calico = coat === "calico",
@@ -84,6 +85,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.roll);
+  if (cat.dressed && !halo && !bare) collar(cat, k, RX, RY, yaw); // a head on its own, in a brawl, has no collar to wear
 
   // Ears are cups on the side of the head that open forwards and outwards. Turn her head and
   // the near one shows its inside in front of the skull, the far one slips behind it.
@@ -105,7 +107,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       }; // the cup turns on its foot
     const inner = cup(0.1, 0.9, 0.42),
       outer = cup(0.93, 0.3, -0.1),
-      behind = cup(0.56, 0.66, -0.5),
+      heel = cup(0.56, 0.66, -0.5),
       tip = put(
         out + back * 0.36 + w * 0.42 + p.sway * side * 0.4,
         tall - back * 0.8 - max(0, w) * 0.46,
@@ -125,9 +127,15 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         ];
       });
     };
+    // Her ear stands on whichever two of its three corners are outermost as seen from the tip.
+    // When her head bobs, two corners can trade places; hand over between them gradually, or
+    // the foot of the ear jumps between frames and the ear seems to flick behind her head.
     const slope = (q: Pt) => atan2(q[0] - tip[0], q[1] - tip[1]),
-      base = [inner, outer, behind].sort((a, b) => slope(a) - slope(b)),
-      [l, r] = [base[0], base[2]],
+      outermost = (s: number): Pt => {
+        const [a, b] = [inner, outer, heel].sort((u, v) => (slope(v) - slope(u)) * s);
+        return at(b, a, clamp01(0.5 + ((slope(a) - slope(b)) * s) / 0.4));
+      },
+      [l, r] = [outermost(-1), outermost(1)],
       wide = hypot(r[0] - l[0], r[1] - l[1]),
       fat = wide * -0.17,
       foot = at(l, r, 0.5),
@@ -150,7 +158,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         ((tip[0] - inner[0]) * (outer[1] - inner[1]) - (tip[1] - inner[1]) * (outer[0] - inner[0])),
       fur = calico ? ink.base : ink.back;
     cat.fur(k, path, fur);
-    if (open > 90 && !behind) {
+    if (open > 90 && !cat.reversed && !rear) {
       // the inside stays inside: it starts above the fur at the foot of the ear and follows its edges
       const [a, b] = side > 0 ? [inner, outer] : [outer, inner],
         low = front ? 0.2 : 0.1,
@@ -571,6 +579,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       );
     }
   }
+  if (cat.dressed && !calico && !(round && cos(yaw) < 0.12)) glasses(cat, k, { place, gone, yaw });
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
   for (const s of [-1, 1])
     if (cos(yaw + s * 0.6) > 0.04)
