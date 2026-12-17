@@ -1,7 +1,7 @@
 /** Getting from one place to another: walking, leaping, climbing, hiding. */
 import type { Resident } from "../resident";
 import { between, clamp } from "../motion";
-import { dip, kindOf, ledge } from "../ledges";
+import { dip, foothold, holds, kindOf, ledge } from "../ledges";
 import { type Act, GRAB, reachUp } from "../acts";
 import { type Pose, poses, rest } from "../rig/poses";
 import { view } from "../../lib/view";
@@ -16,8 +16,11 @@ export function walk(
   after?: () => void,
 ) {
   if (!resident.perch) return;
-  const edge = 30 * resident.size;
-  resident.goal = clamp(along, edge, max(edge + 1, ledge(resident.perch).width - edge));
+  const { perch, size } = resident,
+    edge = 30 * size,
+    to = clamp(along, edge, max(edge + 1, ledge(perch).width - edge));
+  resident.goal =
+    resident.loose || holds(perch, to, size) ? to : (foothold(perch, to, size) ?? to); // stop on a letter, not over a gap
   resident.face(resident.goal - resident.along);
   resident.pace = resident.brake = 0;
   resident.gait = between(0.93, 1.08);
