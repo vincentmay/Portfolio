@@ -1,3 +1,15 @@
+/**
+ * Pencil on a screenshot: a loop round something (or a line under it) and maybe a note beside it.
+ * `at` is left, top, width and height in percent of the picture. Notes sit in the margin on their
+ * `side`, at `y` percent of the picture's height (the middle of the mark if left out).
+ */
+export type Mark = {
+  at: [number, number, number, number];
+  note?: string;
+  side?: "left" | "right";
+  y?: number;
+  line?: boolean;
+};
 export type ProjectImage = {
   image: string;
   imageSrcSet?: string;
@@ -6,6 +18,7 @@ export type ProjectImage = {
   alt: string;
   caption: string;
   featured?: boolean;
+  marks?: Mark[];
 };
 export type CaseStudy = ProjectImage & {
   id: string;
@@ -49,6 +62,31 @@ const gfosCode: CaseStudy = {
   imageHeight: 1080,
   alt: "GFOS Code ticket workspace showing acceptance criteria, four repository threads, release context, and the running ticket Stack",
   caption: "Ticket workspace · fictional data · isolated test toolchain",
+  marks: [
+    {
+      at: [14.6, 11.5, 34.4, 26.5],
+      note: "The tickets waiting on you, with their state and due date.",
+      side: "left",
+    },
+    {
+      at: [51, 21.9, 15.6, 7.8],
+      note: "Acceptance criteria come with the ticket.",
+      side: "left",
+      y: 44,
+    },
+    {
+      at: [50.8, 34.3, 48.4, 25],
+      note: "One coding-agent thread for each repository.",
+      side: "right",
+    },
+    {
+      at: [50.8, 63.4, 10, 3.4],
+      line: true,
+      note: "The ticket’s Stack: worktrees, builds and its own servers.",
+      side: "right",
+      y: 70,
+    },
+  ],
   features: [
     {
       image: "/projects/gfos-code-setup.webp",
@@ -58,6 +96,7 @@ const gfosCode: CaseStudy = {
       imageHeight: 1080,
       alt: "GFOS Code Stack setup reviewing four ticket repositories, worktree preparation, release, database, backend connection, and deployable EARs",
       caption: "Stack setup · real interface with sample repositories",
+      marks: [{ at: [34.6, 15.7, 17.5, 7.8] }],
       title: "Prepare every repository for the ticket.",
       body: "A ticket can touch several repositories. The setup finds its branches, reuses matching workspaces, and creates a coding-agent thread for each participant. Review the release, database, backend connection, and deployable artifacts together. Preparing the worktrees is a separate choice from building and starting the application.",
     },
@@ -69,6 +108,7 @@ const gfosCode: CaseStudy = {
       imageHeight: 1080,
       alt: "GFOS Code Build preview showing five modules across three Java repositories, module selection, and separate build-only and build-and-run actions",
       caption: "Build preview · sample Maven modules · test toolchain",
+      marks: [{ at: [22.5, 34.1, 13.4, 2.6] }, { at: [22.9, 41.3, 6, 4.4] }],
       title: "Inspect the build before it runs.",
       body: "See which modules will build and why before execution. Changed mode follows module inputs and affected dependencies; Full build and Selected give explicit control. The Build view keeps module results, output, diagnostics, and history together, with separate actions for compilation and deployment.",
     },
@@ -80,6 +120,7 @@ const gfosCode: CaseStudy = {
       imageHeight: 1080,
       alt: "GFOS Code Services view with two isolated application servers, HTTP, management and debug ports, frontend dev server, and backend selection",
       caption: "Service lifecycle · actual orchestration · Maven, WildFly, and npm stubs",
+      marks: [{ at: [70.3, 59.6, 6.8, 3.9] }, { at: [22.5, 79.3, 12.9, 2.6], line: true }],
       title: "Manage an isolated runtime for each ticket.",
       body: "Each ticket gets its own application-server instances, port allocation, build cache, and frontend dev server. The Services view exposes startup steps, deployment state, and the frontend’s backend connection. Stop, restart, and teardown act on the ticket’s Stack while its repository threads retain the shared context.",
     },
@@ -135,8 +176,35 @@ const blockwright: CaseStudy = {
     "/projects/blockwright-stellar-002-960.webp 960w, /projects/blockwright-stellar-002-1920.webp 1920w, /projects/blockwright-stellar-002.webp 3840w",
   imageWidth: 3840,
   imageHeight: 2400,
-  alt: "Stellar Star 002: a Minecraft sculpture with long white voxel arms, recessed violet edges, and a thick diagonal orbital band, viewed from a slight angle",
+  alt: "Stellar Star 002: the outline of a four-pointed star built from a thin line of white blocks, with two small spurs near the centre and a tilted ring through its middle, on black",
   caption: "Stellar Star 002 · schematic render",
+  marks: [
+    {
+      at: [49, 8.8, 2.3, 10.4],
+      note: "Four long arms that taper to sharp points.",
+      side: "right",
+      y: 12,
+    },
+    {
+      at: [31.3, 47.5, 8.3, 5.8],
+      note: "Only the outline is built: every arm is a hollow line of blocks.",
+      side: "left",
+      y: 62,
+    },
+    {
+      at: [42.7, 37.5, 14.6, 23.3],
+      note: "A tilted ring of blocks passes through the centre.",
+      side: "left",
+      y: 30,
+    },
+    {
+      at: [45, 90, 10, 0],
+      line: true,
+      note: "A render of the delivered schematic with studio lighting, not a game screenshot.",
+      side: "right",
+      y: 80,
+    },
+  ],
   examples: [
     {
       image: "/projects/blockwright-fable-universe.webp",
@@ -200,8 +268,8 @@ const blockwright: CaseStudy = {
       body: "Registry and structural checks validate the exported blocks. Independent visual review runs in a fresh, read-only agent session with a selectable model. A build’s declared mechanical behaviour can be tested in an isolated Minecraft GameTest, with evidence bound to the exact schematic and test bytes. Material reports and terrain-fit checks support placement planning. Delivery produces a schematic for the player to load with Litematica.",
     },
     {
-      title: "From this portfolio’s star to a volumetric universe",
-      body: "Stellar Star 002 translates the portfolio’s logo reference into a voxel sculpture. The other examples explore transparent enclosures, industrial sections, orbital structures, and a universe with planets arranged throughout its full volume. These presentation renders use the authored voxel geometry with studio lighting. The turbine and containment array are sculptural designs; their appearance does not imply working machinery.",
+      title: "From a single star to a volumetric universe",
+      body: "Stellar Star 002 is the outline of a four-pointed star, built as a thin line of blocks with a tilted ring through its centre. The other examples explore transparent enclosures, industrial sections, orbital structures, and a universe with planets arranged throughout its full volume. These presentation renders use the authored voxel geometry with studio lighting. The turbine and containment array are sculptural designs; their appearance does not imply working machinery.",
     },
   ],
   galleryHeading: "Builds created with the agent toolchain.",
@@ -216,6 +284,7 @@ const blockwright: CaseStudy = {
       imageHeight: 760,
       alt: "Blockwright’s Minecraft studio showing the Tidal Engine brief and the agent’s design response.",
       caption: "Build brief · in-game Studio",
+      marks: [{ at: [20.5, 78.4, 16.7, 3.4] }, { at: [81.8, 82.6, 15.6, 3.2] }],
       title: "Direct the build in a persistent agent thread.",
       body: "Give the agent a brief, a reference image, or terrain context from the game. It can write geometry code, inspect renders, and revise the build in the same thread. The Studio keeps the model, design intent, tool activity, and subsequent versions together, with steering and queued follow-ups while work is running.",
     },
@@ -227,6 +296,7 @@ const blockwright: CaseStudy = {
       imageHeight: 760,
       alt: "Blockwright’s studio with the delivered Tidal Engine schematic, structural evidence, and the independent review-model menu open.",
       caption: "Schematic delivery · independent review",
+      marks: [{ at: [20.8, 53.9, 17.7, 6.6] }, { at: [82, 25.5, 17, 7.4] }],
       title: "An independent review, tied to the build.",
       body: "The versioned schematic and its verification record stay attached to the conversation. Choose a separate model for a fresh, read-only visual review. Structural checks and mechanical tests are reported separately; GameTest evidence binds to the exact artifact and test bytes, keeping each claim traceable to the delivered build.",
     },
@@ -255,6 +325,31 @@ const povline: CaseStudy = {
   imageHeight: 1080,
   alt: "POVLINE’s Brick Bois viewer with anthonyz as the main perspective and live-channel previews from buddha, omie, and xqc stacked alongside.",
   caption: "Brick Bois · one main perspective · three supporting live previews",
+  marks: [
+    {
+      at: [12.5, 9.7, 36, 3.5],
+      note: "Switch the layout, undo a change, add a perspective.",
+      side: "left",
+      y: 9,
+    },
+    {
+      at: [1.5, 24.2, 5.4, 10.2],
+      note: "Crews, broadcast history and the city map.",
+      side: "left",
+      y: 36,
+    },
+    {
+      at: [92.5, 1.5, 6, 2.6],
+      note: "Views are saved in the browser, without an account.",
+      side: "right",
+      y: 8,
+    },
+    {
+      at: [81.6, 56.1, 7, 2.9],
+      note: "Each channel keeps its own playback and audio.",
+      side: "right",
+    },
+  ],
   intro:
     "NoPixel roleplay unfolds across multiple creators’ streams. Following a crew means finding its channels, choosing perspectives, and keeping track of events across broadcasts. I built POVLINE to connect those tasks in one web application: discover creators, arrange a live multi-stream view, save it, and revisit moments through the map and broadcast history. The project covers the viewing interface, browser-local library, and live-data infrastructure. It is an independent fan project.",
   flow: [
@@ -289,6 +384,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s equal-tile layout with four Brick Bois Twitch channel previews from anthonyz, buddha, omie, and xqc.",
       caption: "Brick Bois · equal tiles · source-provided live previews",
+      marks: [{ at: [17.9, 11.5, 5.6, 3.3] }],
       title: "Arrange multiple perspectives in one view.",
       body: "Give one perspective the main stage, or keep all four equally visible. Switch between layout presets, move or swap panes, and resize the splits to follow the story your way. Each channel keeps its own playback and audio controls.",
     },
@@ -300,6 +396,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s Brick Bois roster with five creators, four available live perspectives, stream previews, and controls for following or opening the crew together.",
       caption: "Brick Bois roster · four live perspectives · public community data",
+      marks: [{ at: [89.8, 34.4, 6.9, 3.7] }],
       title: "Open a crew’s live perspectives together.",
       body: "Find a crew, inspect its roster, and open the available live perspectives together. A crew view can follow roster updates or become a saved selection you control. Twitch and Kick preferences connect discovery directly to the viewer.",
     },
@@ -311,6 +408,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s Los Santos map with a selected reported incident and participant details.",
       caption: "City map · selected source-reported incident",
+      marks: [{ at: [34.7, 43.7, 1.5, 2.6] }, { at: [81.8, 48.7, 13.5, 2.8], line: true }],
       title: "Explore reported events on the city map.",
       body: "The city map connects reported incidents with named participants and source details. It adds context to discovery while keeping the difference between a reported event and a confirmed live perspective visible.",
     },
@@ -322,6 +420,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s broadcast-history comparison showing six overlapping broadcasts and approximate offsets for a selected time.",
       caption: "Broadcast comparison · reported starts and available VODs",
+      marks: [{ at: [15.3, 16.7, 20.6, 4.1] }, { at: [79.6, 43.1, 16.8, 3.3] }],
       title: "Find the moment across broadcasts.",
       body: "Choose a time to compare overlapping broadcasts and revisit available recordings. Twitch links can jump to an approximate offset. Saved private moments connect the viewer back to that history, even when you return later.",
     },
@@ -363,6 +462,33 @@ const lemma: CaseStudy = {
   ...shot("lemma-today", 1440, 1120),
   alt: "Lemma’s home screen: a question box, today’s plan with two study sessions, an exam goal per module, and upcoming deadlines from Moodle and from a lecture.",
   caption: "Home · today’s plan · sample semester",
+  marks: [
+    {
+      at: [40.9, 23.3, 7, 2.3],
+      note: "Runs on the student’s own Claude Code or Codex. Pick the model and effort.",
+      side: "left",
+      y: 22,
+    },
+    {
+      at: [32.8, 34.3, 52.9, 11.8],
+      note: "Today’s plan, made again every day from what was actually done.",
+      side: "right",
+      y: 38,
+    },
+    {
+      at: [72.3, 51, 12.3, 6.8],
+      note: "A goal for each exam. A higher goal gets more of the week.",
+      side: "right",
+      y: 58,
+    },
+    {
+      at: [37.1, 94.6, 7.6, 1.6],
+      line: true,
+      note: "What a lecturer only said out loud, with the minute they said it.",
+      side: "left",
+      y: 88,
+    },
+  ],
   demo: "https://lemma.vincentmay.com",
   demoLabel: "Visit Lemma",
   features: [
@@ -370,6 +496,7 @@ const lemma: CaseStudy = {
       ...shot("lemma-search", 1200, 776),
       alt: "Lemma search for “Scheduling” with eight results from section headings and slides of the Betriebssysteme module.",
       caption: "Search · slides, scripts and lectures · sample data",
+      marks: [{ at: [18.3, 85, 12.4, 2.4] }],
       title: "Every source, one click from the right page.",
       body: "Lemma syncs the student’s Moodle courses, files and timestamped Panopto transcripts, and searches all of it at once. Every source keeps a lasting ID, so a citation like “S. 23” or “45:10” opens the right page or second, also after the next sync.",
     },
@@ -377,6 +504,7 @@ const lemma: CaseStudy = {
       ...shot("lemma-notes", 1200, 912),
       alt: "Lemma study notes for Betriebssysteme written by Claude Code, with a table of contents and an exam note linked to minute 9:00 of a lecture.",
       caption: "Study notes · written in an agent thread · sample module",
+      marks: [{ at: [14.4, 12.3, 26.5, 1.8], line: true }, { at: [29.5, 56.6, 19.6, 2.7] }],
       title: "Ask and generate with your own agent.",
       body: "Threads run on the student’s own Claude Code, through the Agent SDK, or on Codex. Pick the model and effort, queue a follow-up or steer an answer while it runs. Notes, flashcards and summaries are checked against schemas before they are saved, and they cite the material they came from.",
     },
@@ -384,6 +512,7 @@ const lemma: CaseStudy = {
       ...shot("lemma-exam", 1200, 760),
       alt: "A Lemma practice exam: task 1 of 16 with true or false statements about processes and threads, a timer and a hand-in button.",
       caption: "Practice exam · online-exam format · sample questions",
+      marks: [{ at: [7.6, 22.4, 16.9, 36.5] }],
       title: "Practice that adapts.",
       body: "Practice exams follow FOM’s online-exam format. Flashcards use a port of FSRS-6 spaced repetition, with up to four variants of a question. The semester plan weighs each module by its exam and plans again every day from what was actually done.",
     },
@@ -391,6 +520,7 @@ const lemma: CaseStudy = {
       ...shot("lemma-inbox", 1440, 1040),
       alt: "Lemma inbox with six upcoming items from Moodle, the campus system and a lecture, a meeting invitation from the group and an open task.",
       caption: "Inbox · Moodle, campus and lecture deadlines · sample data",
+      marks: [{ at: [34, 44, 23.5, 7.1] }],
       title: "Deadlines, also the ones only said out loud.",
       body: "The inbox and calendar gather deadlines from Moodle and the campus system, and things a lecturer only said in a lecture, with the minute they said it. Work that was handed in ticks itself off. The rest the student ticks off by hand.",
     },
@@ -437,6 +567,32 @@ const kiming: CaseStudy = {
   ...shot("kiming-live", 1440, 900),
   alt: "Kiming’s Live page in the dark theme: a DreamLeague match between Natus Vincere and Liquid up front, three more live Dota games, the events running now and the next chess match.",
   caption: "Live · dark theme · real public match data",
+  marks: [
+    {
+      at: [6.5, 9.2, 32.3, 4.3],
+      note: "Esports and chess side by side, filtered by game.",
+      side: "left",
+      y: 10,
+    },
+    {
+      at: [78.9, 1.8, 10.4, 4.2],
+      note: "Ctrl K finds any team, player or event.",
+      side: "right",
+      y: 2,
+    },
+    {
+      at: [80.8, 17.3, 10, 2.7],
+      note: "The biggest match being played comes first.",
+      side: "right",
+      y: 22,
+    },
+    {
+      at: [7.3, 93.8, 5, 4.8],
+      note: "Start times in your own time zone.",
+      side: "left",
+      y: 90,
+    },
+  ],
   demo: "https://kiming.vincentmay.com",
   demoLabel: "Open Kiming",
   source: "https://github.com/vincentmay/Kiming",
@@ -445,6 +601,7 @@ const kiming: CaseStudy = {
       ...shot("kiming-light", 1440, 900),
       alt: "Kiming’s Live page in the light theme: the next big chess match up front, a PGL Major card with upcoming matches and results, and four live DreamLeague games.",
       caption: "Live · light theme · real public data",
+      marks: [{ at: [82.3, 17.3, 8.5, 2.7] }],
       title: "The biggest match first, the rest close by.",
       body: "Live opens on the biggest match being played, then what comes next and the latest results, grouped by event. Ctrl K finds any team, player or event. Following builds a personal timeline, and scores can stay hidden for watching later.",
     },
@@ -452,6 +609,7 @@ const kiming: CaseStudy = {
       ...shot("kiming-schedule", 1440, 900),
       alt: "Kiming’s schedule for 7 December: a day picker, game filters, a live DreamLeague round, a chess world championship match at 3:00 pm and other running events.",
       caption: "Schedule · one day · real public data",
+      marks: [{ at: [81.5, 15.3, 9.2, 4.7] }, { at: [7.6, 71.3, 5.4, 5] }],
       title: "Every match, in your own time zone.",
       body: "The schedule goes day by day, by game or only what you follow. Calendar feeds put matches into your own calendar, Web Push alerts say when a followed match starts, and shared links come with a picture drawn on the backend.",
     },
@@ -459,6 +617,7 @@ const kiming: CaseStudy = {
       ...shot("kiming-rankings", 1440, 900),
       alt: "Kiming rankings with the top five in Counter-Strike 2, League of Legends and Rocket League, and chess players by FIDE rating.",
       caption: "Rankings · every game on one page",
+      marks: [{ at: [6.6, 37.5, 29, 4.5] }, { at: [57.4, 59.2, 7.2, 2] }],
       title: "Rankings next to the official ones.",
       body: "Every game has a ranking with recent form and an uncertainty band. Counter-Strike shows Kiming’s rating next to Valve’s ranking, chess shows FIDE next to a live Kiming rating, and a rebuilt roster is marked as one.",
     },
@@ -466,6 +625,7 @@ const kiming: CaseStudy = {
       ...shot("kiming-rating", 1440, 900),
       alt: "The Kiming rating for League of Legends: 50 teams with ratings and uncertainty, and a chart of how close the top 15 are.",
       caption: "Kiming rating · League of Legends · 50 teams",
+      marks: [{ at: [68.8, 50.3, 20.8, 2.3], line: true }, { at: [58.9, 55, 4.7, 3.7] }],
       title: "A rating fitted from every map.",
       body: "Every day Kiming fits a Bradley–Terry model over two years of map results, with a 120-day half-life, so recent maps count most. “How close the top is” draws each rating with its band and shows where the leaders really overlap.",
     },
@@ -522,15 +682,33 @@ export const words = {
   source: "Source code",
   demo: "Explore the workflow",
   aboutBody: [
-    "I’m a full-stack developer at GFOS mbH, working on business software with Java, React, and TypeScript. Based in Hattingen, Germany, I also design and build independent tools and web products.",
-    "My own projects go from idea to release. Lemma turns course material into cited answers and practice, Kiming follows esports and chess with its own ratings, POVLINE brings live discovery and viewing together, and Blockwright gives coding agents a creative toolchain.",
+    "I’m a full-stack developer at GFOS mbH in Hattingen, Germany, building business software with Java, React, and TypeScript. In my own time I design and build independent products and take them from the first idea to release.",
     "I’m looking for a product engineering role where I can own features from the initial problem through release, work directly with users, and keep improving the result. I care about clear interfaces and reliable systems.",
+    "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
+  team: {
+    title: "Cat-Driven Development",
+    /** After the Agile Manifesto: what they value, over what everyone else does. */
+    values: "We have come to value",
+    manifesto: [
+      ["Naps", "meetings"],
+      ["Breakfast at 6:00", "the backlog"],
+      ["Sitting on the keyboard", "code review"],
+    ],
+    members: [
+      { name: "Marla", role: "Chief Executive Officer" },
+      { name: "Manuka", role: "Chief Operating Officer" },
+    ],
+    normie: "average dev",
+    chart:
+      "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
+  },
   contactBody:
     "For product engineering roles, collaboration, or questions about these projects, contact me by email.",
   legal: "Legal notice / Impressum",
   privacy: "Privacy",
   back: "All projects",
+  previous: "Previous project",
   overview: "Project overview",
   engineering: "Engineering decisions",
   next: "Next project",

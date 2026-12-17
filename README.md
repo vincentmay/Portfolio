@@ -28,7 +28,12 @@ redirect (`public/_redirects`).
 
 ## Maintenance
 
-- Copy and project images: `src/portfolio.ts`.
+- Copy and project images: `src/portfolio.ts`. Each screenshot can carry `marks`: pencil loops
+  or lines placed in percent of the picture, with an optional note. `src/pages/Marked.tsx` draws
+  them; on wide homepages the notes sit in the margins with arrows, elsewhere they are a numbered
+  list under the picture. Notes describe only what the screenshot shows or the case study says.
+- Case studies have a previous/next switcher in the bar, the same at the end with an index of
+  all projects, and the left and right arrow keys turn the pages.
 - Search titles and descriptions: `words` and each project's `seo` fields in
   `src/portfolio.ts`, shared by prerendering and client navigation. Keep the
   fallback head in `index.html` aligned with the homepage.
@@ -40,6 +45,9 @@ redirect (`public/_redirects`).
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
   out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
 - What both share: `src/lib/`.
+- Logos in each case study's "Built with" list: `src/hill/logos.ts`, one-colour paths from
+  Simple Icons (CC0), Java from svgl. `brand` in `src/hill/sketch.ts` draws them in pencil. A tool
+  without a logo there stays a word.
 - Animation board: `/dev/board.html` on the dev server plays every cat animation by
   number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
   the last four seconds for a note. It is not part of the build.

@@ -36,10 +36,13 @@ export function Sheet({
   children,
   back = "work",
   cats = false,
+  pager,
 }: {
   children: ReactNode;
   back?: string;
   cats?: boolean;
+  /** Previous and next, for the case studies. */
+  pager?: ReactNode;
 }) {
   const grain = useGrain(),
     root = useRef<HTMLDivElement>(null);
@@ -84,6 +87,7 @@ export function Sheet({
             {t.contact}
           </Link>
         </nav>
+        {pager}
       </header>
       <main id="main" tabIndex={-1}>
         {children}
