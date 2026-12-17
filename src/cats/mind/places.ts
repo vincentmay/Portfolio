@@ -29,14 +29,15 @@ export function roofed(home: Household, el: HTMLElement) {
 export function isTaken(home: Household, cat: Resident, el: HTMLElement) {
   const l = ledge(el),
     s = cat.size,
-    o = cat.other.spot;
+    o = cat.other.spot,
+    room = el.dataset.for ? 0 : 60 * s; // the desks stand close together: only the one she sits on is taken
   return (
     roofed(home, el) ||
     (cat.other.mode !== "away" &&
       l.width < 285 * s &&
       abs(o.y - level(el)) < 90 * s &&
-      o.x > l.left - 60 * s &&
-      o.x < l.left + l.width + 60 * s)
+      o.x > l.left - room &&
+      o.x < l.left + l.width + room)
   );
 }
 
@@ -52,6 +53,7 @@ export function jumpCost(cat: Resident, el: HTMLElement) {
     (near ? 170 : 0) +
     (been < 0 ? 0 : [420, 300, 170, 80][been]) +
     (kind === "text" ? 70 : 0) +
+    (el.dataset.for ? (el.dataset.for !== cat.name ? 260 : been < 0 ? -380 : 0) : 0) + // somebody else's desk, and her own when she has not been there for a while
     random() * 330
   );
 }

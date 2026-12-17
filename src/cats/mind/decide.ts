@@ -438,7 +438,7 @@ export function decide(home: Household, cat: Resident) {
   const l = ledge(cat.perch),
     px = home.pointer.x + view.x,
     py = home.pointer.y + view.y;
-  if (cat.cat.carrying) return putDown(home, () => decide(home, cat));
+  if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
   if (cat.act === "sleep" || cat.act === "nap") return cat.bigStretch(); // nobody gets up without one
   if (
     cat === home.manuka &&

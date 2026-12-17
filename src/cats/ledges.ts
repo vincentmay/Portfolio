@@ -33,7 +33,7 @@ export type Ledge = {
   solid?: [number, number][];
 };
 
-export const ledges = new WeakMap<HTMLElement, Ledge>();
+export let ledges = new WeakMap<HTMLElement, Ledge>();
 
 /** The word somebody is running across at the moment. Whoever runs fast enough does not notice what is missing. */
 export let course: HTMLElement | undefined;
@@ -119,7 +119,13 @@ export function foothold(el: HTMLElement, along: number, size: number) {
   return best === undefined ? undefined : clamp(best, edge, max(edge, l.width - edge));
 }
 
-export const spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();
+export let spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();
+
+/** The window changed size: everything measured before is somewhere else now. */
+export function remeasure() {
+  ledges = new WeakMap();
+  spots = new WeakMap();
+}
 
 /** Where a letter or a sign stands: its middle and its foot, in the document. Good for half a second, unless somebody knocks it over. */
 export function spot(el: HTMLElement) {
