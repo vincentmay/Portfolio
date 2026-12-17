@@ -161,6 +161,20 @@ html:has(.case) {
 .case .bar nav a:hover {
   background-size: 100% 3px;
 }
+.case .bar > nav:first-of-type {
+  margin-left: auto;
+}
+.case .pager {
+  align-items: center;
+  gap: 14px !important;
+  margin-left: 26px;
+  padding-left: 26px;
+  border-left: 2px solid var(--ink);
+}
+.case .count {
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
 
 /* The top of a case study. */
 .case .lead {
@@ -314,32 +328,33 @@ html:has(.case) {
 }
 
 .case .features {
-  max-width: 1240px;
+  max-width: 1140px;
   margin: clamp(80px, 14vh, 160px) auto 0;
   display: grid;
   gap: clamp(88px, 15vh, 170px);
 }
+/* Each screen full width, its title and words in two columns under it. */
 .case .feature {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  gap: clamp(32px, 5vw, 80px);
-  align-items: center;
+  gap: 34px;
 }
-.case .feature:nth-child(even) {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
-}
-.case .feature:nth-child(even) .fig {
-  order: 2;
+.case .note {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 14px clamp(32px, 5vw, 80px);
 }
 .case .note h2 {
   font-size: clamp(24px, 2.4vw, 32px);
   line-height: 1.2;
   letter-spacing: -0.02em;
   font-weight: 800;
-  margin-bottom: 18px;
 }
-.case .note p {
-  max-width: 30em;
+.case .note h2 b {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--indigo);
+  font-size: 15px;
+  letter-spacing: 0;
 }
 
 .case .builds {
@@ -471,6 +486,32 @@ html:has(.case) {
 .case .next .under path {
   stroke-width: 5;
 }
+.case .also {
+  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-top: 36px;
+  padding-top: 22px;
+  border-top: 2px solid var(--ink);
+  font-weight: 650;
+  font-size: 15.5px;
+}
+.case .also ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 0;
+  list-style: none;
+}
+.case .also li b {
+  color: var(--indigo);
+}
+.case .also a:is(:hover, [aria-current]) {
+  text-decoration: underline 3px var(--indigo);
+  text-underline-offset: 6px;
+}
 .case .more {
   position: relative;
   display: inline-block;
@@ -549,17 +590,20 @@ html:has(.case) {
     gap: 18px;
   }
   .case .facts,
-  .case .feature,
-  .case .feature:nth-child(even),
+  .case .note,
   .case .decisions,
   .case .builds > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .case .feature:nth-child(even) .fig {
-    order: 0;
-  }
   .case .feature {
     gap: 28px;
+  }
+  .case .pager {
+    margin-left: 18px;
+    padding-left: 18px;
+  }
+  .case .pager .name {
+    display: none;
   }
   .case .foot span {
     flex-basis: 100%;
@@ -570,5 +614,11 @@ html:has(.case) {
   .case .cta,
   .case .bar nav a {
     transition: none;
+  }
+}
+@media (max-width: 480px) {
+  /* Room for the arrows: contact is in the footer too. */
+  .case .bar:has(.pager) nav:first-of-type a:last-child {
+    display: none;
   }
 }

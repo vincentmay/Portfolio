@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
 import { useDocument } from "../app/page";
@@ -6,6 +6,7 @@ import { showcase as work, words as t } from "../portfolio";
 import { logo } from "../hill/logo";
 import { Art, Words } from "../hill/drawn";
 import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
+import { Marked } from "./Marked";
 import { Team } from "./Team";
 import "./home.css";
 
@@ -94,47 +95,52 @@ export function Home() {
         </section>
 
         <div id="work">
-          {work.map((project, i) => (
-            <section className="work" id={`work-${project.id}`} key={project.id}>
-              <Link
-                className="shot"
-                to="/work/$project"
-                params={{ project: project.id }}
-                data-perch=""
-                data-root={i % 2 ? "left" : "right"}
-                aria-label={`${t.read}: ${project.name}`}
-              >
-                <Art svg={patch(1000, 620, 70 + i, 17, 5, 20)} />
-                <span>
-                  <img
-                    src={project.image}
-                    srcSet={project.imageSrcSet}
-                    sizes="(max-width: 820px) 92vw, 54vw"
-                    alt={project.alt}
-                    width={project.imageWidth}
-                    height={project.imageHeight}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-                <Art svg={frame(7 + i)} />
-              </Link>
-              <div>
-                <h2
-                  aria-label={project.name}
-                  style={{ "--w": `${project.name.length * 46}px` } as React.CSSProperties}
-                >
-                  <Words text={project.name} seed={20 + i * 20} />
-                </h2>
-                <p className="kind">{project.kind}</p>
-                <p>{project.summary}</p>
-                <Link className="more" to="/work/$project" params={{ project: project.id }}>
-                  {t.read}
-                  <Art svg={underline(30 + i)} />
-                </Link>
-              </div>
-            </section>
-          ))}
+          {work.map((project, i) => {
+            // The pencil line comes down on the side with fewer notes.
+            const left = project.marks?.filter((m) => m.note && m.side === "left").length ?? 0,
+              right = project.marks?.filter((m) => m.note && m.side !== "left").length ?? 0,
+              root = left === right ? (i % 2 ? "left" : "right") : left < right ? "left" : "right";
+            return (
+              <section className="work" id={`work-${project.id}`} key={project.id}>
+                <header>
+                  <h2
+                    aria-label={project.name}
+                    style={{ "--w": `${project.name.length * 46}px` } as CSSProperties}
+                  >
+                    <Words text={project.name} seed={20 + i * 20} />
+                  </h2>
+                  <p className="kind">
+                    <b>{String(i + 1).padStart(2, "0")}</b> {project.kind}
+                  </p>
+                </header>
+                <Marked
+                  image={project}
+                  seed={7 + i}
+                  notes="margin"
+                  sizes="(max-width: 1199px) 92vw, 60vw"
+                  shot={(children) => (
+                    <Link
+                      className="shot"
+                      to="/work/$project"
+                      params={{ project: project.id }}
+                      data-perch=""
+                      data-root={root}
+                      aria-label={`${t.read}: ${project.name}`}
+                    >
+                      {children}
+                    </Link>
+                  )}
+                />
+                <div className="say">
+                  <p>{project.summary}</p>
+                  <Link className="more" to="/work/$project" params={{ project: project.id }}>
+                    {t.read}
+                    <Art svg={underline(30 + i)} />
+                  </Link>
+                </div>
+              </section>
+            );
+          })}
         </div>
 
         <section className="about" id="about" data-dress="">

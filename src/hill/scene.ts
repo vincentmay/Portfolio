@@ -826,7 +826,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       walk(e.at, via, W < 700 ? 1 : 1.5, false, 0.02, lead(e), true);
     }
     let from: [number, number] = [seedAt.x, seedAt.y + 40];
-    const phone = W < 821;
+    const phone = W < 821,
+      wide = matchMedia("(min-width: 1200px)").matches; // notes in the margin, as in styles.css
     for (const el of root.querySelectorAll<HTMLElement>("[data-root]")) {
       const b = doc(el),
         side =
@@ -876,10 +877,12 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           false,
           0.012,
         );
-        const out =
-          side === b.l
-            ? Math.max(phone ? 8 : 14, side - 44)
-            : Math.min(W - (phone ? 8 : 14), side + 44);
+        const notes = wide && !!el.closest(".margin"), // notes in the margin: keep to the gap between them and the picture, no shoots
+          gap = notes ? 18 : 44,
+          out =
+            side === b.l
+              ? Math.max(phone ? 8 : 14, side - gap)
+              : Math.min(W - (phone ? 8 : 14), side + gap);
         walk(
           [side, b.t],
           [
@@ -888,7 +891,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           ],
           3,
           true,
-          phone ? 0 : 0.06,
+          phone || notes ? 0 : 0.06,
         );
         from = [out, b.b + 30];
       }
