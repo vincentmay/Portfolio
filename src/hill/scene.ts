@@ -487,10 +487,10 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     // Tree: five hand-placed boughs, then they branch on their own. Every screen gets the tree a
     // 390 x 844 phone drew when the tree still shared its dice with the grass, which rolls more of
     // them the wider the screen: the seed is where the grass left off there, seeded(21) after 3453
-    // rolls. Every step and offset below grows with s, 1 on that phone, so that a bigger tree
-    // rolls exactly the same dice.
+    // rolls. Every step and offset below grows with s, 1 on that phone (whose radius is 179.4), so
+    // that a bigger tree rolls exactly the same dice.
     const r = seeded(-2090074698),
-      s = radius / (390 * 0.46);
+      s = radius / 179.4;
     let d = "";
     const grow = (
       x: number,
