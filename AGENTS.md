@@ -44,7 +44,9 @@ Before calling a change done, say which of these applied:
   cats load after it.
 - **Motion.** Reduced motion keeps everything still; the cats and Lenis rest when nothing moves.
 - **Sizes.** Phone (390 px) and desktop (1400 px); keyboard and touch scrolling stay native.
-- **Search.** Titles and descriptions in `src/portfolio.ts` and the fallback head in `index.html`.
+- **Search.** Titles and descriptions in `src/portfolio.ts`, the head and structured data in
+  `src/app/head.ts` and `schema.ts`, the fallback head in `index.html`, and the share pictures in
+  `public/og/` when a project's name, kind or first picture changes.
 - **Docs.** Does the change make the README wrong?
 
 ## Commands

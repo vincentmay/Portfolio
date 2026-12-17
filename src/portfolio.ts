@@ -25,6 +25,10 @@ export type CaseStudy = ProjectImage & {
   name: string;
   kind: string;
   summary: string;
+  /**
+   * What search engines and link previews show. `app` describes the product in structured data:
+   * a schema.org application category, and whether it runs in the browser.
+   */
   seo: { title: string; description: string };
   contribution: string;
   stage: string;
@@ -44,15 +48,15 @@ const gfosCode: CaseStudy = {
   id: "gfos-code",
   name: "GFOS Code",
   contribution:
-    "Designed and built the ticket workflow, multi-repository orchestration, incremental builds, runtime lifecycle, and activity review.",
-  stage: "Self-directed project · private T3 Code fork",
-  kind: "Developer tools · multi-repository workspaces",
+    "Designed and built the ticket workflow, the multi-repository setup, incremental builds, the runtime lifecycle and activity review.",
+  stage: "Self-directed project · private fork of T3 Code",
+  kind: "Developer workspace · tickets across repositories",
   summary:
-    "A ticket-driven workspace for multi-repository development. Coordinate coding agents, incremental builds, and isolated application environments.",
+    "A workspace that starts from a ticket. It prepares every repository the ticket touches, gives each one a coding-agent thread, and builds and runs the application in its own isolated environment.",
   seo: {
-    title: "GFOS Code: Developer Workspace | Vincent May",
+    title: "GFOS Code: ticket workspace for coding agents | Vincent May",
     description:
-      "Explore Vincent May’s GFOS Code project: a T3 Code fork connecting tickets, coding agents, multi-repository worktrees, Maven builds, and isolated runtimes.",
+      "GFOS Code, a T3 Code fork by Vincent May, turns a ticket into prepared worktrees, coding-agent threads, incremental Maven builds and an isolated runtime.",
   },
   stack: ["TypeScript", "React", "Effect", "Node.js", "Electron", "Maven"],
   image: "/projects/gfos-code.webp",
@@ -128,7 +132,7 @@ const gfosCode: CaseStudy = {
   demo: "/demos/gfos-code/index.html",
   demoLabel: "View the walkthrough",
   intro:
-    "A business-software change can span shared Java libraries, backend services, and frontend applications. Before development starts, someone has to connect the ticket to the right branches, release toolchain, and running services. I’m building GFOS Code to coordinate that workflow: prepare the ticket’s repositories, work with coding agents, and build and run the application in an isolated environment. My integration extends T3 Code’s agent harness and clients with the ticket and runtime lifecycle.",
+    "One change to business software can touch shared Java libraries, backend services and frontend apps. Before anyone writes code, someone has to match the ticket to the right branches, the right release toolchain and running services. GFOS Code takes over that part: it prepares the ticket’s repositories, runs a coding agent in each, and builds and starts the application in an isolated environment. It extends T3 Code’s open-source agent harness and clients with the ticket and the runtime around it.",
   flow: [
     "Ticket & requirements",
     "Coordinated worktrees",
@@ -160,47 +164,41 @@ const blockwright: CaseStudy = {
   id: "blockwright",
   name: "Blockwright",
   contribution:
-    "Built the in-game studio, local agent runtime, Python geometry toolkit, game-derived material data, and artifact verification pipeline.",
+    "Built the in-game studio, the local agent runtime, the Python geometry toolkit, block data read from the game, and the checks behind every delivered schematic.",
   stage: "Personal toolchain · private repository",
-  kind: "Agent workspace · creative tooling",
+  kind: "Minecraft studio for coding agents",
   summary:
-    "An in-game workspace for coding agents to design, render, and verify Minecraft builds. From a brief to an editable Litematica schematic.",
+    "A studio inside Minecraft where coding agents design, render and check builds. Describe what you want in the game, and get back an editable Litematica schematic.",
   seo: {
-    title: "Blockwright: AI Minecraft Building | Vincent May",
+    title: "Blockwright: AI Minecraft build studio | Vincent May",
     description:
-      "Blockwright gives Codex and Claude a Minecraft studio, Python geometry tools, renders, and artifact checks to create and revise Litematica schematics.",
+      "Blockwright lets Codex and Claude design Minecraft builds in Python, render and check them, and deliver Litematica schematics. A toolchain by Vincent May.",
   },
   stack: ["Python", "NumPy", "Java", "Fabric", "Minecraft"],
-  image: "/projects/blockwright-stellar-002.webp",
+  image: "/projects/blockwright-tidal.webp",
   imageSrcSet:
-    "/projects/blockwright-stellar-002-960.webp 960w, /projects/blockwright-stellar-002-1920.webp 1920w, /projects/blockwright-stellar-002.webp 3840w",
+    "/projects/blockwright-tidal-960.webp 960w, /projects/blockwright-tidal-1920.webp 1920w, /projects/blockwright-tidal.webp 3840w",
   imageWidth: 3840,
   imageHeight: 2400,
-  alt: "Stellar Star 002: the outline of a four-pointed star built from a thin line of white blocks, with two small spurs near the centre and a tilted ring through its middle, on black",
-  caption: "Stellar Star 002 · schematic render",
+  alt: "The Tidal Engine: a Minecraft power station with a giant cut-away turbine of copper and prismarine blades between two unequal towers, above a narrow blue water channel, rendered on black",
+  caption: "Tidal Engine · 300 × 200 × 240 blocks · studio render of the delivered schematic",
+  // The same build as the brief and the review further down the case study.
   marks: [
     {
-      at: [49, 8.8, 2.3, 10.4],
-      note: "Four long arms that taper to sharp points.",
+      at: [42.5, 26, 21.5, 46],
+      note: "The brief asked for one giant turbine, cut open. It does not turn: the agent reported its motion as unverified.",
       side: "right",
-      y: 12,
+      y: 34,
     },
     {
-      at: [31.3, 47.5, 8.3, 5.8],
-      note: "Only the outline is built: every arm is a hollow line of blocks.",
-      side: "left",
-      y: 62,
-    },
-    {
-      at: [42.7, 37.5, 14.6, 23.3],
-      note: "A tilted ring of blocks passes through the centre.",
+      at: [28, 33, 11, 9],
+      note: "The shorter of two unequal towers, as the brief described them.",
       side: "left",
       y: 30,
     },
     {
-      at: [45, 90, 10, 0],
-      line: true,
-      note: "A render of the delivered schematic with studio lighting, not a game screenshot.",
+      at: [52, 72.5, 10.5, 11],
+      note: "The narrow seawater channel from the brief runs under the turbine.",
       side: "right",
       y: 80,
     },
@@ -226,13 +224,13 @@ const blockwright: CaseStudy = {
       caption: "Solar Containment · schematic render",
     },
     {
-      image: "/projects/blockwright-tidal.webp",
+      image: "/projects/blockwright-stellar-002.webp",
       imageSrcSet:
-        "/projects/blockwright-tidal-960.webp 960w, /projects/blockwright-tidal-1920.webp 1920w, /projects/blockwright-tidal.webp 3840w",
+        "/projects/blockwright-stellar-002-960.webp 960w, /projects/blockwright-stellar-002-1920.webp 1920w, /projects/blockwright-stellar-002.webp 3840w",
       imageWidth: 3840,
       imageHeight: 2400,
-      alt: "An angled render of the Tidal Engine Minecraft schematic: a layered copper-and-prismarine rotor between two unequal towers, with bridges, stairs, and illuminated walkways",
-      caption: "Tidal Engine · schematic render",
+      alt: "Stellar Star 002: the outline of a four-pointed star built from a thin line of white blocks, with a tilted ring through its middle, on black",
+      caption: "Stellar Star 002 · schematic render",
     },
     {
       image: "/projects/blockwright-under-glass.webp",
@@ -246,7 +244,7 @@ const blockwright: CaseStudy = {
     },
   ],
   intro:
-    "Blockwright gives coding agents a complete toolchain for Minecraft creation. Start a conversation in the game, describe a build, and provide image references or terrain context. The agent writes Python geometry code, renders the result, inspects it, and revises the design. Each delivered Litematica schematic keeps its version history and verification evidence. I built the studio, agent runtime, authoring tools, and review pipeline to support open-ended work ranging from architecture to volumetric sculptures and tested mechanisms.",
+    "A Fabric mod puts a studio inside Minecraft and talks to a local Python daemon that runs Codex and Claude. The agent writes each build as a Python script, with NumPy, geometry helpers and block data taken from the game itself. Blockwright lints the script, exports a Litematica schematic and renders it, and the agent looks at the render and revises. It never places blocks in a live world: the schematic is the product, with its versions and the evidence of every check attached.",
   flow: [
     "Brief & references",
     "In-game agent thread",
@@ -267,14 +265,10 @@ const blockwright: CaseStudy = {
       title: "Verification tied to the delivered schematic",
       body: "Registry and structural checks validate the exported blocks. Independent visual review runs in a fresh, read-only agent session with a selectable model. A build’s declared mechanical behaviour can be tested in an isolated Minecraft GameTest, with evidence bound to the exact schematic and test bytes. Material reports and terrain-fit checks support placement planning. Delivery produces a schematic for the player to load with Litematica.",
     },
-    {
-      title: "From a single star to a volumetric universe",
-      body: "Stellar Star 002 is the outline of a four-pointed star, built as a thin line of blocks with a tilted ring through its centre. The other examples explore transparent enclosures, industrial sections, orbital structures, and a universe with planets arranged throughout its full volume. These presentation renders use the authored voxel geometry with studio lighting. The turbine and containment array are sculptural designs; their appearance does not imply working machinery.",
-    },
   ],
-  galleryHeading: "Builds created with the agent toolchain.",
+  galleryHeading: "Builds the agents made.",
   galleryIntro:
-    "Sculptures, orbital structures, and volumetric universes created from different briefs. These studio renders use the delivered schematics’ voxel geometry with presentation lighting.",
+    "Each started from a different brief: a universe with planets throughout its whole volume, a containment array, a star drawn as a single line of blocks, and a universe under glass. The pictures are studio renders of the delivered schematics, not game screenshots. The containment array is a sculpture; it looks like machinery but does not work as one.",
   features: [
     {
       image: "/projects/blockwright-studio.webp",
@@ -309,15 +303,15 @@ const povline: CaseStudy = {
   demo: "https://povline.vincentmay.com/",
   demoLabel: "Try POVLINE",
   contribution:
-    "Designed and built the discovery-to-viewer experience, interactive layouts, crew following, live-data backend, scene library, map, and broadcast history.",
-  stage: "Independent fan project",
-  kind: "Live web product · multi-stream viewing",
+    "Designed and built discovery, the viewer and its layouts, crew following, the live-data backend, the saved library, the city map and broadcast history.",
+  stage: "Independent fan project · live",
+  kind: "NoPixel multi-stream viewer · live web app",
   summary:
-    "A NoPixel multi-stream viewer connecting creators, crews, live perspectives, and broadcast history. Arrange your view and save it for later.",
+    "Watch several NoPixel roleplay streams side by side. POVLINE finds creators and crews, puts their live perspectives in one view you arrange yourself, and helps you find a moment again across broadcasts.",
   seo: {
-    title: "POVLINE: NoPixel Multi-stream Viewer | Vincent May",
+    title: "POVLINE: NoPixel multi-POV stream viewer | Vincent May",
     description:
-      "POVLINE is Vincent May’s independent NoPixel viewer: customizable multi-stream layouts, creator and crew discovery, saved views, maps, and broadcast history.",
+      "POVLINE is a NoPixel viewer by Vincent May: watch up to four Twitch and Kick streams side by side, follow crews, save views and find moments on the city map.",
   },
   stack: ["React", "TypeScript", "Effect", "Cloudflare Workers", "Durable Objects", "Leaflet"],
   image: "/projects/povline-main.webp",
@@ -351,7 +345,7 @@ const povline: CaseStudy = {
     },
   ],
   intro:
-    "NoPixel roleplay unfolds across multiple creators’ streams. Following a crew means finding its channels, choosing perspectives, and keeping track of events across broadcasts. I built POVLINE to connect those tasks in one web application: discover creators, arrange a live multi-stream view, save it, and revisit moments through the map and broadcast history. The project covers the viewing interface, browser-local library, and live-data infrastructure. It is an independent fan project.",
+    "A NoPixel story plays out across many creators’ streams at once, so following a crew means finding its channels, picking perspectives and keeping track of what happened where. POVLINE is a React app on Cloudflare Workers with an Effect backend. A Durable Object keeps the live data fresh and pushes it to every open page, and the public pages for creators, crews, the map and history render on the server. Everything personal, from saved views to private notes, stays in the visitor’s browser.",
   flow: [
     "Discover creators",
     "Follow a crew",
@@ -365,11 +359,11 @@ const povline: CaseStudy = {
       body: "Save up to 24 perspectives in a view and watch up to four at once. Start with equal tiles or one main perspective, then move or swap panes, resize the splits, focus a channel, and undo layout changes. Playback, audio, and chat controls follow the selected channels. Supported players retain their identity during rearrangement, and the desktop mini-player keeps the view available while browsing. Reloads restore the selection with playback stopped.",
     },
     {
-      title: "Live data with explicit freshness and recovery",
-      body: "The Effect backend validates public feeds, caches snapshots, coalesces requests, and backs off after source failures. On Cloudflare, a Durable Object coordinates refreshes with alarms, persists snapshots and cooldowns, and sends updates over hibernating WebSockets. Supporting browsers share one connection across tabs; hidden or offline pages disconnect and recover from current snapshots. Polling remains a fallback. Source timestamps distinguish fresh, expired, and unavailable data.",
+      title: "Live data that says how fresh it is",
+      body: "The Effect backend checks every public feed it reads, caches what it got, merges identical requests and backs off when a source fails. On Cloudflare, a Durable Object refreshes the data on a timer, keeps the last snapshot and pushes updates over WebSockets that sleep while nothing happens. Tabs in one browser share a connection; hidden or offline pages let go of it and catch up from the latest snapshot, with polling as a fallback. Each source’s timestamp shows whether its data is fresh, old or missing.",
     },
     {
-      title: "Saved views with clear privacy boundaries",
+      title: "Saved views that stay private",
       body: "Discovery, watching, following, and saving work without an account. Search, filters, perspectives, and history dates are URL state, while saved views, follows, favourites, and notes stay in the browser’s library. Validated backups support private transfer and recovery. Shared links include the viewing configuration and exclude private notes and personal preferences. Public discovery, creator, crew, map, and history pages render on the server with descriptive titles and canonical URLs.",
     },
   ],
@@ -438,16 +432,16 @@ const shot = (name: string, width: number, height: number) => ({
 const lemma: CaseStudy = {
   id: "lemma",
   name: "Lemma",
-  kind: "AI study companion · course material",
+  kind: "AI study app · Moodle and lectures",
   summary:
-    "Lemma syncs Moodle courses and lecture transcripts to a student’s own computer and cites the exact slide or minute. Their own Claude Code or Codex turns it into practice exams, flashcards and a study plan.",
+    "Lemma brings a student’s Moodle courses and lecture recordings onto their own computer, finds anything in them and cites the exact slide or minute. The student’s own Claude Code or Codex turns it into practice exams, flashcards and a study plan.",
   seo: {
-    title: "Lemma: AI Study Companion for Moodle | Vincent May",
+    title: "Lemma: AI study app for Moodle and lectures | Vincent May",
     description:
-      "Lemma syncs Moodle courses and lecture transcripts, cites the exact slide or lecture minute, and uses the student’s own Claude Code or Codex for exams and study plans.",
+      "Lemma syncs Moodle courses and lectures, cites the exact slide or minute, and lets your own Claude Code or Codex write practice exams and a study plan.",
   },
   contribution:
-    "Product, design and full-stack engineering. 1,056 of 1,086 commits; a second contributor added 28.",
+    "Product, design and full-stack engineering: 97% of the commits. A second contributor added 28.",
   stage: "Independent product · private beta, v1.4",
   stack: [
     "Electron",
@@ -526,7 +520,7 @@ const lemma: CaseStudy = {
     },
   ],
   intro:
-    "Course material is spread over Moodle pages, slide decks, lecture recordings and a campus portal. Lemma brings it together on the student’s own computer: it syncs everything, makes it searchable and cites the exact slide, page or lecture moment. It has no model access of its own to sell. It runs on the subscription the student already has, Claude Code or Codex, to write practice exams, flashcards, notes and a semester plan. A phone or browser connects to that computer over an end-to-end encrypted channel, an MCP server opens the same material to other agents, and groups can share their work.",
+    "Course material is spread over Moodle pages, slide decks, lecture recordings and a campus portal. Lemma is a desktop app that brings it all onto the student’s computer and indexes it there. It has no AI of its own to sell: Claude Code or Codex do the writing, on the subscription the student already pays for. A phone or browser reaches that computer over an end-to-end encrypted channel, an MCP server opens the same material to other agents, and study groups can share what they make.",
   flow: [
     "Sync Moodle and lectures",
     "Search with citations",
@@ -555,11 +549,11 @@ const kiming: CaseStudy = {
   name: "Kiming",
   kind: "Esports and chess tracker · live web app",
   summary:
-    "Live matches, schedules, brackets and rankings for seven esports and chess in one calm view, in your own time zone. Kiming reads each event’s format from its matches and rates teams with its own model.",
+    "Live matches, schedules, brackets and rankings for seven esports and chess in one calm view, in your own time zone. Kiming works out each event’s format from its matches and rates every team with its own model.",
   seo: {
-    title: "Kiming: Esports and Chess Tracker | Vincent May",
+    title: "Kiming: esports and chess tracker | Vincent May",
     description:
-      "Kiming tracks live matches, schedules, brackets and rankings for seven esports and chess, with formats read from the matches and a team rating fitted every day.",
+      "Kiming shows live scores, schedules, brackets and rankings for CS2, League of Legends, Valorant, Dota 2, more esports and chess. Open source, by Vincent May.",
   },
   contribution: "Solo: product, brand, design, data pipelines, ratings research and deployment.",
   stage: "Independent product · live, early",
@@ -631,7 +625,7 @@ const kiming: CaseStudy = {
     },
   ],
   intro:
-    "Following esports means following many games at once, each with its own sites, time zones and tournament formats. Kiming gathers live matches, schedules, brackets and rankings for Counter-Strike 2, League of Legends, Rocket League, Valorant, Dota 2, Rainbow Six Siege, Trackmania and chess into one calm view. It reads each stage’s format from who met whom and in what order, and draws brackets, Swiss stages, tables, duels, heats and lists each their own way. Lichess broadcasts play move by move with Stockfish in a browser worker, and Twitch streams play in the page. Kiming is open source under AGPL-3.0.",
+    "Following esports means following many games at once, each with its own sites, time zones and tournament formats. Kiming covers Counter-Strike 2, League of Legends, Rocket League, Valorant, Dota 2, Rainbow Six Siege, Trackmania and chess. It works out each stage’s format from who played whom and in what order, and draws brackets, Swiss stages, tables, duels, heats and lists each their own way. Lichess broadcasts play move by move with Stockfish in a browser worker, Twitch streams play in the page, and all of it is open source under AGPL-3.0.",
   flow: [
     "Gather the sources",
     "One model for every game",
@@ -671,19 +665,20 @@ export const words = {
   contact: "Contact",
   role: "Product engineer",
   place: "Hattingen, Germany",
-  metaTitle: "Vincent May | Product Engineer & Full-stack Developer",
+  metaTitle: "Vincent May, product engineer and full-stack developer",
   metaDescription:
-    "Vincent May is a product engineer and full-stack developer in Hattingen, Germany. Explore an AI study companion, an esports tracker, a multi-stream viewer and agent tooling.",
-  heroStatement: "From idea to working software.",
+    "Vincent May is a full-stack developer in Hattingen, Germany, who builds products end to end. See Lemma, Kiming, POVLINE and Blockwright and how each one works.",
+  /** The drawn statement under the hill, in two lines. */
+  hero: ["From first sketch", "to working software"],
   intro:
-    "I design and build products from the interface to the systems behind them: a study companion that runs on your own AI, an esports tracker, a multi-stream viewer and a Minecraft studio for coding agents. Full-stack developer at GFOS.",
-  cta: "Explore my work",
-  read: "Explore the project",
+    "I’m a full-stack developer at GFOS in Hattingen, Germany. In my own time I build products from the first sketch to the release: the idea, the design, the interface and the systems behind it. Here are four of them.",
+  cta: "See my work",
+  read: "How I built",
   source: "Source code",
-  demo: "Explore the workflow",
+  demo: "See the walkthrough",
   aboutBody: [
-    "I’m a full-stack developer at GFOS mbH in Hattingen, Germany, building business software with Java, React, and TypeScript. In my own time I design and build independent products and take them from the first idea to release.",
-    "I’m looking for a product engineering role where I can own features from the initial problem through release, work directly with users, and keep improving the result. I care about clear interfaces and reliable systems.",
+    "I’m Vincent, a full-stack developer at GFOS mbH in Hattingen, Germany. At work I build business software with Java, React and TypeScript. In my own time I make products of my own and take each one from the first idea to the release.",
+    "Next, I’d like a product engineering role: owning a feature from the problem to the release, working directly with the people who use it, and making it better after launch. I care about interfaces that explain themselves and systems that keep running.",
     "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
   team: {
@@ -704,12 +699,13 @@ export const words = {
       "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
   },
   contactBody:
-    "For product engineering roles, collaboration, or questions about these projects, contact me by email.",
+    "Hiring for a product engineering role, want to build something together, or curious about one of these projects? Write to me.",
   legal: "Legal notice / Impressum",
   privacy: "Privacy",
   back: "All projects",
   previous: "Previous project",
-  overview: "Project overview",
-  engineering: "Engineering decisions",
+  overview: "How it fits together",
+  /** The drawn heading over each case study's technical part, in two lines. */
+  engineering: ["Under the", "hood"],
   next: "Next project",
 } as const;

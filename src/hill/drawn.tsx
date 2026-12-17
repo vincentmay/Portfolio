@@ -23,8 +23,11 @@ export function Words({
   widest,
   gap = 46,
   perch = true,
+  say = text,
 }: {
   text: string;
+  /** The words as text, when the drawing splits them differently. */
+  say?: string;
   seed: number;
   look?: Look;
   widest?: string;
@@ -36,30 +39,38 @@ export function Words({
   const drawn = text.split(" ").map((w, i) => word(w, seed + i * 7, look)),
     total = drawn.reduce((sum, w) => sum + w.width + gap, -gap);
   return (
-    <span
-      className="words"
-      style={{ gap: pct(gap / total), ...(widest ? { width: pct(total / measure(widest)) } : {}) }}
-    >
-      {drawn.map((w, i) => (
-        <span
-          key={i}
-          className="word"
-          {...(perch ? { "data-perch": "4", "data-kind": "text" } : {})}
-          style={{
-            width: pct(w.width / total),
-            aspectRatio: `${w.width.toFixed(1)} / ${w.height.toFixed(1)}`,
-          }}
-        >
-          {w.letters.map((g, j) => (
-            <span
-              key={j}
-              className="glyph"
-              style={{ left: pct(g.left / w.width), width: pct(g.width / w.width) }}
-              dangerouslySetInnerHTML={{ __html: g.svg }}
-            />
-          ))}
-        </span>
-      ))}
-    </span>
+    <>
+      {/* The words as text, for search engines, screen readers and copying. The drawing is for the eyes. */}
+      <span className="sr">{`${say} `}</span>
+      <span
+        className="words"
+        aria-hidden="true"
+        style={{
+          gap: pct(gap / total),
+          ...(widest ? { width: pct(total / measure(widest)) } : {}),
+        }}
+      >
+        {drawn.map((w, i) => (
+          <span
+            key={i}
+            className="word"
+            {...(perch ? { "data-perch": "4", "data-kind": "text" } : {})}
+            style={{
+              width: pct(w.width / total),
+              aspectRatio: `${w.width.toFixed(1)} / ${w.height.toFixed(1)}`,
+            }}
+          >
+            {w.letters.map((g, j) => (
+              <span
+                key={j}
+                className="glyph"
+                style={{ left: pct(g.left / w.width), width: pct(g.width / w.width) }}
+                dangerouslySetInnerHTML={{ __html: g.svg }}
+              />
+            ))}
+          </span>
+        ))}
+      </span>
+    </>
   );
 }

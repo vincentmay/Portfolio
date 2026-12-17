@@ -112,21 +112,19 @@ export function Sheet({
   );
 }
 
-/** A drawn heading. Screen readers get the words, the drawing is for the eyes. */
+/** A drawn heading. The words are in it as text too (see Words). */
 export const Title = ({
   text,
-  label = text,
   seed,
   level: H = "h2",
   look,
 }: {
   text: string;
-  label?: string;
   seed: number;
   level?: "h1" | "h2";
   look?: "ink" | "outline";
 }) => (
-  <H className="drawn" aria-label={label} style={{ "--n": text.length } as CSSProperties}>
+  <H className="drawn" style={{ "--n": text.length } as CSSProperties}>
     <Words text={text} seed={seed} look={look} />
   </H>
 );

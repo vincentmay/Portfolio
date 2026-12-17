@@ -12,7 +12,7 @@ const paths = ["/", "/legal-notice", "/privacy", ...ids.map((id) => `/work/${id}
 const searchTitles = new Set();
 const searchDescriptions = new Set();
 for (const path of paths) {
-  const filename = path === "/" ? "dist/index.html" : `dist${path}/index.html`;
+  const filename = path === "/" ? "dist/index.html" : `dist${path}.html`;
   const html = await readFile(filename, "utf8");
   assert.doesNotMatch(
     html,
@@ -24,10 +24,10 @@ for (const path of paths) {
   assert.equal([...html.matchAll(/<main\b/g)].length, 1, `${path}: one page body`);
   const id = ids.find((id) => path.endsWith(`/work/${id}`));
   if (id) {
-    // Drawn titles are pictures; the heading names the project for everyone else.
+    // Drawn titles are pictures; the heading carries the project name as text for everyone else.
     assert.match(
       html,
-      new RegExp(`<h1[^>]*aria-label="${projectNames[id]}"`),
+      new RegExp(`<h1[^>]*><span class="sr">${projectNames[id]} </span>`),
       `${path}: correct project heading`,
     );
     assert.match(html, /<img[^>]+alt="[^"]{20,}"/, `${path}: described screenshots`);
@@ -60,7 +60,33 @@ for (const path of paths) {
     `${path}: no inline scripts, the CSP blocks them`,
   );
   if (path !== "/")
-    assert.equal(await readFile(`dist${path}.html`, "utf8"), html, `${path}: clean URL content`);
+    assert.equal(
+      await stat(`dist${path}/index.html`).then(
+        () => true,
+        () => false,
+      ),
+      false,
+      `${path}: one file, so ${path}/ redirects instead of answering twice`,
+    );
+  for (const tag of html.matchAll(/<h[1-3]\b[^>]*>/g))
+    assert.doesNotMatch(tag[0], /aria-label/, `${path}: headings are named by their text`);
+  const image = html.match(/<meta property="og:image" content="https:\/\/vincentmay\.com([^"]+)"/)?.[1];
+  assert.ok(image && (await stat(`dist${image}`)).isFile(), `${path}: share picture ${image}`);
+  if (id) assert.equal(image, `/og/${id}.jpg`, `${path}: its own share picture`);
+  const data = [...html.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/gs)];
+  if (path === "/" || id) {
+    assert.equal(data.length, 1, `${path}: structured data`);
+    const graph = JSON.parse(data[0][1])["@graph"];
+    const me = graph.find((node) => node["@type"] === "Person");
+    assert.equal(me?.name, "Vincent May", `${path}: says who made it`);
+    assert.match(me.image, /^https:\/\/vincentmay\.com\/assets\/[^"]+\.webp$/, `${path}: built portrait URL`);
+    assert.ok((await stat(`dist${new URL(me.image).pathname}`)).isFile(), `${path}: portrait exists`);
+    if (id)
+      assert.ok(
+        graph.some((node) => node["@type"] === "BreadcrumbList"),
+        `${path}: breadcrumb`,
+      );
+  } else assert.equal(data.length, 0, `${path}: no structured data on legal pages`);
   const canonical = `https://vincentmay.com${path}`;
   assert.ok(html.includes(`<link rel="canonical" href="${canonical}"`), `${path}: canonical URL`);
   assert.ok(
@@ -111,7 +137,7 @@ for (const m of demo.matchAll(/(?:src|href)="\.\/([^"]+)"/g))
 for (const m of demo.matchAll(/<img[^>]+src="([^"]+)"/g))
   assert.ok((await stat(`dist${m[1]}`)).isFile(), `Walkthrough image ${m[1]}`);
 for (const asset of [
-  "og.png",
+  "og/home.jpg",
   "favicon.svg",
   "favicon.ico",
   "apple-touch-icon.png",
@@ -176,7 +202,7 @@ for (const filename of [
     false,
     `${filename}: retired address is not rendered`,
   );
-assert.match(missing, /<h1[^>]*aria-label="Page not found"/);
+assert.match(missing, /<h1[^>]*><span class="sr">Page not found <\/span>/);
 assert.match(missing, /noindex,follow/);
 assert.ok(!(await readFile("dist/sitemap.xml", "utf8")).includes("/404"));
 assert.doesNotMatch(

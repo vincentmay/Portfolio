@@ -4,19 +4,13 @@ import { useDocument } from "../app/page";
 
 type Section = { heading: string; body: readonly string[] };
 
-export const legalDescription = {
-  imprint: "Contact and legal information for Vincent May’s portfolio.",
-  privacy: "How Vincent May’s portfolio handles hosting data and email enquiries.",
-};
-
 /**
  * Imprint and privacy notice.
  *
  * Public operator details supplied and approved by the site owner.
  */
-const TEXT: Record<"imprint" | "privacy", { title: string; sections: Section[] }> = {
+const TEXT: Record<"imprint" | "privacy", { sections: Section[] }> = {
   imprint: {
-    title: "Legal notice / Impressum",
     sections: [
       {
         heading: "Website operator",
@@ -26,7 +20,6 @@ const TEXT: Record<"imprint" | "privacy", { title: string; sections: Section[] }
     ],
   },
   privacy: {
-    title: "Privacy",
     sections: [
       {
         heading: "Data controller",
@@ -68,14 +61,13 @@ const TEXT: Record<"imprint" | "privacy", { title: string; sections: Section[] }
 
 export function Legal({ page }: { page: "imprint" | "privacy" }) {
   const doc = TEXT[page];
-  useDocument(`${doc.title} | Vincent May`, legalDescription[page], true);
+  useDocument();
 
   return (
     <Sheet>
       <article className="legal">
         <Title
           text={page === "imprint" ? "Legal notice" : "Privacy"}
-          label={doc.title}
           seed={page === "imprint" ? 71 : 73}
           level="h1"
         />

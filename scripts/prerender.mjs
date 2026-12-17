@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createServer } from "vite";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -14,12 +14,11 @@ const vite = await createServer({
   // Nothing here runs in a browser: no need to look for packages to bundle.
   optimizeDeps: { noDiscovery: true },
 });
-const escape = (value) =>
-  value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
 try {
   const { router } = await vite.ssrLoadModule("/src/app/router.tsx");
-  const { work, words } = await vite.ssrLoadModule("/src/portfolio.ts");
-  const { legalDescription } = await vite.ssrLoadModule("/src/pages/Legal.tsx");
+  const { work, showcase } = await vite.ssrLoadModule("/src/portfolio.ts");
+  const { headFor, SITE } = await vite.ssrLoadModule("/src/app/head.ts");
+  const { headTags } = await vite.ssrLoadModule("/src/app/schema.ts");
   const template = (await readFile("dist/index.html", "utf8")).replace(
     /<div id="root"[^>]*>[\s\S]*?<\/div>(?=\s*<\/body>)/,
     '<div id="root"></div>',
@@ -41,62 +40,49 @@ try {
     .join("");
   const paths = ["/", "/legal-notice", "/privacy", ...work.map((p) => `/work/${p.id}`)];
   for (const path of [...paths, "/404"]) {
-    const notFound = path === "/404";
-    const project = work.find((p) => path.endsWith(`/work/${p.id}`));
-    const legalName = {
-      "/legal-notice": "Legal notice / Impressum",
-      "/privacy": "Privacy",
-    }[path];
-    const title = notFound
-      ? "Page not found | Vincent May"
-      : project
-        ? project.seo.title
-        : legalName
-          ? `${legalName} | Vincent May`
-          : words.metaTitle;
-    const legalPage = path === "/privacy" ? "privacy" : "imprint";
-    const description = notFound
-      ? "This page could not be found. Explore Vincent May’s selected projects."
-      : (project?.seo.description ??
-        (legalName ? legalDescription[legalPage] : words.metaDescription));
-    const canonical = `https://vincentmay.com${path}`;
+    const head = headFor(path);
     // Scroll restoration runs in the client. Its inline script would only be blocked by the CSP.
     router.update({
       history: createMemoryHistory({ initialEntries: [path] }),
       scrollRestoration: false,
     });
     await router.load();
-    let markup = renderToString(createElement(RouterProvider, { router }));
-    if (portrait)
-      markup = markup.replaceAll(
-        "/src/assets/vincent-may-about-cutout-v3.webp",
-        `/assets/${portrait}`,
-      );
+    const markup = renderToString(createElement(RouterProvider, { router }));
     if (!markup.includes("<h1")) throw new Error(`Missing content at ${path}`);
     let html = template
-      .replace('<div id="root"></div>', `<div id="root" data-route="${path}">${markup}</div>`)
-      .replace(/<title>.*?<\/title>/s, `<title>${escape(title)}</title>`)
-      .replace(/(<meta\s+name="description"\s+content=")[^"]*/, `$1${escape(description)}`)
-      .replace(/(<meta property="og:title" content=")[^"]*/, `$1${escape(title)}`)
-      .replace(/(<meta\s+property="og:description"\s+content=")[^"]*/, `$1${escape(description)}`)
-      .replace(/(<meta property="og:url" content=")[^"]*/, `$1${canonical}`)
-      .replace(/(<link rel="canonical" href=")[^"]*/, `$1${canonical}`);
+      .replace('<div id="root"></div>', () => `<div id="root" data-route="${path}">${markup}</div>`)
+      .replace(/<!-- head\b[\s\S]*?<!-- \/head -->/, () => headTags(head, path));
+    if (portrait)
+      html = html.replaceAll("/src/assets/vincent-may-about-cutout-v3.webp", `/assets/${portrait}`);
     if (path === "/") html = html.replace("</head>", `${scene}</head>`);
-    if (notFound || legalName)
-      html = html.replace("</head>", '<meta name="robots" content="noindex,follow" /></head>');
-    const directory = path === "/" ? "dist" : join("dist", path.slice(1));
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, "index.html"), html);
-    // Serve clean URLs in file-based hosts and Vite preview as well as hosts
-    // that resolve directory indexes. Both files have the same canonical URL.
-    if (path !== "/") await writeFile(`${directory}.html`, html);
+    // One file per page, /work/lemma.html: Cloudflare Pages serves it at /work/lemma and sends
+    // /work/lemma/ there with a redirect, so every page has one address.
+    const file = path === "/" ? "dist/index.html" : `dist${path}.html`;
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, html);
   }
+  // The pages search engines should list, each with the pictures on it.
+  const pictures = (path) =>
+    path === "/"
+      ? showcase
+      : work
+          .filter((p) => path === `/work/${p.id}`)
+          .flatMap((p) => [p, ...(p.features ?? []), ...(p.examples ?? [])]);
   await writeFile(
     "dist/sitemap.xml",
-    `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths
-      .filter((path) => path !== "/legal-notice" && path !== "/privacy")
-      .map((path) => `<url><loc>https://vincentmay.com${path}</loc></url>`)
-      .join("")}</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+${paths
+  .filter((path) => !headFor(path).noindex)
+  .map(
+    (path) =>
+      `<url><loc>${headFor(path).canonical}</loc>${pictures(path)
+        .map((p) => `<image:image><image:loc>${SITE}${p.image}</image:loc></image:image>`)
+        .join("")}</url>`,
+  )
+  .join("\n")}
+</urlset>
+`,
   );
   console.log(
     `Prerendered ${paths.length} pages, Cloudflare 404 fallback, and sitemap. /en redirects live in public/_redirects.`,
