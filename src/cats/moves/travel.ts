@@ -136,6 +136,8 @@ export function place(resident: Resident, el: HTMLElement) {
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;
+  resident.x = l.left + along;
+  resident.y = l.y + dip(el, along); // where she is now, not where she was
   resident.goal =
     resident.errand =
     resident.after =
@@ -143,7 +145,8 @@ export function place(resident: Resident, el: HTMLElement) {
     resident.veil =
     resident.bolt =
       undefined;
-  resident.loose = false;
+  resident.loose = resident.feint = false;
+  resident.waits = undefined;
   resident.low = resident.sink = resident.vx = resident.vy = resident.spin = 0;
   resident.face(along > l.width / 2 ? -1 : 1);
   remember(resident, el);
@@ -207,7 +210,57 @@ export function cling(resident: Resident, el: HTMLElement) {
   place(resident, el);
   Object.assign(resident.cat.pose, poses.hang);
   climbUp(resident, () => resident.do("front", between(1.5, 3)));
-  resident.clings = true;
+  resident.waits = { act: "hang", hold: 0.4 };
+}
+
+/** Asleep there since long before you came. She wakes up when you do. */
+export function doze(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  resident.do("nap", 1e9);
+  resident.waits = { act: "nap", hold: 1e9, then: () => resident.do("nap", between(0.6, 1.4)) };
+}
+
+/** On her way across it when you get there, as if she had somewhere to be. */
+export function stroll(resident: Resident, el: HTMLElement) {
+  place(resident, el);
+  const w = ledge(el).width,
+    d = random() < 0.5 ? 1 : -1;
+  resident.along = d > 0 ? 40 * resident.size : w - 40 * resident.size;
+  resident.face(d);
+  snap(resident);
+  resident.do("stand", 1e9);
+  resident.waits = {
+    act: "stand",
+    hold: 0,
+    then: () => walk(resident, resident.along + d * between(0.35, 0.6) * w),
+  };
+}
+
+/** Scrolling back up, she comes from up there too: out of the top of the window and down onto it. Or, `aside`, in from the nearer edge of the window. */
+export function drop(resident: Resident, el: HTMLElement, aside = false) {
+  place(resident, el);
+  resident.do("duck", 1e9);
+  resident.clock = resident.sink = 1; // out of sight from the start until then
+  resident.waits = {
+    act: "duck",
+    hold: 1,
+    then: () => {
+      const { along, size } = resident,
+        l = ledge(el),
+        x = l.left + along;
+      resident.sink = 0;
+      resident.x = !aside
+        ? x - resident.cat.facing * between(40, 90) * size
+        : x - view.x > view.w / 2
+          ? view.x + view.w + 180 * size
+          : view.x - 180 * size;
+      resident.y = aside ? l.y - 70 * size : view.y - 160 * size;
+      resident.face(x - resident.x);
+      snap(resident); // facing where she is going before she takes off
+      resident.was = { x: resident.x, y: resident.y };
+      leap(resident, el, "front", along, true, true, aside ? 1 : 0.4);
+    },
+  };
 }
 
 /** She comes up with her back to you, turns round, and needs a moment. */

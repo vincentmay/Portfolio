@@ -6,11 +6,12 @@ import { mix } from "../motion";
 import { seeded } from "../../lib/random";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
+import { collar, glasses } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, atan2, abs } = Math;
 
 // --------------------------------------------------------------- head
-export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number, halo = false) {
+export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number, halo = false, bare = false) {
   const { pose: p, look, build, coat, ink } = cat,
     [RX, RY] = build.head,
     calico = coat === "calico",
@@ -84,6 +85,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.roll);
+  if (cat.dressed && !halo && !bare) collar(cat, k, RX, RY, yaw); // a head on its own, in a brawl, has no collar to wear
 
   // Ears are cups on the side of the head that open forwards and outwards. Turn her head and
   // the near one shows its inside in front of the skull, the far one slips behind it.
@@ -577,6 +579,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       );
     }
   }
+  if (cat.dressed && !calico && !(round && cos(yaw) < 0.12)) glasses(cat, k, { place, gone, yaw });
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
   for (const s of [-1, 1])
     if (cos(yaw + s * 0.6) > 0.04)
