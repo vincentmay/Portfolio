@@ -9,7 +9,7 @@ for (const [label, pattern, limit] of [
   ["styles", /^index-.*\.css$/, 6 * 1024],
   // The homepage scene and the cats load after first paint.
   ["scene", /^scene-.*\.js$/, 12 * 1024],
-  ["cats", /^household-.*\.js$/, 88 * 1024],
+  ["cats", /^household-.*\.js$/, 92 * 1024],
 ]) {
   const files = assets.filter((name) => pattern.test(name));
   assert.equal(files.length, 1, `Expected one ${label} bundle`);

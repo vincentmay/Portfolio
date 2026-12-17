@@ -6,6 +6,7 @@ import { showcase as work, words as t } from "../portfolio";
 import { logo } from "../hill/logo";
 import { Art, Words } from "../hill/drawn";
 import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
+import { Team } from "./Team";
 import "./home.css";
 
 const BONE = "#e7e5dc",
@@ -136,28 +137,31 @@ export function Home() {
           ))}
         </div>
 
-        <section className="about" id="about">
-          <div>
-            <h2 aria-label={t.about}>
-              <Words text="About" seed={31} />
-            </h2>
-            {t.aboutBody.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
+        <section className="about" id="about" data-dress="">
+          <div className="me">
+            <div>
+              <h2 aria-label={t.about}>
+                <Words text="About" seed={31} />
+              </h2>
+              {t.aboutBody.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+            </div>
+            <figure data-root="top">
+              <Art svg={patch(800, 760, 91, 24, 8, 26)} />
+              <img
+                src={portrait}
+                alt="Vincent May"
+                width="1254"
+                height="1254"
+                loading="lazy"
+                decoding="async"
+              />
+              <Art svg={frame(17)} />
+              <i className="ledge" id="sill" data-perch="" data-kind="project" data-halo="" />
+            </figure>
           </div>
-          <figure data-root="top">
-            <Art svg={patch(800, 760, 91, 24, 8, 26)} />
-            <img
-              src={portrait}
-              alt="Vincent May"
-              width="1254"
-              height="1254"
-              loading="lazy"
-              decoding="async"
-            />
-            <Art svg={frame(17)} />
-            <i className="ledge" id="sill" data-perch="" data-kind="project" data-halo="" />
-          </figure>
+          <Team />
         </section>
 
         <section className="end" id="contact">
