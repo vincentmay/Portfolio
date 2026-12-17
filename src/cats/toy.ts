@@ -30,6 +30,8 @@ export class Toy {
   thrown = false;
   /** Still a little above the ground. */ drop = 0;
   angle = 0;
+  /** Which way his head points. Whoever last had him in her mouth or her paws decides. */
+  facing = 1;
   /** Where he is being shuffled to, and how fast. */ private want?: number;
   private push = 0;
   private va = 0;
@@ -99,6 +101,17 @@ export class Toy {
   update(dt: number) {
     const { world, size } = this;
     this.rested += dt;
+    const by =
+      this.mode === "mouth"
+        ? world.cats.find((c) => c.cat.carrying)
+        : this.mode === "lap"
+          ? (this.holder ?? world.marla)
+          : undefined;
+    const way = by && (by.cat.turn < 0 ? -1 : 1); // the way her head is drawn, even halfway through turning round
+    if (way && way !== this.facing) {
+      this.facing = way;
+      this.frame = 1; // so he is the right way round the moment she lets go
+    }
     if (this.mode === "lie" && this.perch) {
       const l = ledge(this.perch),
         near = 46 * size,
@@ -227,7 +240,7 @@ export class Toy {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, 9999, 9999);
     c.setTransform(
-      size * this.dpr,
+      size * this.dpr * this.facing,
       0,
       0,
       size * this.dpr,

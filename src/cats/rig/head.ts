@@ -712,6 +712,9 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   ctx.restore();
 }
 
+/** How high the middle of Fishy is when he lies on the ground. */
+const REST = 10;
+
 /** Fishy hangs across her mouth, gripped in the middle. Her lip closes over him. */
 export function drawMouthful(
   cat: Cat,
@@ -723,9 +726,19 @@ export function drawMouthful(
     ctx = k.c;
   ctx.save();
   ctx.translate(at[0], at[1] + 9);
-  ctx.rotate(sin(cat.time * 3) * 0.05);
+  let droop = 1;
+  const m = ctx.getTransform(),
+    f = cat.feet;
+  if (f) {
+    // putting him down: he straightens out as he touches the floor, and never goes through it
+    const high = (f.f - m.f) / f.d;
+    droop = clamp01((high - REST) / 10);
+    if (high < REST) ctx.translate(0, ((high - REST) * f.d) / m.d);
+    cat.held = [(m.e - f.e) / f.a, -max(high, REST)];
+  }
+  ctx.rotate(sin(cat.time * 3) * 0.05 * droop);
   ctx.scale(dir < 0 ? -1 : 1, 1);
-  fish(k, FISH, cat.look, cat.time, 1);
+  fish(k, FISH, cat.look, cat.time, droop);
   ctx.restore();
   const lip = [
     place(-20, -24),

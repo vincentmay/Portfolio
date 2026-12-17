@@ -46,6 +46,10 @@ export class Cat {
   tip: Pt = [0, 0];
   /** How far under her feet the lowest bit of her tail is. */
   below = 0;
+  /** Where her feet are on the canvas while her head is drawn, so Fishy in her mouth knows where the floor is. */
+  feet?: DOMMatrix;
+  /** Where Fishy is while she has him in her mouth: the middle of him, seen from her feet. */
+  held?: Pt;
   theta: number[] = [];
   swing: number[] = [];
   seen = -1;
@@ -424,7 +428,9 @@ export class Cat {
       draw(group);
       if (legs.length) draw(legs, true);
     });
+    this.feet = feet;
     drawHead(this, k, p.headX * dir, p.headY, dir);
+    this.feet = undefined;
     hold("front");
     if (p.hum > 0.4)
       for (const s of [-1, 1])
