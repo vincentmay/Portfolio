@@ -621,10 +621,12 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   // ------------------------------------------------------------------ the star on its thread
   /** It hangs just high enough for a cat on her hind legs. Both of them know about it. */
   const star = new Star(INK, calm, signal, 30);
-  const hang = () => {
-    const unit = Math.min(1.12, Math.max(0.74, innerWidth / 1300)); // as big as the cats are at this width
-    star.hang($(".top"), hook.x, hook.y, Math.max(26, dome(hook.x) - 100 * unit - hook.y - 25));
-  };
+  const hang = () =>
+    star.hang($(".top"), hook.x, hook.y, Math.max(26, dome(hook.x) - 100 * unit() - hook.y - 25));
+  /** As big as the cats are at this width. */
+  function unit() {
+    return Math.min(1.12, Math.max(0.74, innerWidth / 1300));
+  }
 
   // ------------------------------------------------------------------ the second hill, with the mailbox
   let floor = 1e9;
@@ -646,7 +648,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     Object.assign($("#post").style, { left: `${post}px`, top: `${knoll(post) + 10}px` });
     put("#soil", small ? 8 : w * 0.05, w * (small ? 0.96 : 0.9), 0);
     slopes.set($("#soil"), (along) => knoll((small ? 8 : w * 0.05) + along) + 2);
-    const beside = post - $("#post").clientWidth / 2 - (small ? 52 : 74);
+    // close enough to the letter to touch it. It hangs 84 of 250 in from the sign's left edge
+    const beside = post - $("#post").clientWidth * (0.5 - 84 / 250) - 40 * unit();
     put("#ask", beside - 30, 60, knoll(beside) + 2);
     floor = $(".field").getBoundingClientRect().top + scrollY + rise.y;
   }

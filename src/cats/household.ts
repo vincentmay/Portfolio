@@ -14,7 +14,7 @@
  *   data-perch="4"   a surface to stand on, with an optional offset in pixels
  *   data-kind        branch, project, text or ground. Guessed if it is missing
  *   data-scratch     something upright that is nice to scratch
- *   data-cue="#id"   a spot beside a call to action; data-wait is how long to let people look first
+ *   data-cue="sel"   a spot beside a call to action, and the part of it she taps; data-wait is how long to let people look first
  *   data-for="Marla" her own desk: she likes it, the other one leaves it to her
  *   data-dress       a part of the page where they are at work, and wear their outfits
  */
@@ -163,7 +163,8 @@ export class Household {
         );
       if (!el.dataset.cue) continue;
       this.waited.set(el, 0);
-      document.querySelector<HTMLElement>(el.dataset.cue)!.addEventListener(
+      const part = document.querySelector(el.dataset.cue)!;
+      (part.closest("a, button") ?? part).addEventListener(
         "click",
         () => {
           // finally
