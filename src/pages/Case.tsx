@@ -35,7 +35,7 @@ export function Case() {
 }
 
 function Study({ project }: { project: CaseStudy }) {
-  useDocument(project.seo.title, project.seo.description);
+  useDocument();
   const at = showcase.indexOf(project),
     count = showcase.length,
     prev = showcase[(at < 0 ? count - 1 : at - 1 + count) % count],
@@ -188,9 +188,9 @@ function Study({ project }: { project: CaseStudy }) {
       )}
 
       <section className="decisions" aria-labelledby="decisions">
-        <h2 className="drawn two" id="decisions" aria-label={t.engineering}>
-          <Words text="Engineering" seed={s + 51} look="outline" />
-          <Words text="decisions" seed={s + 53} widest="Engineering" />
+        <h2 className="drawn two" id="decisions">
+          <Words text={t.engineering[0]} seed={s + 51} look="outline" />
+          <Words text={t.engineering[1]} seed={s + 53} widest={t.engineering[0]} />
         </h2>
         <p className="intro">{project.intro}</p>
         <ol className="flow" aria-label={t.overview}>
@@ -246,11 +246,7 @@ function Study({ project }: { project: CaseStudy }) {
 
 /** The page for addresses that lead nowhere. */
 export function Missing() {
-  useDocument(
-    "Page not found | Vincent May",
-    "This page could not be found. Explore Vincent May’s selected projects.",
-    true,
-  );
+  useDocument();
   return (
     <Sheet>
       <section className="lead plain">

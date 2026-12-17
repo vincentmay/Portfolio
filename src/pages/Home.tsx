@@ -20,7 +20,7 @@ const BONE = "#e7e5dc",
  */
 export function Home() {
   const root = useRef<HTMLDivElement>(null);
-  useDocument(t.metaTitle, t.metaDescription);
+  useDocument();
   useEffect(() => {
     const visit = new AbortController();
     void import("../hill/scene").then(({ mount }) => {
@@ -51,7 +51,7 @@ export function Home() {
             <a href="#contact">{t.contact}</a>
           </nav>
         </header>
-        <h1 className="name" aria-label="Vincent May">
+        <h1 className="name">
           <Words text="Vincent May" seed={12} look="ink" perch={false} />
         </h1>
         <i className="ledge" id="crest" data-perch="" data-kind="ground" />
@@ -87,9 +87,9 @@ export function Home() {
           <div className="seed" aria-hidden="true">
             <svg viewBox="-50 -54 100 108" dangerouslySetInnerHTML={{ __html: star("seed") }} />
           </div>
-          <h2 aria-label={t.heroStatement}>
-            <Words text="From idea to" seed={61} look="outline" widest="working software" />
-            <Words text="working software" seed={63} />
+          <h2>
+            <Words text={t.hero[0]} seed={61} look="outline" widest={t.hero[1]} />
+            <Words text={t.hero[1]} seed={63} />
           </h2>
           <p>{t.intro}</p>
         </section>
@@ -104,7 +104,6 @@ export function Home() {
               <section className="work" id={`work-${project.id}`} key={project.id}>
                 <header>
                   <h2
-                    aria-label={project.name}
                     style={{ "--w": `${project.name.length * 46}px` } as CSSProperties}
                   >
                     <Words text={project.name} seed={20 + i * 20} />
@@ -125,7 +124,7 @@ export function Home() {
                       params={{ project: project.id }}
                       data-perch=""
                       data-root={root}
-                      aria-label={`${t.read}: ${project.name}`}
+                      aria-label={`${t.read} ${project.name}`}
                     >
                       {children}
                     </Link>
@@ -134,7 +133,7 @@ export function Home() {
                 <div className="say">
                   <p>{project.summary}</p>
                   <Link className="more" to="/work/$project" params={{ project: project.id }}>
-                    {t.read}
+                    {t.read} {project.name}
                     <Art svg={underline(30 + i)} />
                   </Link>
                 </div>
@@ -146,7 +145,7 @@ export function Home() {
         <section className="about" id="about" data-dress="">
           <div className="me">
             <div>
-              <h2 aria-label={t.about}>
+              <h2>
                 <Words text="About" seed={31} />
               </h2>
               {t.aboutBody.map((p) => (
@@ -157,7 +156,7 @@ export function Home() {
               <Art svg={patch(800, 760, 91, 24, 8, 26)} />
               <img
                 src={portrait}
-                alt="Vincent May"
+                alt="Portrait of Vincent May"
                 width="1254"
                 height="1254"
                 loading="lazy"
@@ -171,7 +170,7 @@ export function Home() {
         </section>
 
         <section className="end" id="contact">
-          <h2 aria-label="Let's talk">
+          <h2>
             <Words text="Let's talk" seed={44} />
           </h2>
           <p>{t.contactBody}</p>
@@ -188,6 +187,7 @@ export function Home() {
               <a className="mail" href={`mailto:${email}`} aria-label={email}>
                 <Words
                   text={email.replace("@", "@ ")}
+                  say={email}
                   seed={52}
                   gap={20}
                   look="ink"

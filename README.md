@@ -20,7 +20,9 @@ pnpm preview             # Inspect the production build
 
 Cloudflare's build command is `pnpm run build`, with output directory `dist`.
 GitHub Actions runs both checks on pushes to `main` and pull requests.
-The build prerenders seven public pages and a static 404 fallback. Complete
+The build prerenders seven public pages and a static 404 fallback, one file each
+(`/work/lemma.html`), so Cloudflare Pages serves `/work/lemma` and redirects `/work/lemma/` to it.
+The sitemap lists the indexable pages with their pictures. Complete
 content and legal pages work without JavaScript; the browser hydrates the same
 React components. The site is English-only, with home at `/`, project studies at
 `/work/<project>`, and legal pages linked in each footer. Old `/en` addresses
@@ -35,8 +37,11 @@ redirect (`public/_redirects`).
 - Case studies have a previous/next switcher in the bar, the same at the end with an index of
   all projects, and the left and right arrow keys turn the pages.
 - Search titles and descriptions: `words` and each project's `seo` fields in
-  `src/portfolio.ts`, shared by prerendering and client navigation. Keep the
-  fallback head in `index.html` aligned with the homepage.
+  `src/portfolio.ts`. `src/app/head.ts` turns them into each page's head, which prerendering
+  writes and client navigation keeps up to date; `src/app/schema.ts` adds schema.org structured
+  data (who made the site, what each project is, a breadcrumb) to the prerendered pages only.
+  Drawn headings carry their words as hidden text, so search engines read real headings. Keep
+  the fallback head in `index.html` aligned with the homepage.
 - Pages: `src/pages/`, with `home.css` and `case.css` beside them. `src/styles.css` is what
   every page shares, `src/app/` is the router and the document head.
 - Landscape: `src/hill/`. `scene.ts` draws it, `sketch.ts`, `letters.ts` and `grain.ts` are
@@ -58,7 +63,9 @@ redirect (`public/_redirects`).
   number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
   the last four seconds for a note. It is not part of the build.
 - Operator details and privacy notice: `src/pages/Legal.tsx`.
-- Favicon, touch icon and share picture are plain files in `public/`.
+- Favicon and touch icon are plain files in `public/`. Each page has a share picture in
+  `public/og/`: the homepage's is the top of the real page, a case study's is drawn by
+  `/dev/og.html?p=<project>` on the dev server. `dev/og.tsx` says how to capture them.
 
 Public images use WebP with responsive derivatives and reserved proportions.
 Project pictures load lazily.

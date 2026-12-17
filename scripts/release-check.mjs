@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 const pages = ["legal-notice", "privacy"];
 let unfinished = false;
 for (const page of pages) {
-  const html = await readFile(`dist/${page}/index.html`, "utf8");
+  const html = await readFile(`dist/${page}.html`, "utf8");
   const markers = html.match(/\[[^\]]+\]/g) ?? [];
   for (const marker of markers) {
     unfinished = true;

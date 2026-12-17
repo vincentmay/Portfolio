@@ -73,7 +73,7 @@ export function Team() {
   return (
     <div className="team">
       <div className="cdd">
-        <h3 aria-label={t.title}>
+        <h3>
           <Words text={t.title} seed={83} look="outline" perch={false} />
         </h3>
         <p>{t.values}</p>
