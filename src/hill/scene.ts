@@ -78,227 +78,62 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         }
     }
   }
-  /** The ground was coloured in with a pencil, and further down somebody ran out of patience. */
-  function scribble(
+  /**
+   * The hill is a lump of earth lifted out of the ground. Its underside hangs lowest under the
+   * name and comes up towards the edges, lumpy, gone over once more in pencil, and a few crumbs
+   * have fallen off it.
+   */
+  function underside(
     c: CanvasRenderingContext2D,
     w: number,
-    from: number,
-    deep: number,
-    r: () => number,
-  ) {
-    const wave = (x: number, o: number) =>
-      0.5 + 0.28 * Math.sin(x * 0.0058 + o) + 0.22 * Math.sin(x * 0.0167 + o * 2.3);
-    c.strokeStyle = c.fillStyle = INK;
-    c.lineCap = c.lineJoin = "round";
-    c.beginPath();
-    c.moveTo(0, from - 20);
-    for (let x = 0; x <= w + 8; x += 8)
-      c.lineTo(x, from + deep * (0.05 + 0.13 * wave(x, 1)) + r() * 10);
-    c.lineTo(w, from - 20);
-    c.fill();
-    for (const [gap, width, near, far, o] of [
-      [4, 5, 0.2, 0.42, 1],
-      [7, 3.8, 0.36, 0.66, 2],
-      [13, 2.8, 0.5, 0.84, 3],
-      [27, 2, 0.66, 1, 4],
-    ]) {
-      c.lineWidth = width;
-      c.beginPath();
-      let x = -deep,
-        px = x,
-        py = from;
-      c.moveTo(px, py);
-      for (; x < w + 60; x += gap * (0.6 + r() * 0.8)) {
-        // down, a small turn, and back up again
-        const l = deep * (near + (far - near) * wave(x, o)) * (0.8 + r() * 0.26),
-          low = x + l * (0.56 + r() * 0.12),
-          y = from + l,
-          turn = Math.min(4.5, gap * (0.3 + r() * 0.5)),
-          top = from + deep * 0.04 - r() * 20;
-        c.quadraticCurveTo((px + low) / 2 + (r() - 0.5) * 10, (py + y) / 2, low, y);
-        c.quadraticCurveTo(low + turn * 0.7, y + turn * 0.8, low + turn, y - turn * 0.4);
-        px = x + gap;
-        py = top;
-        c.quadraticCurveTo((low + px) / 2 + (r() - 0.5) * 10, (y + py) / 2, px, py);
-      }
-      c.stroke();
-    }
-  }
-  /**
-   * Roots, in paper colour, like a crack of lightning under the tree: thick at the foot, then
-   * finer and finer, spreading down and out until they fade into the dark. The name sits in
-   * them; around it they thin out unevenly, and a faint glow comes from behind it.
-   * A few of the long ones reach the bottom of the hill, and the pencil line takes over there.
-   */
-  type Exit = { at: [number, number]; lead: number[] };
-  let exits: Exit[] = [];
-  function underground(
-    c: CanvasRenderingContext2D,
     h: number,
-    k: number,
-    r: () => number,
     deep: number,
+    r: () => number,
   ) {
-    const top = $(".top").getBoundingClientRect(),
-      n = $(".name").getBoundingClientRect(),
-      d = c.getTransform().a;
-    const box = {
-        l: n.left - top.left,
-        r: n.right - top.left,
-        t: n.top - top.top,
-        b: n.bottom - top.top,
+    const lump = (x: number) =>
+      Math.sin(x * 0.0063 + 2) * 5 + Math.sin(x * 0.021) * 2.6 + Math.sin(x * 0.057 + 1) * 1.3,
+      under = (x: number) => {
+        const u = (x - cx) / (w * 0.5);
+        return Math.max(dome(x) + 8, h + 6 + (deep - 6) * Math.max(0, 1 - u * u) + lump(x));
       },
-      mid = { x: (box.l + box.r) / 2, y: (box.t + box.b) / 2 };
-    const o = document.createElement("canvas");
-    o.width = c.canvas.width;
-    o.height = c.canvas.height;
-    const x = o.getContext("2d")!;
-    x.setTransform(d, 0, 0, d, 0, 0);
-    x.strokeStyle = BONE;
-    x.lineCap = x.lineJoin = "round";
-    exits = [];
-    let budget = 26000;
-    const bottom = h + deep,
-      foot = ground + 2;
-    /** One root: a jagged walk that keeps drifting down, splits now and then, and fades as it goes. */
-    const grow = (
-      px: number,
-      py: number,
-      dir: number,
-      len: number,
-      w: number,
-      alpha: number,
-      depth: number,
-      long = false,
-    ) => {
-      let walked = 0,
-        lead: number[] | undefined;
-      while (walked < len && budget-- > 0) {
-        const step = 3.5 + r() * 4.5,
-          t = walked / len;
-        dir += (Math.PI / 2 - dir) * (0.012 + t * 0.03) + (r() - 0.5) * (0.55 + depth * 0.08); // crackle, and a slow pull downwards
-        if (py < foot + 30 && dir < 0.15) dir = 0.15;
-        if (py < foot + 30 && dir > Math.PI - 0.15) dir = Math.PI - 0.15; // never up out of the ground
-        const nx = px + Math.cos(dir) * step,
-          ny = py + Math.sin(dir) * step,
-          fade = long ? Math.max(0.55, 1 - t * 0.5) : (1 - t) ** 0.8;
-        x.globalAlpha = alpha * fade;
-        x.lineWidth = Math.max(0.35, w * (1 - t * 0.75));
-        x.beginPath();
-        x.moveTo(px, py);
-        x.lineTo(nx, ny);
-        x.stroke();
-        px = nx;
-        py = ny;
-        walked += step;
-        if (long && py > h + 2) {
-          lead ??= [];
-          lead.push(px, py);
-          if (py > bottom) {
-            exits.push({ at: [px, py], lead });
-            return;
-          }
-        }
-        if (py > bottom + 20 || px < -20 || px > W + 20) return;
-        if (depth < 6 && r() < (depth < 2 ? 0.05 : 0.07) && walked > 12) {
-          const side = r() < 0.5 ? -1 : 1;
-          grow(
-            px,
-            py,
-            dir + side * (0.35 + r() * 0.7),
-            (len - walked) * (0.35 + r() * 0.55),
-            w * (0.45 + r() * 0.2),
-            alpha * (0.75 + r() * 0.2),
-            depth + 1,
-          );
-        }
-      }
-    };
-    const span = Math.min(W * 0.48, (box.r - box.l) * 0.62 + 80);
-    // The big ones, from the foot of the trunk: the outer ones run out under the grass first.
-    for (let i = 0; i < 14; i++) {
-      const u = i / 13,
-        a = Math.PI * (0.92 - u * 0.84) + (r() - 0.5) * 0.12,
-        edge = Math.abs(u - 0.5) * 2;
-      grow(
-        cx + (u - 0.5) * 46 * k,
-        foot + r() * 4,
-        a,
-        (h - ground) * (0.9 + r() * 0.5) + edge * span * 0.9,
-        (2.2 + (1 - edge) * 2.6) * Math.max(0.8, k),
-        0.9,
-        0,
-        i === 1 || i === 4 || i === 9 || i === 12,
-      );
-    }
-    for (let i = 0; i < 26; i++)
-      grow(
-        cx + (r() - 0.5) * 70 * k,
-        foot + 6 + r() * 30,
-        Math.PI / 2 + (r() - 0.5) * 2.4,
-        40 + r() * 160,
-        0.6 + r() * 0.8,
-        0.7,
-        3,
-      ); // the hair round the foot
-    // Thin out unevenly over the letters, so they show through and never cover them.
-    // The soft edge comes from enlarging a tiny mask: Safari has no canvas filters.
-    const tiny = 14,
-      pad = 130,
-      mask = document.createElement("canvas"),
-      m = mask.getContext("2d")!;
-    mask.width = Math.ceil((box.r - box.l + pad * 2) / tiny);
-    mask.height = Math.ceil((box.b - box.t + pad * 2) / tiny);
-    m.setTransform(1 / tiny, 0, 0, 1 / tiny, (pad - box.l) / tiny, (pad - box.t) / tiny);
-    m.fillStyle = "rgba(0,0,0,.55)";
-    m.beginPath();
-    m.roundRect(box.l + 10, box.t + 6, box.r - box.l - 20, box.b - box.t - 12, 40);
-    m.fill();
-    for (let i = 0; i < 18; i++) {
-      const q = r(),
-        bx = box.l + q * (box.r - box.l),
-        by = box.t + (r() < 0.5 ? 0 : box.b - box.t) + (r() - 0.5) * 30;
-      m.globalAlpha = 0.25 + r() * 0.5;
-      m.beginPath();
-      m.ellipse(bx, by, 30 + r() * 70, 14 + r() * 26, (r() - 0.5) * 0.6, 0, 7);
-      m.fill();
-    }
-    x.globalAlpha = 1;
-    x.globalCompositeOperation = "destination-out";
-    x.imageSmoothingQuality = "high";
-    x.drawImage(mask, box.l - pad, box.t - pad, mask.width * tiny, mask.height * tiny);
-    // Near the name they take on its glow.
-    x.globalCompositeOperation = "source-atop";
-    const tint = x.createRadialGradient(
-      mid.x,
-      mid.y + (box.b - box.t) * 0.15,
-      0,
-      mid.x,
-      mid.y + (box.b - box.t) * 0.15,
-      (box.r - box.l) * 0.36,
+      edge: [number, number][] = [];
+    for (let x = -12; x <= w + 12; x += 5) edge.push([x, under(x) + (r() - 0.5) * 2.2]);
+    // Fill the earth down to the edge, then take away whatever lies below it.
+    c.fillStyle = INK;
+    c.beginPath();
+    for (let x = -12; x <= w + 12; x += 5) c.lineTo(x, dome(x) + 4);
+    edge.reverse().forEach(([x, y]) => c.lineTo(x, y));
+    edge.reverse();
+    c.fill();
+    c.globalCompositeOperation = "destination-out";
+    c.beginPath();
+    c.moveTo(-12, h + deep + 400);
+    edge.forEach(([x, y]) => c.lineTo(x, y));
+    c.lineTo(w + 12, h + deep + 400);
+    c.fill();
+    c.globalCompositeOperation = "source-over";
+    // the pencil goes round it once more, not quite on the edge
+    c.strokeStyle = INK;
+    c.lineCap = c.lineJoin = "round";
+    c.globalAlpha = 0.55;
+    c.lineWidth = 1.3;
+    wobbly(
+      c,
+      edge.filter((_, i) => i % 4 === 0).map(([x, y]) => [x, y + 3.5]),
+      r,
+      1.6,
     );
-    tint.addColorStop(0, "rgba(150,152,240,.5)");
-    tint.addColorStop(0.5, "rgba(130,133,232,.16)");
-    tint.addColorStop(1, "rgba(111,114,220,0)");
-    x.fillStyle = tint;
-    x.fillRect(0, 0, W, bottom + 40);
-    // The glow itself, on the ink only, behind the letters.
-    c.save();
-    c.globalCompositeOperation = "source-atop";
-    c.translate(mid.x, mid.y);
-    c.scale(1, 0.3);
-    const glow = c.createRadialGradient(0, 0, 0, 0, 0, (box.r - box.l) * 0.5);
-    glow.addColorStop(0, "rgba(111,114,220,.34)");
-    glow.addColorStop(0.45, "rgba(111,114,220,.12)");
-    glow.addColorStop(1, "rgba(111,114,220,0)");
-    c.fillStyle = glow;
-    c.fillRect(-W, -H * 3, W * 2, H * 6);
-    c.restore();
-    c.save();
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.globalCompositeOperation = "source-atop";
-    c.drawImage(o, 0, 0);
-    c.restore();
+    c.globalAlpha = 1;
+    // crumbs: most of them close under the edge, a few further down
+    for (let i = 0, n = Math.round(w / 26); i < n; i++) {
+      const x = r() * w,
+        fall = 5 + r() ** 2.4 * 70,
+        s = (1 - fall / 80) * (1 + r() * 2.2) + 0.6;
+      if (r() > 0.25 + 0.75 * Math.max(0, 1 - ((x - cx) / (w * 0.5)) ** 2)) continue;
+      c.beginPath();
+      c.ellipse(x, under(x) + fall, s, s * (0.6 + r() * 0.4), r() * 3, 0, 7);
+      c.fill();
+    }
   }
   /** Worn print: fleck the ink with paper. */
   function worn(c: CanvasRenderingContext2D, w: number, curve: Curve, r: () => number) {
@@ -470,6 +305,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     ground = 0,
     radius = 0,
     crown = { x: 0, y: 0 },
+    below = 0,
     hook = { x: 0, y: 0 };
   const dome = (x: number) =>
     ground + ((x - cx) / (W * 0.5)) ** 2 * H * 0.115 + Math.sin(x * 0.013) * 3;
@@ -484,13 +320,14 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     radius = Math.min(h * 0.37, w * 0.46, ground - 70);
     crown = { x: cx, y: ground - radius * 0.94 };
     sky(c, w, h, ground, seeded(77));
-    const r = seeded(21),
-      k = radius / 290;
+    let r = seeded(21);
+    const k = radius / 290;
     meadow(c, w, h + 12, dome, r, (x) =>
       Math.abs(x - cx) < 90 ? 0 : Math.abs(x - cx) < radius * 0.8 ? 1 : 2,
     );
-    scribble(c, w, h, Math.min(all - h, 150), r);
-    // Tree: five hand-placed boughs, then they branch on their own
+    // Tree: five hand-placed boughs, then they branch on their own. It has dice of its own, so
+    // the ground can change without the tree changing.
+    r = seeded(8);
     let d = "";
     const grow = (
       x: number,
@@ -587,8 +424,10 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
     c.globalAlpha = 1;
     c.globalCompositeOperation = "source-over";
+    const deep = Math.max(30, Math.min(h * 0.11, w * 0.16, 110, all - h - 90)); // crumbs stay on the canvas
+    underside(c, w, h, deep, r);
+    below = h + deep + 80; // under the hill and its crumbs
     worn(c, w, dome, r);
-    underground(c, h, k, r, Math.min(all - h, 150) * 0.8);
     hook = { x: right[5][0] - 2, y: right[5][1] + 3 };
     const small = w < 700,
       from = small ? 8 : w * 0.06;
@@ -661,7 +500,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     main: boolean;
     y0: number;
     y1: number;
-    faint: boolean;
   };
   let roots: Root[] = [],
     mains: Root[] = [],
@@ -695,16 +533,11 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       w: number,
       main: boolean,
       shoots: number,
-      lead?: number[],
-      faint = false,
-      hug = faint,
+      hug = false,
     ) => {
-      const p: number[] = lead ? [...lead] : [...from];
-      let [x, y] = lead ? [lead[lead.length - 2], lead[lead.length - 1]] : from,
-        dir =
-          lead && lead.length > 3
-            ? Math.atan2(y - lead[lead.length - 3], x - lead[lead.length - 4])
-            : Math.atan2(via[0][1] - y, via[0][0] - x);
+      const p: number[] = [...from];
+      let [x, y] = from,
+        dir = Math.atan2(via[0][1] - y, via[0][0] - x);
       for (const [tx, ty] of via)
         for (let n = 0, nearest = 1e9, best = 0, set = dir; n < 600; n++) {
           const left = Math.hypot(tx - x, ty - y);
@@ -735,7 +568,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         y0 = Math.min(y0, p[i]);
         y1 = Math.max(y1, p[i]);
       }
-      const strand = { pts: new Float32Array(p), w, main, y0, y1, faint };
+      const strand = { pts: new Float32Array(p), w, main, y0, y1 };
       if (main) mains.push(strand);
       if (main || p.length < 260) roots.push(strand);
       else
@@ -747,7 +580,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
             lo = Math.min(lo, part[i]);
             hi = Math.max(hi, part[i]);
           }
-          roots.push({ pts: new Float32Array(part), w, main, y0: lo, y1: hi, faint });
+          roots.push({ pts: new Float32Array(part), w, main, y0: lo, y1: hi });
         } // long ones in pieces, so only what is on screen is drawn
       for (let i = 10; i < p.length - 4; i += 2)
         if (r() < shoots) {
@@ -763,68 +596,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         }
       return strand;
     };
-    // They carry on where the roots leave the hill, on both sides of the name, and meet at the star.
+    // The line starts at the star under the hill.
     mains = [];
-    const out: Exit[] = exits.length
-        ? exits
-        : [
-            { at: [cx - 40, H], lead: [] },
-            { at: [cx + 40, H], lead: [] },
-          ],
-      lead = (e: Exit) => (e.lead.length > 3 ? e.lead : undefined);
-    const sides = [out.filter((e) => e.at[0] < cx), out.filter((e) => e.at[0] >= cx)].map((list) =>
-      (list.length ? list : out)
-        .slice()
-        .sort((a, b) => Math.abs(a.at[0] - cx) - Math.abs(b.at[0] - cx)),
-    );
-    const outer = sides.map((list) => list[list.length - 1]),
-      inner = sides.map((list) => list[0]);
-    for (const [i, e] of out.entries()) {
-      if (outer.includes(e) || inner.includes(e)) continue;
-      const [ex, ey] = e.at,
-        s = ex < cx ? -1 : 1,
-        l = (0.3 + r() * 0.5) * Math.min(H, 900);
-      walk(
-        e.at,
-        [
-          [ex + s * l * (0.1 + r() * 0.3), ey + l * 0.5],
-          [ex + s * l * (r() - 0.2) * 0.5, ey + l + 40],
-        ],
-        1.1 + r() * 1.2 * (i % 2 ? 1 : 0.6),
-        false,
-        0.05,
-        lead(e),
-      );
-    }
-    // The ones nearest the middle meet at the star. The outermost go on down the margins, all the way to the bottom.
-    for (const [i, e] of inner.entries()) {
-      const [ex, ey] = e.at,
-        s = i ? 1 : -1;
-      walk(
-        e.at,
-        [
-          [ex + s * 20, (ey + seedAt.y) / 2 - 40],
-          [seedAt.x + s * 14, seedAt.y - 90],
-          [seedAt.x + s * 3, seedAt.y - 26],
-        ],
-        i ? 2.8 : 3.4,
-        true,
-        0.07,
-        lead(e),
-      );
-    }
-    const band = W < 700 ? [3, gutter] : [W * 0.012, gutter],
-      bottom = floor > 1e8 ? root.offsetHeight : floor + 40;
-    for (const [i, e] of outer.entries()) {
-      if (inner.includes(e)) continue;
-      const s = i ? 1 : -1,
-        edge = (t: number) => (s < 0 ? t : W - t),
-        via: [number, number][] = [];
-      for (let y = e.at[1] + 160 + r() * 200; y < bottom; y += 380 + r() * 340)
-        via.push([edge(band[0] + r() * (band[1] - band[0])), y]);
-      via.push([edge(band[0] + (band[1] - band[0]) * 0.5), bottom]);
-      walk(e.at, via, W < 700 ? 1 : 1.5, false, 0.02, lead(e), true);
-    }
     let from: [number, number] = [seedAt.x, seedAt.y + 40];
     const phone = W < 821,
       wide = matchMedia("(min-width: 1200px)").matches; // notes in the margin, as in styles.css
@@ -845,8 +618,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
           2.6,
           true,
           0,
-          undefined,
-          false,
           true,
         ).pts;
         from = [down[down.length - 2], down[down.length - 1]];
@@ -969,7 +740,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
               [q, s] = at(Math.min(b, i + 1));
             x.quadraticCurveTo(u, v, (u + q) / 2, (v + s) / 2);
           }
-          x.globalAlpha = alpha * (r.main ? 1 : r.faint ? 0.5 : 0.75);
+          x.globalAlpha = alpha * (r.main ? 1 : 0.75);
           x.lineWidth = r.w * width * (1 - part * (r.main ? 0.05 : 0.2));
           x.stroke();
         }
@@ -992,7 +763,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     const reach = top + h * 0.9;
     if (reach > front) {
       front = reach;
-      sheet.style.transform = `translateY(${(front - 130).toFixed(0)}px)`;
+      sheet.style.transform = `translateY(${Math.max(front - 130, below).toFixed(0)}px)`; // never over the hill
     } // they grow down as you read
     const a = Math.floor(top / BAND),
       b = Math.min(last, Math.floor((top + h) / BAND));
@@ -1127,7 +898,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       host: root,
       signal,
       theme: { paper: BONE, lead: INK, ginger: INDIGO },
-      halo: (y) => (y > ground && y < H * 1.2) || y > floor,
+      halo: (y) => (y > ground && y < below - 80) || y > floor,
       scenery: { canvas: $<HTMLCanvasElement>("#land"), trunk: $("#trunk") },
     });
     home.star = star;
