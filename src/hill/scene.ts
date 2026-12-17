@@ -620,10 +620,11 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
 
   // ------------------------------------------------------------------ the star on its thread
   /** It hangs just high enough for a cat on her hind legs. Both of them know about it. */
-  const star = new Star(INK, calm, signal, 30),
-    unit = Math.min(1.12, Math.max(0.74, innerWidth / 1300));
-  const hang = () =>
+  const star = new Star(INK, calm, signal, 30);
+  const hang = () => {
+    const unit = Math.min(1.12, Math.max(0.74, innerWidth / 1300)); // as big as the cats are at this width
     star.hang($(".top"), hook.x, hook.y, Math.max(26, dome(hook.x) - 100 * unit - hook.y - 25));
+  };
 
   // ------------------------------------------------------------------ the second hill, with the mailbox
   let floor = 1e9;

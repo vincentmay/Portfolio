@@ -291,7 +291,8 @@ export function peek(
   snap(resident);
   resident.do("peek", 3.5, () => {
     if (resident.veil) resident.veil.out = true;
-    walk(resident, tree.x - l.left + side * between(135, 190) * resident.size, "walk", then);
+    const x = resident.veil?.x ?? tree.x; // the window may have changed size since
+    walk(resident, x - ledge(on).left + side * between(135, 190) * resident.size, "walk", then);
   });
 }
 
@@ -312,8 +313,9 @@ export function hide(resident: Resident) {
   )
     return false;
   walk(resident, at + s * gap, "walk", () => {
-    resident.veil = { ...tree, side: s };
-    walk(resident, at - s * gap, "sneak", () => {
+    const now = resident.world.tree() ?? tree; // the window may have changed size since
+    resident.veil = { ...now, side: s };
+    walk(resident, now.x - ledge(on).left - s * 82 * resident.size, "sneak", () => {
       const side = random() < 0.65 ? -s : s;
       resident.do("front", between(0.8, 1.6), () =>
         peek(resident, on, side, () => {

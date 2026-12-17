@@ -201,13 +201,13 @@ export class Resident {
     readonly world: Household,
     readonly name: Name,
     coat: Coat,
-    readonly size: number,
+    public size: number,
   ) {
     this.cat = new Cat(coat, world.theme);
-    this.canvas.style.cssText = `position:absolute;left:0;top:0;width:${BOX * size}px;height:${BOX * size}px;pointer-events:none;will-change:transform`;
-    this.handle.style.cssText = `position:absolute;left:0;top:0;width:${78 * size}px;height:${88 * size}px;border-radius:40%;pointer-events:auto;cursor:grab;touch-action:pan-y;will-change:transform;-webkit-tap-highlight-color:transparent;user-select:none`;
+    this.canvas.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;will-change:transform`;
+    this.handle.style.cssText = `position:absolute;left:0;top:0;border-radius:40%;pointer-events:auto;cursor:grab;touch-action:pan-y;will-change:transform;-webkit-tap-highlight-color:transparent;user-select:none`;
     this.handle.title = name;
-    this.resize();
+    this.resize(size);
     this.handle.addEventListener("pointermove", (e) => {
       if (this.mode !== "ground" || e.buttons) return;
       if (this.petting < 0.05 && this.ear.t < 5)
@@ -256,9 +256,16 @@ export class Resident {
   }
   /** Where her feet are on her canvas. When her tail hangs down a long way they move up, so that it always fits. */
   oy = OY;
-  resize() {
-    this.dpr = min(small ? 1.5 : 2, devicePixelRatio || 1);
-    this.canvas.width = this.canvas.height = Math.round(BOX * this.size * this.dpr);
+  /** A new window: she is drawn at `size` from now on, and nothing gets the old one again. */
+  resize(size = this.size) {
+    const dpr = min(small ? 1.5 : 2, devicePixelRatio || 1);
+    if (size === this.size && dpr === this.dpr && this.canvas.style.width) return;
+    this.size = size;
+    this.dpr = dpr;
+    this.canvas.width = this.canvas.height = Math.round(BOX * size * this.dpr);
+    Object.assign(this.canvas.style, { width: `${BOX * size}px`, height: `${BOX * size}px` });
+    Object.assign(this.handle.style, { width: `${78 * size}px`, height: `${88 * size}px` });
+    this.frame = 1;
   }
   get marla() {
     return this.name === "Marla";
