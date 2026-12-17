@@ -155,6 +155,7 @@ export function join(limb: Part, paw: Part): Part {
     path,
     color: limb.color,
     marks: limb.marks,
+    skin: limb.skin,
     foot: paw.path,
     root: limb.root,
     belly: limb.belly,
@@ -548,6 +549,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
     { skin, edge, turn, path, root: rest, belly } = drawLimb(cat, k, L.j);
   const leg: Part = {
     path,
+    skin,
     color,
     root: rest,
     belly,
