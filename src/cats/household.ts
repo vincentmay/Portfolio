@@ -14,7 +14,9 @@
  *   data-perch="4"   a surface to stand on, with an optional offset in pixels
  *   data-kind        branch, project, text or ground. Guessed if it is missing
  *   data-scratch     something upright that is nice to scratch
- *   data-cue="#id"   a spot beside a call to action; data-wait is how long to let people look first
+ *   data-cue="sel"   a spot beside a call to action, and the part of it she taps; data-wait is how long to let people look first
+ *   data-for="Marla" her own desk: she likes it, the other one leaves it to her
+ *   data-dress       a part of the page where they are at work, and wear their outfits
  */
 import { theme, type Theme } from "./rig/look";
 import { OX, Resident } from "./resident";
@@ -26,7 +28,7 @@ import type { Star } from "../hill/star";
 import { between, clamp } from "./motion";
 import { calm } from "./device";
 import { decide, direct, settle, startle } from "./mind/decide";
-import { inView, kindOf, ledge } from "./ledges";
+import { inView, kindOf, ledge, ledges, remeasure } from "./ledges";
 import { admire } from "./play/star";
 import { peek, place } from "./moves/travel";
 import { drawResident } from "./moves/draw";
@@ -60,10 +62,12 @@ export class Household {
   readonly impact: Impact;
   readonly layer = document.createElement("div");
   readonly perches: HTMLElement[];
+  /** Parts of the page where they are at work, and dress for it (`data-dress`). */
+  readonly office: HTMLElement[];
   readonly fx: Fx;
   readonly fly: Fly;
-  /** Who turned up last and how, so the next one does it differently. */
-  appeared = { at: 0, kind: "" };
+  /** When the last one turned up, and the last two ways they did it, so the next one does it differently. */
+  appeared = { at: 0, kinds: [] as string[] };
   mouse = false;
   readonly restore = new WeakMap<HTMLElement, () => void>();
   pointer = { x: view.w / 2, y: view.h / 2 };
@@ -94,7 +98,8 @@ export class Household {
       "position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:40";
     options.host.append(this.layer);
     this.perches = [...options.host.querySelectorAll<HTMLElement>("[data-perch]")];
-    const size = (options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
+    this.office = [...options.host.querySelectorAll<HTMLElement>("[data-dress]")];
+    const size = this.scale;
     this.marla = new Resident(this, "Marla", "tabby", size);
     this.manuka = new Resident(this, "Manuka", "calico", size);
     this.cats = [this.marla, this.manuka];
@@ -143,10 +148,7 @@ export class Household {
     );
     addEventListener(
       "resize",
-      () => {
-        look();
-        for (const c of this.cats) c.resize();
-      },
+      () => this.refit(),
       { signal },
     );
     for (const el of this.perches) {
@@ -161,7 +163,8 @@ export class Household {
         );
       if (!el.dataset.cue) continue;
       this.waited.set(el, 0);
-      document.querySelector<HTMLElement>(el.dataset.cue)!.addEventListener(
+      const part = document.querySelector(el.dataset.cue)!;
+      (part.closest("a, button") ?? part).addEventListener(
         "click",
         () => {
           // finally
@@ -230,6 +233,56 @@ export class Household {
     };
     requestAnimationFrame(loop);
     return this;
+  }
+  /** How big they are drawn: in step with the hill, which grows with the window. */
+  private get scale() {
+    return (this.options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
+  }
+  /**
+   * The window changed size, and the page with it. Everybody stays where she was on her ledge,
+   * as far along it as before, at the new scale. Whoever was behind the tree stays behind it,
+   * where it stands now.
+   */
+  private refit() {
+    look();
+    const before = ledges,
+      now = performance.now();
+    remeasure();
+    this.rects = new WeakMap();
+    const size = this.scale,
+      tree = this.tree(),
+      /** How much longer a ledge got. Only what was measured just now says how long it was. */
+      stretch = (el?: HTMLElement) => {
+        const was = el && before.get(el);
+        return el && was?.width && now - was.at < 1000 ? ledge(el).width / was.width : 1;
+      };
+    for (const c of this.cats) {
+      const k = stretch(c.perch),
+        grow = size / c.size,
+        v = c.veil,
+        left = c.x - c.along;
+      // behind the tree she keeps her distance from the trunk, not her share of the ledge
+      const at =
+        v && tree && c.perch
+          ? (a: number) => tree.x - ledge(c.perch!).left + (left + a - v.x) * grow
+          : (a: number) => a * k;
+      c.along = at(c.along);
+      if (c.goal !== undefined) c.goal = at(c.goal);
+      if (v && tree) c.veil = { ...v, x: tree.x, half: tree.half };
+      if (c.flight) {
+        c.flight.along *= stretch(c.flight.to);
+        c.flight.lift *= grow;
+        if (c.flight.low) c.flight.low *= grow;
+      }
+      c.low *= grow;
+      c.resize(size);
+    }
+    const k = stretch(this.toy.perch);
+    this.toy.refit(size, k);
+    if (this.shunt) {
+      this.shunt.from *= k;
+      this.shunt.step *= k;
+    }
   }
   /** Milliseconds between two looks. Whatever crosses the page gets every picture the screen can show up to 120 a second, a paw gets 60, and a sleeping cat 30. */
   private get beat() {

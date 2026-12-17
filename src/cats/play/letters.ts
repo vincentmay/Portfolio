@@ -3,7 +3,7 @@ import { between, clamp, ease, mix, toward } from "../motion";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import type { Resident } from "../resident";
-import { course, crooked, kindOf, ledge, ledges, runAlong } from "../ledges";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong } from "../ledges";
 import { calm } from "../device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
@@ -426,51 +426,49 @@ export function reshape(home: Household, word: HTMLElement) {
     c.along += d;
     if (c.goal !== undefined)
       c.goal += c.loose ? d : clamp(c.goal + d, 12, max(12, now.width - 12)) - c.goal;
-    if (word === course || c.low || c.act === "coyote" || c.loose) continue;
+    if ((word === course && home.hunt?.c === c) || c.low) continue; // speed carries the hunter, nobody else
+    if (c.goal !== undefined && !holds(word, c.goal, c.size))
+      c.goal = foothold(word, c.goal, c.size) ?? c.goal; // where she was going is gone: the next letter along
+    if (c.loose) continue;
     const e = 10 * c.size;
-    if (c.along < e || c.along > now.width - e) stumble(home, c);
+    if (c.along < e || c.along > now.width - e || !holds(word, c.along, c.size)) stumble(home, c);
   }
 }
 
-/** The letter under her is gone. She has not noticed yet. Now she has. Back to the nearest one that is still there, on nothing but speed, or down. */
+/** The letter under her is gone. She jumps for the nearest one that is still there, and then has a look down the hole. Or down she goes. */
 export function stumble(home: Household, c: Resident, then?: () => void) {
   const on = c.perch;
   if (!on) return;
-  c.loose = true;
+  c.loose = true; // nobody moves her about while she finds her feet
   c.goal = c.errand = undefined;
   c.zoomies = 0;
-  if (["chomp", "buzzed", "cupped"].includes(c.act)) return; // not while she is eating
   c.emote("what");
-  c.do("coyote", 1, () => {
-    if (course === on) {
-      runAlong();
-      reshape(home, on);
-    }
-    const l = ledge(on),
-      best = glyphs(home, on)
-        .filter((g) => !g.dataset.down)
-        .map((g) => {
-          const r = g.getBoundingClientRect();
-          return r.left + view.x + r.width / 2 - l.left;
-        })
-        .sort((a, b) => abs(a - c.along) - abs(b - c.along))[0];
-    if (best !== undefined && l.width > 70 * c.size && abs(best - c.along) < 420 * c.size) {
-      c.face(best - c.along);
-      c.do("rev", 0.3, () =>
-        walk(c, best, "run", () => {
-          c.loose = false;
-          if (then) then();
-          else c.do("phew", 2.1, () => c.do("front", 2));
-        }),
-      );
-      return;
-    }
-    c.loose = false;
-    c.perch = undefined;
-    c.mode = "drop";
-    c.vx = c.vy = 0;
-    c.do("fall", 1e9); // gravity remembers
-  });
+  if (["chomp", "buzzed", "cupped"].includes(c.act) && home.fly.mode === "held")
+    home.fly.free(c.x + c.cat.facing * 16 * c.size, c.y - 60 * c.size, c.size); // her mouth falls open. out it gets
+  if (course === on) {
+    runAlong();
+    reshape(home, on);
+  }
+  c.loose = false;
+  const l = ledge(on),
+    best = foothold(on, c.along, c.size),
+    hole = { x: c.x, y: c.y + 30 * c.size };
+  if (best !== undefined && l.width > 70 * c.size && abs(best - c.along) < 420 * c.size) {
+    c.face(best - c.along);
+    c.errand =
+      then ??
+      (() => {
+        c.face(hole.x - c.x);
+        c.watch = { ...hole, t: 1.4 };
+        c.do("peer", 1.2, () => c.do("phew", 2.1, () => c.do("front", 2)));
+      }); // where was that
+    leap(c, on, undefined, best, true, true, 0.6);
+    return;
+  }
+  c.perch = undefined;
+  c.mode = "drop";
+  c.vx = c.vy = 0;
+  c.do("fall", 1e9); // gravity remembers
 }
 
 /** A letter that fell over and can be put back, in view. */

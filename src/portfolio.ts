@@ -682,10 +682,27 @@ export const words = {
   source: "Source code",
   demo: "Explore the workflow",
   aboutBody: [
-    "I’m a full-stack developer at GFOS mbH, working on business software with Java, React, and TypeScript. Based in Hattingen, Germany, I also design and build independent tools and web products.",
-    "My own projects go from idea to release. Lemma turns course material into cited answers and practice, Kiming follows esports and chess with its own ratings, POVLINE brings live discovery and viewing together, and Blockwright gives coding agents a creative toolchain.",
+    "I’m a full-stack developer at GFOS mbH in Hattingen, Germany, building business software with Java, React, and TypeScript. In my own time I design and build independent products and take them from the first idea to release.",
     "I’m looking for a product engineering role where I can own features from the initial problem through release, work directly with users, and keep improving the result. I care about clear interfaces and reliable systems.",
+    "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
+  team: {
+    title: "Cat-Driven Development",
+    /** After the Agile Manifesto: what they value, over what everyone else does. */
+    values: "We have come to value",
+    manifesto: [
+      ["Naps", "meetings"],
+      ["Breakfast at 6:00", "the backlog"],
+      ["Sitting on the keyboard", "code review"],
+    ],
+    members: [
+      { name: "Marla", role: "Chief Executive Officer" },
+      { name: "Manuka", role: "Chief Operating Officer" },
+    ],
+    normie: "average dev",
+    chart:
+      "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
+  },
   contactBody:
     "For product engineering roles, collaboration, or questions about these projects, contact me by email.",
   legal: "Legal notice / Impressum",
