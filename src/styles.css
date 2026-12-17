@@ -62,6 +62,149 @@ img {
 .skip:focus {
   transform: none;
 }
+/* Pencil on screenshots (src/pages/Marked.tsx): loops and arrows, with notes beside or under. */
+.marked .board {
+  --pad: clamp(8px, 1vw, 14px);
+  position: relative;
+}
+.marked .pic {
+  display: block;
+}
+.marks {
+  position: absolute;
+  z-index: 1;
+  top: var(--pad);
+  left: var(--pad);
+  width: calc(100% - 2 * var(--pad));
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+.marks path {
+  fill: none;
+  stroke: var(--indigo);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+}
+.marks .no {
+  fill: var(--indigo);
+}
+.marks text {
+  fill: var(--bone);
+  font: 800 22px Manrope, sans-serif;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px 36px;
+  margin: 30px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: note;
+  font-weight: 650;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.notes li {
+  counter-increment: note;
+  display: flex;
+  gap: 12px;
+}
+.notes li::before {
+  content: counter(note);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--indigo);
+  color: var(--bone);
+  font-size: 13px;
+  font-weight: 800;
+}
+.marks .to {
+  display: none;
+}
+@media (max-width: 820px) {
+  .marks path {
+    stroke-width: 6;
+  }
+  .marks circle {
+    r: 32px;
+  }
+  .marks text {
+    font-size: 38px;
+  }
+}
+@media (min-width: 1200px) {
+  .margin .marks .no,
+  .margin .notes li::before {
+    display: none;
+  }
+  .margin .marks .to {
+    display: inline;
+  }
+  .margin .notes {
+    margin: 0;
+  }
+  .margin .notes li {
+    position: absolute;
+    top: calc(var(--pad) + var(--y) * (100% - 2 * var(--pad)));
+    width: var(--note);
+    translate: 0 -0.75em;
+    background: var(--bone);
+    box-shadow: 0 0 8px 6px var(--bone);
+  }
+  .margin .notes .left {
+    right: calc(100% + 48px);
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .margin .notes .right {
+    left: calc(100% + 48px);
+  }
+}
+.marked.later .marks path {
+  stroke-dashoffset: 1.01;
+}
+.marked.later :is(.marks .no, .notes li) {
+  opacity: 0;
+}
+.marked.now .marks path {
+  animation: ink 0.7s calc(0.1s + var(--i) * 0.45s) ease-out both;
+}
+.marked.now .marks .to {
+  animation-delay: calc(0.55s + var(--i) * 0.45s);
+}
+.marked.now :is(.marks .no, .notes li) {
+  animation: show 0.4s calc(0.8s + var(--i) * 0.45s) both;
+}
+@media print {
+  .marked.later .marks path {
+    stroke-dashoffset: 0;
+  }
+  .marked.later :is(.marks .no, .notes li) {
+    opacity: 1;
+  }
+}
+@keyframes ink {
+  from {
+    stroke-dashoffset: 1.01;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
 ::view-transition-old(root) {
   animation: page-out 0.16s ease both;
 }

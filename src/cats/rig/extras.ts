@@ -70,7 +70,7 @@ export function drawBrawl(cat: Cat, ctx: CanvasRenderingContext2D, t: number) {
       earL: 0.5,
       earR: 0.5,
     };
-    drawHead(cat, k, 0, 0, side);
+    drawHead(cat, k, 0, 0, side, false, true);
     c.restore();
   }
   const n = 11,
