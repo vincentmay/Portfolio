@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cat body prototypes</title>
+    <style>
+      body { margin: 0; background: #e8e4da; font: 14px system-ui, sans-serif; color: #26211d; }
+      header { padding: 10px 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      button { font: inherit; padding: 5px 10px; border: 1px solid #26211d; background: #f1eee6; border-radius: 6px; cursor: pointer; }
+      button.on { background: #26211d; color: #f1eee6; }
+      main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px 16px; }
+      figure { margin: 0; }
+      figcaption { font-weight: 600; margin: 4px 0; }
+      canvas { width: 100%; aspect-ratio: 16 / 10; background: #f1eee6; border-radius: 8px; display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <span id="anims"></span>
+      <button id="pause">Pause</button>
+      <label>Speed <input id="speed" type="range" min="0.1" max="1" step="0.05" value="1" /></label>
+      <label>Time <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" style="width: 240px" /></label>
+    </header>
+    <main>
+      <figure><figcaption>A: 3D skeleton, pencil on canvas</figcaption><canvas id="a"></canvas></figure>
+      <figure><figcaption>B: Blender model in Three.js</figcaption><canvas id="b"></canvas></figure>
+    </main>
+    <script type="module" src="./proto/main.ts"></script>
+  </body>
+</html>
