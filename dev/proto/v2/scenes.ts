@@ -172,7 +172,7 @@ export const SCENES: Scene[] = [
       wait(1.1),
       set((c) => (c.wiggle = 0)),
       wait(0.15),
-      leap(27, 0, 22, 0.4),
+      leap(27, 0, 14, 0.36),
       // got it: she stays low over it, tail down and twitching
       all(pose("crouch", 1.4), look(0, -0.55, 0.5)),
       set((c) => (c.ears = 0.1)),

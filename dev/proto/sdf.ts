@@ -113,7 +113,7 @@ uniform float uTime;
 uniform vec4 uBox;          // x0, x1, z front, z back
 uniform float uBoxH;        // 0: no box
 uniform vec4 uShadow;       // x, y, radius x, strength
-uniform int uStyle;         // 0 ink bean, 1 pencil, 2 silhouette, 3 soft cel
+uniform int uStyle;         // 0 ink bean, 1 pencil, 2 flat shapes, 3 soft cel
 uniform vec4 uToy;          // Fischy: x, y, angle, shown
 
 const vec3 MUZ_C = vec3(.6, -.4, 0.), MUZ_R = vec3(.46, .36, .52);
@@ -152,7 +152,6 @@ vec3 colour(float c){
 // codes: 0 base, 1 white, 2 warm, 7 belly; 3 calico tail, 4 tabby trunk, 5 tabby leg, 6 tabby tail;
 // the fraction carries the part's index along its chain
 vec3 partColour(float c, float h, vec2 p, vec2 a, vec2 b, float r){
-  if (uStyle == 2) return uCol[1];
   float kind = floor(c + .001), u = fract(c) * 100. + h;
   // tail segments are halved: two per bone
   if (kind == 3. || kind == 6.) u *= .5;
@@ -291,14 +290,13 @@ void main(){
       wh = max(wh, smoothstep(aa, -aa * .2, dw) * (1. - t * .6));
     }
     vec2 gd = vec2(dFdx(d), dFdy(d));
-    if (uStyle == 2) wh = 0.;
     if (d > lw * (uStyle == 1 ? 1.5 : 1.) + (uStyle == 1 ? 1. : 0.) + aa){
       c = mix(c, uCol[0] * .4 + vec3(.35), wh * .8);
       continue;
     }
     // coat patches on this layer
     for (int s = 0; s < ${MAXS}; s++){
-      if (s >= uNS || uStyle == 2) break;
+      if (s >= uNS) break;
       if (int(uSL[s]) != L) continue;
       float n = noise(p * .35 + uS[s].xy * .1) - .5;
       float ds = length(p - uS[s].xy) - uS[s].z - n * 1.8;
@@ -316,7 +314,7 @@ void main(){
       vec3 mr = uHRad * MUZ_R, m0 = (l0 - uHRad * MUZ_C) / mr, md = ld / mr;
       float Am = dot(md, md), Bm = dot(m0, md), Cm = dot(m0, m0) - 1., dM = Bm*Bm - Am*Cm;
       float tM = dM > 0. ? (-Bm - sqrt(dM)) / Am : 1e9;
-      if (tM < tH - .5 && uStyle != 2){
+      if (tM < tH - .5){
         // the muzzle: pale, with the nose on its top front and the mouth under it
         vec3 sm = normalize(m0 + md * tM);
         vec3 mc = uFace.x < .5 ? uCol[2] : uCol[8];
@@ -368,7 +366,7 @@ void main(){
           float chin = length((s - normalize(vec3(.75, -.68, 0.))) * vec3(1., 1., .9)) - .3;
           if (chin < 0.) face = uCol[2];
         }
-        col = uStyle == 2 ? uCol[1] : face;
+        col = face;
         // eyes
         for (int e = 0; e < 2; e++){
           float side = e == 0 ? 1. : -1.;
@@ -399,7 +397,7 @@ void main(){
           vec4 A = uEars[e*2], B = uEars[e*2+1];
           vec2 cen = (A.xy + A.zw + B.xy) / 3.;
           float di = tri(p, mix(A.xy, cen, .45), mix(A.zw, cen, .45), mix(B.xy, cen, .3));
-          if (B.z > 0. && di < 0. && uStyle != 2) col = mix(col, uCol[5], B.z);
+          if (B.z > 0. && di < 0.) col = mix(col, uCol[5], B.z);
         }
       }
     }
@@ -414,8 +412,12 @@ void main(){
       ink = vec3(.2, .18, .17);
       col = mix(col, paper, .07);
     } else if (uStyle == 2){
-      // silhouette: one shape, no lines inside or out
-      ink = col;
+      // flat shapes: the coat as cut paper, no lines inside or out; white parts are brighter than the
+      // paper and keep a soft grey edge, so a white paw never melts into the page
+      float lum = dot(col, vec3(.3, .59, .11));
+      if (lum > .8) col = vec3(1., .995, .985);
+      ink = lum > .8 ? vec3(.78, .75, .71) : col;
+      lwx = lw * .7;
     } else if (uStyle == 3){
       // soft cel: no black line; a shadow band on the side away from the light, the edge a darker coat
       float gl2 = length(gd);
@@ -428,7 +430,7 @@ void main(){
     float fill = 1. - smoothstep(-aa, aa, d);
     float edge = 1. - smoothstep(lwx - aa, lwx + aa, abs(d));
     c = mix(c, col, fill);
-    c = mix(c, ink, edge * line + edge * (1. - line) * step(0., d));
+    c = mix(c, ink, edge * line);
     c = mix(c, d < 0. ? uCol[2] * .97 : uCol[0] * .4 + vec3(.35), wh * .85);
   }
   // the ledge's front face is nearer than she is
@@ -461,7 +463,7 @@ export class DrawSDF {
   floor = 0.2;
   /** World x at the centre of the canvas. */
   panX = 0;
-  /** 0 ink bean, 1 pencil, 2 silhouette, 3 soft cel. */
+  /** 0 ink bean, 1 pencil, 2 flat shapes, 3 soft cel. */
   style = 0;
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -600,7 +602,7 @@ export class DrawSDF {
 
     // legs: far side behind the body, near side in front
     for (const l of s.legs) {
-      const R = l.fore ? [7, 5.3, 4.2, 3.6, 3.8] : [11, 7.8, 4.8, 3.6, 3.8];
+      const R = l.fore ? [7, 4.5, 3.6, 3.1, 3.5] : [10.5, 6.6, 4, 3.1, 3.5];
       if ((l.tuck ?? 0) > 0.6) {
         // a loaf: the forelegs are folded away under her chest, only the paws peek out
         body.push(cap(l.low, add(l.toe, [0, R[4] * 0.6, 0]), R[4] * 0.9, R[4] * 0.9, tabby ? 7 : 1));
@@ -611,12 +613,14 @@ export class DrawSDF {
       const leg = (i: number) => (tabby ? 5 + i / 100 : 0),
         // a foreleg grows out of the body below the shoulder blade, which melts into the chest
         prims = [
-          ...(l.fore ? [] : [cap(l.top, l.root, R[0], R[1], leg(0), near ? 1 : 0)]),
+          ...(l.fore ? [] : [cap(l.top, l.root, R[0], R[1], 0, near ? 1 : 0)]),
           cap(l.root, l.mid, R[1], R[2], leg(1), l.fore && near ? 0.5 : 0),
           cap(l.mid, l.low, R[2], R[3], leg(2)),
           cap(l.low, add(toe, mul(l.paw, 1.5)), R[3] + 0.3, R[4], tabby ? 7 : 1),
         ];
-      layers.push({ z: depth(l.root) + (near ? 0 : -50), k: 3, prims });
+      // a foreleg reaching up in front of her face is nearer than the head
+      const reaching = l.fore && near && dot(sub(l.toe, s.head), s.fwd) > 13;
+      layers.push({ z: depth(l.root) + (near ? (reaching ? 40 : 0) : -50), k: 3, prims });
     }
     // tail: the part near the body melts into it, the rest stacks by depth
     const tailBody: Prim[] = [],
@@ -703,7 +707,7 @@ export class DrawSDF {
         tip = on(-0.05 + e * 0.22 - max(0, -e) * 0.35, 1.45 + min(0, e) * 0.5 + max(0, e) * 0.06, 0.72 + max(0, -e) * 0.45),
         n = norm(cross(sub(b2, b1), sub(tip, b1))),
         f = dot(n, VIEW) * side;
-      E.push(...to2(b1), ...to2(b2), ...to2(tip), max(0, min(1, f * 2.5)), 0);
+      E.push(...to2(b1), ...to2(b2), ...to2(tip), max(0, min(1, f * 2.5)) * max(0, min(1, (dot(fwd, VIEW) + 0.1) / 0.4)), 0);
     }
     gl.uniform4fv(u("uEars"), E);
     gl.uniform2f(u("uFace"), this.coat.face, face.open);

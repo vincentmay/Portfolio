@@ -52,7 +52,7 @@ function hold(to: number) {
 scrub.oninput = () => hold(+scrub.value * scene.length);
 const cam = { zoom: 210, follow: 0 };
 const styles = $("styles");
-["Ink bean", "Pencil", "Silhouette", "Soft cel"].forEach((name, i) => {
+["Ink bean", "Pencil", "Flat shapes", "Soft cel"].forEach((name, i) => {
   const b = document.createElement("button");
   b.textContent = name;
   b.onclick = () => {

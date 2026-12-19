@@ -61,7 +61,7 @@ export const POSES = {
     pelvis: [-10, 12, 0],
     chest: [13, 44, 0],
     head: [6, 16, 0],
-    homes: homes(18, 4, 4, 8),
+    homes: homes(18, 4, 7, 11.5),
     heel: 1,
     fold: 0,
     arch: 4.5,
@@ -81,7 +81,7 @@ export const POSES = {
     pelvis: [-26, 34, 0],
     chest: [26, 35, 0],
     head: [25, 5, 0],
-    homes: { lf: [47, 12, 5], rf: [44, 10, -5], lh: [-44, 24, 7], rh: [-40, 21, -7] },
+    homes: { lf: [58, 16, 5], rf: [55, 13, -5], lh: [-44, 24, 7], rh: [-40, 21, -7] },
     heel: 0,
     fold: 0,
     arch: -1,
@@ -91,7 +91,7 @@ export const POSES = {
 export type PoseName = keyof typeof POSES;
 
 /** Manuka's build. */
-const B = { spine: 52, arm: [15.5, 15] as [number, number], leg: [16, 15.5] as [number, number], meta: 12, trunk: [13, 10.5, 13, 8] as [number, number, number, number] };
+const B = { spine: 52, arm: [15.5, 15] as [number, number], leg: [16, 15.5] as [number, number], meta: 12, trunk: [13, 9.5, 13, 8] as [number, number, number, number] };
 const TAIL = { n: 14, seg: 5.2, r: 2.9 };
 
 type Foot = { pos: V; planted: boolean; from: V; s: number; dur: number; lift: number; curl: number };
@@ -297,7 +297,7 @@ export class Cat {
         f.planted = false;
         const body = this.attach(k),
           land = this.home(k, landAt),
-          reach = FORE(k) ? smooth((u - 0.5) / 0.45) : smooth((u - 0.55) / 0.45),
+          reach = FORE(k) ? smooth((u - 0.42) / 0.5) : smooth((u - 0.55) / 0.45),
           want = lerp(body, land, reach);
         f.pos = this.legF[k].step(want, dt);
         f.curl = FORE(k) ? 0.7 * (1 - reach) : 0.35;
@@ -382,7 +382,7 @@ export class Cat {
       dx = Math.hypot(a.to[0] - a.from[0], a.to[2] - a.from[2]),
       peak = a.top - max(a.from[1], a.to[1]),
       dy = a.to[1] - a.from[1] + 4 * peak * (1 - 2 * u);
-    return atan2(dy, dx) * 0.8;
+    return clamp(atan2(dy, dx) * 0.95, -0.4, 0.75);
   }
 
   private stepFace(dt: number) {
@@ -458,7 +458,7 @@ export class Cat {
       head = dt && !this.air ? this.headW.step(headWant, dt) : (this.headW.set(headWant), headWant);
 
     // stalking: the shoulder blades stand up above a low back
-    this.peak = damp(this.peak, clamp01((30 - p.chest[1]) / 10) * (p.heel < 0.9 ? 1 : 0), 0.2, dt);
+    this.peak = damp(this.peak, clamp01((30 - p.chest[1]) / 10) * (p.heel < 0.9 ? 1 : 0), 0.2, dt) ;
     const heel = this.heel.step(p.heel, dt),
       fold = this.fold.step(p.fold, dt);
     const legs: Leg[] = KEYS.map((k) => {
@@ -471,7 +471,7 @@ export class Cat {
         // the shoulder blade slides forward with the reaching leg and rises over the planted one
         const u = frac(this.phase - (k === "lf" ? 0.75 : 0.25)),
           slide = gait * 2.5 * cos(2 * PI * u),
-          top = on(chest, [3 + slide, 7 + gait * 2.4 * sin(2 * PI * u) + this.peak * 7, side * 5]),
+          top = on(chest, [3 + slide, 7 + gait * 2.4 * sin(2 * PI * u) + this.peak * 3.5, side * 5]),
           root = add(on(chest, [5 + slide * 0.5, 0, side * 6]), [0, -11, 0]),
           paw = norm(add(mul(flat, cos(curl * 1.3)), [0, -sin(curl * 1.3), 0])),
           low = fold > 0.01
@@ -482,7 +482,7 @@ export class Cat {
       }
       const top = on(pelvis, [2, 6, side * 6]),
         // sitting, the knees splay out: that is the haunch you see from the front
-        root = on(pelvis, [-1, -4, side * (7 + heel * 1.5)]),
+        root = on(pelvis, [-1, -4, side * (7 + heel * 3.5)]),
         meta: V = add(mul(flat, mix(-0.45, -0.98, heel) - curl * 0.3), [0, mix(0.89, 0.2, heel), 0]),
         low = add(toe, mul(norm(meta), B.meta + heel * 2)),
         mid = ik(root, low, B.leg[0], B.leg[1], add(flat, mul(left, side * (0.15 + heel * 0.45)))),
@@ -511,7 +511,7 @@ export class Cat {
       chest,
       neck,
       head,
-      look: { yaw: h + yaw, pitch: pitch + (this.air ? this.flightPitch() * 0.5 : 0), roll: 0 },
+      look: { yaw: h + yaw, pitch: pitch + (this.air ? this.flightPitch() * 0.25 : 0), roll: 0 },
       fwd,
       up,
       left,
