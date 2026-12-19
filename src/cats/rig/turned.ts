@@ -5,7 +5,7 @@
  */
 import type { Pt } from "./pencil";
 
-const { cos, PI, min, max, hypot, abs, sqrt } = Math;
+const { cos, sin, PI, min, max, hypot, abs } = Math;
 
 /** How tall an outline is at `x`: its top and its bottom there. */
 export function column(edge: Pt[], x: number): [number, number] | undefined {
@@ -27,41 +27,73 @@ const across = (from: number, to: number, n: number) =>
   Array.from({ length: n + 1 }, (_, j) => from + ((to - from) * (1 - cos((PI * j) / n))) / 2);
 
 /**
- * The outline of a body drawn from the side, turned. `wide(x, half)` is how far it reaches to
- * either side at `x`, where it is `half` tall. `f` and `s` are her view (see `Cat.view`).
+ * One cut across her, square to her spine: its middle, which way her spine runs there, how far
+ * it is up to her back and down to her belly, and how far out it is to either side of her.
  */
-export function turn(edge: Pt[], f: number, s: number, wide: (x: number, half: number) => number) {
-  const xs = edge.map((q) => q[0]),
-    rings: [x: number, y: number, half: number, wide: number][] = [];
-  for (const x of across(min(...xs), max(...xs), 36)) {
-    const c = column(edge, x);
-    if (c) {
-      const half = (c[1] - c[0]) / 2;
-      rings.push([x * f, (c[0] + c[1]) / 2, half, abs(wide(x, half) * s)]);
+export type Ring = [x: number, y: number, way: number, top: number, under: number, wide: number];
+
+/** The outermost points of a few points: round them like a rubber band. */
+function hull(pts: Pt[]): Pt[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+    cross = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+    half = (list: Pt[]) => {
+      const h: Pt[] = [];
+      for (const q of list) {
+        while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop();
+        h.push(q);
+      }
+      h.pop();
+      return h;
+    };
+  return [...half(p), ...half(p.reverse())];
+}
+
+/**
+ * Her body, turned: a tube round her spine, cut square to it, with a round end at both ends. From
+ * the side it is her outline as it always was. From in front, sitting, she is narrow at her chest
+ * and wide at her hips, because that is where each of them is, not where her spine is above them.
+ * `f` and `s` are her view (see `Cat.view`). Whatever of her is on the floor at `floor` is soft, and
+ * spreads out on it, so she sits on a broad bottom and not on the point of an egg.
+ */
+export function tube(rings: Ring[], f: number, s: number, floor = Infinity): Pt[] {
+  const all: Ring[] = [];
+  const cap = (r: Ring, back: boolean) => {
+    const R = (r[3] + r[4]) / 2,
+      d = back ? -1 : 1,
+      out: Ring[] = [];
+    for (const phi of [0.36, 0.72, 1.06, 1.36]) {
+      const c = cos(phi),
+        o = sin(phi) * R * d;
+      out.push([r[0] + cos(r[2]) * o, r[1] + sin(r[2]) * o, r[2], r[3] * c, r[4] * c, r[5] * c]);
     }
-  }
+    return back ? out.reverse() : out;
+  };
+  all.push(...cap(rings[0], true), ...rings, ...cap(rings[rings.length - 1], false));
+  const ring = ([x, y, way, top, under, wide]: Ring) =>
+    Array.from({ length: 20 }, (_, k): Pt => {
+      const a = (k / 20) * PI * 2,
+        u = cos(a),
+        q = u > 0 ? top * u : under * u,
+        Y = y - cos(way) * q,
+        on = max(0, 1 - (floor - Y) / 9) * abs(s), // how far down into her own weight this bit of her is
+        Z = wide * sin(a) * (1 + on * 0.45);
+      return [(x + sin(way) * q) * f - Z * s, min(floor, Y + on * 4)];
+    });
+  const cuts = all.map(ring),
+    hulls = cuts.slice(1).map((c, i) => hull([...cuts[i], ...c])),
+    xs = hulls.flat().map((q) => q[0]);
   const tops: Pt[] = [],
     lows: Pt[] = [];
-  for (const X of across(
-    min(...rings.map((r) => r[0] - r[3])),
-    max(...rings.map((r) => r[0] + r[3])),
-    72,
-  )) {
+  for (const X of across(min(...xs) + 1e-3, max(...xs) - 1e-3, 72)) {
     let top = Infinity,
       low = -Infinity;
-    const take = (y: number, h: number) => {
-      top = min(top, y - h);
-      low = max(low, y + h);
-    };
-    rings.forEach((r, i) => {
-      const d = (X - r[0]) / r[3],
-        q = rings[i + 1];
-      if (abs(d) <= 1) take(r[1], r[2] * sqrt(1 - d * d)); // across her
-      if (q && q[0] !== r[0] && (r[0] - X) * (q[0] - X) <= 0) {
-        const u = (X - r[0]) / (q[0] - r[0]);
-        take(r[1] + (q[1] - r[1]) * u, r[2] + (q[2] - r[2]) * u);
-      } // and along her, between two slices
-    });
+    for (const h of hulls) {
+      const c = column(h, X);
+      if (c) {
+        top = min(top, c[0]);
+        low = max(low, c[1]);
+      }
+    }
     if (top <= low) {
       tops.push([X, top]);
       lows.push([X, low]);

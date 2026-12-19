@@ -29,7 +29,8 @@ export type Part = {
   /** Drawn in one piece with the part before it: a thigh with its leg. */
   with?: boolean;
   /** How near you it is while she is turned, where it joins her: more is nearer, 0 is her middle. */
-  depth?: number;
+  depth?: number;  /** Turned, where it is nearer you than she is: drawn over her there, and behind her everywhere else. */
+  near?: Path2D;
 };
 
 /** Four joints with their thickness, and where the paw is and how it lies. */

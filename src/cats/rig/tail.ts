@@ -259,10 +259,50 @@ export function trail(cat: Cat) {
         mix(line[i][1], min(line[0][1], -w - 1), a),
       ];
     } // round the back of her, where nobody sees it
-  const by = line[0][0] * (cat.view.f - 1);
-  if (by) for (const q of line) q[0] += by; // her rump is where her turned body has it
-  const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
-  if (f < 0.995 && p.lie < 0.1) {
+  const { f: F, s: S } = cat.view;
+  let ahead: number[] | undefined;
+  if (S && p.lie < 0.1) {
+    // turned for real: every bit of it is somewhere across her as well as along her. Raised, it
+    // leans off to one side, a tail never stands quite straight. Whatever of it lies on the floor
+    // curls round to where you can see it. Wrapped, it comes round her side and lies in front of her paws.
+    const side = S > 0 ? 1 : -1,
+      loose = 1 - clamp01(p.stow * 2),
+      wr = ease(clamp01(p.wrap * 1.6)) * loose,
+      up = loose * (1 - wr) * (1 - rests),
+      R = p.hipR * 0.95,
+      mid = ((p.hipX + p.chestX) / 2) * S + R * 0.2,
+      was = line.map(([x, y]): Pt => [x, y]);
+    // wrapped, it goes straight out of her rump to the back of her, then round her hip like a ring, along her side, and in in front of her paws
+    const dx = was.map((q) => q[0] - p.hipX);
+    let back = 0;
+    for (let i = 1; i <= n / 2; i++) if (dx[i] < dx[back]) back = i;
+    const ring = max(1, -dx[back]),
+      along = Math.sqrt(max(0, ring * ring - (0.6 * R) ** 2));
+    let x = was[0][0],
+      z = 0,
+      on = 0;
+    ahead = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      if (i) {
+        on = max(on, clamp01((was[i][1] + w + 4) / 4)); // from where it reaches the floor on
+        const dx = was[i][0] - was[i - 1][0],
+          b = (1 - F) * mix(0.95 * ease(t / 0.4), 1.25, on) * (1 - wr) * loose; // up out of her first, then off to the side
+        x += dx * cos(b);
+        z -= dx * sin(b) * side;
+      }
+      const round =
+          i <= back
+            ? 0
+            : dx[i] < -0.6 * R
+              ? Math.sqrt(max(0, ring * ring - dx[i] * dx[i]))
+              : mix(along, -0.3 * R, ease((t - 0.5) / 0.5)),
+        Z = z + 6 * t ** 1.5 * up * side + round * wr;
+      line[i] = [x * F - Z * S, was[i][1]];
+      ahead.push(x * S + Z * F - mid);
+    }
+  } else if (max(abs(cat.turn), cat.away ? 0.82 : 0) < 0.995 && p.lie < 0.1) {
+    const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
     const o =
       (cat.away ? 1 : -1) *
       Math.sqrt(1 - abs(cat.turn) ** 2) *
@@ -276,7 +316,7 @@ export function trail(cat: Cat) {
     was = cat.laid;
   if (was && cat.step >= 0 && was.line.length === line.length) {
     // whatever it runs into, it never gets anywhere faster than a tail can
-    if (was.time === cat.time) return { line: was.line, rests };
+    if (was.time === cat.time) return { line: was.line, rests, ahead };
     const flip = was.side === side ? 1 : -1,
       dt = min(0.06, cat.time - was.time) * 60;
     for (let i = 1; i < line.length; i++) {
@@ -295,14 +335,14 @@ export function trail(cat: Cat) {
       d = cat.turn < 0 ? -1 : 1;
     cat.tip = [q[0] * d, q[1]];
   }
-  return { line, rests };
+  return { line, rests, ahead };
 }
 
 /** It carries on where the spine stops: in the same direction, and just as wide as the rump lets it be. */
 export function drawTail(cat: Cat, k: Pencil): Part {
   const { pose: p, build, ink } = cat,
     n = 22,
-    { line, rests } = trail(cat),
+    { line, rests, ahead } = trail(cat),
     w = build.tailWidth,
     c = k.c;
   const radii = line.map((_, i) => {
@@ -324,7 +364,25 @@ export function drawTail(cat: Cat, k: Pencil): Part {
   const skin = new Skin(line, radii, false),
     drawn = cat.live(k, edge),
     cut = p.wrap >= 0.5 ? 4 : 0;
+  let near: Path2D | undefined;
+  if (ahead) {
+    near = new Path2D();
+    line.forEach(([x, y], i) => {
+      if (ahead[i] > 0) {
+        near!.moveTo(x + radii[i] + 3, y);
+        near!.arc(x, y, radii[i] + 3, 0, PI * 2);
+      }
+    });
+  } // turned, what of it is nearer you than she is
+  let root: Path2D | undefined;
+  if (cat.view.s < 0) {
+    root = new Path2D();
+    root.rect(-400, -400, 800, 800);
+    root.arc(line[0][0], line[0][1], radii[0] + radii[3] + 3, 0, PI * 2);
+  } // going away from you, it is over her, and grows out of her without a line round it
   return {
+    near,
+    root,
     path: solid(drawn),
     edge: drawn.slice(cut, drawn.length - cut),
     color: ink.base,

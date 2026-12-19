@@ -346,10 +346,10 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
     depth = turned(
       cat,
       L,
-      [0.62 * p.hipR, 0.62 * p.hipR + 1.5, 13, 13]
+      [0.62 * p.hipR, 0.62 * p.hipR + 1, 10, 9.5]
         .map((z, i) => (i > 1 ? mix(z, 15.5, clamp01(p.haunch)) : z)) // sitting, her feet are out by her thighs
         .map((z) => z * across),
-      [0.85, 0.75, 0.86, 0.95], // how thick each joint is across her, for how thick it is from the side
+      [mix(0.85, 0.5, clamp01(p.haunch)), mix(0.75, 0.55, clamp01(p.haunch)), 0.86, 0.95], // how thick each joint is across her, for how thick it is from the side. folded, a thigh lies flat along her
     );
   const [hip, , , end] = L.j,
     { skin, edge, turn, path, root, belly } = drawLimb(cat, k, L.j),

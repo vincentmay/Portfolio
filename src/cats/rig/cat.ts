@@ -334,7 +334,7 @@ export class Cat {
           };
         return q;
       }, // at work: a sweater or a jacket over her coat, and sleeves down to her wrists
-      body = wear(drawBody(this, k)),
+      body = wear(drawBody(this, k)), _dbg = ((globalThis as any).__dbg = { body: body.edge, f: this.view }),
       now = c.getTransform(),
       far: Part[] = [],
       near: Part[] = [],
@@ -364,7 +364,16 @@ export class Cat {
           ? list
           : (q.depth ?? 0) > 0
             ? near
-            : far;
+            : far,
+      chest =
+        turned &&
+        this.view.s > 0 &&
+        this.front > 0.72 &&
+        sits < 0.3 &&
+        p.tuck < 0.5 &&
+        p.chestY + p.chestR < -10, // standing, from in front: her chest is in front of her upper arms, and they come out from under it
+      arm = (q: Part, list: Part[]) =>
+        chest && list !== front ? under.push({ ...q, crease: undefined }) : by(q, list).push(q);
     if ((p.tuck < 0.92 || hang) && p.blur < 0.5) {
       if (!hang || this.cover) {
         const [leg, foot] = drawHind(this, k, false),
@@ -373,7 +382,7 @@ export class Cat {
         else by(q, lies ? front : far).push(q);
       }
       const fa = wear(drawArm(this, k, false), true);
-      by(
+      arm(
         fa,
         lies || (sq && up(p.ffY) && p.fore < 1.5)
           ? front
@@ -384,7 +393,7 @@ export class Cat {
               : sq && !behind
                 ? near
                 : far,
-      ).push(fa);
+      );
       const [leg, foot] = drawHind(this, k, true);
       if (round && sits > 0.2)
         thighs.push(
@@ -406,7 +415,7 @@ export class Cat {
         else by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
       }
       const na = wear(drawArm(this, k, true), true);
-      by(
+      arm(
         na,
         lies || up(p.fnY)
           ? front
@@ -415,12 +424,13 @@ export class Cat {
             : (behind && sq) || (folded && !hang)
               ? far
               : near,
-      ).push(na);
+      );
     }
     if (turned) far.sort((a, b) => (a.depth ?? -1e3) - (b.depth ?? -1e3));
     const away = turned && this.view.s < 0 && this.front > 0.25, // her tail is on your side of her now
-      own = p.wrap < 0.5 && (!sq || lies) && !away,
-      webs = own && p.puff < 0.2 ? web(this, body, tail) : [];
+      curled = turned && p.wrap >= 0.5 && !!tail.near, // wrapped round her, turned: behind her, and over her only where it is in front of her
+      own = (p.wrap < 0.5 && (!sq || lies) && !away) || curled,
+      webs = own && !curled && p.puff < 0.2 ? web(this, body, tail) : [];
     if (sq && p.fore > 1.2 && p.fore < 1.5) front.reverse(); // arms folded over something, the far one on top
     if (sq && p.wrap < 0.5 && !behind && !lies) far.unshift(tail);
     const legs = sq && !lies && p.over < 0.5 && !behind ? near.splice(0) : [];
@@ -560,7 +570,7 @@ export class Cat {
       if (legs.length) draw(legs, true);
     });
     if (!away) head();
-    if (after.length) flip(() => draw(after)); // from behind, her tail is nearer than her head
+    if (after.length) flip(() => draw(after, false, true)); // from behind, her tail is nearer than her head, and still grows out of her
     hold("front");
     if (p.hum > 0.4)
       for (const s of [-1, 1])
@@ -577,10 +587,30 @@ export class Cat {
           );
         } // like a phone on a table
     flip(() => {
-      const mine = p.wrap >= 0.5 && p.fore > 0.5;
-      if (mine) draw([tail], true);
+      const mine = p.wrap >= 0.5 && p.fore > 0.5,
+        wrapped = () => {
+          c.save();
+          if (curled && body.edge) {
+            // over her where it is in front of her, and wherever she is not; one winding for all of that
+            const e = body.edge,
+              area = e.reduce((a, [x, y], i) => {
+                const q = e[(i + 1) % e.length];
+                return a + x * q[1] - q[0] * y;
+              }, 0),
+              there = new Path2D(),
+              round = area > 0 ? [...e].reverse() : e;
+            there.rect(-400, -400, 800, 800);
+            round.forEach(([x, y], i) => (i ? there.lineTo(x, y) : there.moveTo(x, y)));
+            there.closePath();
+            there.addPath(tail.near!);
+            c.clip(there);
+          }
+          draw([tail], true);
+          c.restore();
+        };
+      if (mine) wrapped();
       if (front.length) draw(front, true);
-      if (p.wrap >= 0.5 && !mine) draw([tail], true);
+      if (p.wrap >= 0.5 && !mine) wrapped();
     }); // no line where it leaves her: it is still her. a paw that is after it goes on top
     c.restore();
   }

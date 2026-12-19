@@ -10,12 +10,12 @@ const { sin, cos, PI, hypot, max, min, floor, sqrt, abs, atan2 } = Math;
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export class Skin {
-  private readonly length: number;
-  private readonly lead: number;
-  private readonly total: number;
+  protected readonly length: number;
+  protected readonly lead: number;
+  protected readonly total: number;
   /** Which way the line runs at each of its points. Markings ask for it thousands of times per drawing. */
-  private readonly dx: Float64Array;
-  private readonly dy: Float64Array;
+  protected readonly dx: Float64Array;
+  protected readonly dy: Float64Array;
   /** `round` counts both round ends as part of the length. Limbs start inside a body and do not need that. */
   constructor(
     readonly line: Pt[],
@@ -38,6 +38,11 @@ export class Skin {
       this.dx[i] = (b[0] - a[0]) / l;
       this.dy[i] = (b[1] - a[1]) / l;
     }
+  }
+
+  /** Whether that place on her faces you. */
+  seen(_s: number, _v: number) {
+    return true;
   }
 
   /** From coordinates on the fur to the place where that hair is right now. */
@@ -131,6 +136,7 @@ export class Skin {
         v = mix(from[1], to[1], r()),
         q = l * (0.6 + r() * 0.8),
         drop = (r() - 0.35) * 0.2;
+      if (!this.seen(s, v) || !this.seen(s - q, v + drop)) continue;
       c.moveTo(...this.at(s, v));
       c.quadraticCurveTo(...this.at(s - q * 0.5, v + drop * 0.2), ...this.at(s - q, v + drop));
     }
@@ -229,6 +235,84 @@ export class Skin {
     for (let i = 0; i <= 10; i++) pts.push(this.at(mix(from, 1.12, i / 10), 1.3));
     for (let i = 10; i >= 0; i--) pts.push(this.at(mix(from, 1.12, i / 10), -1.3));
     this.fill(c, pts, color);
+  }
+}
+
+/**
+ * Her coat on her body while she is turned. Her body is round, so the fur is too: every place on
+ * it is somewhere along her spine, and somewhere round her, and it turns with her. What is on the
+ * side of her that faces away from you is not there to see: it ends where her outline is.
+ * `wide` is how far she reaches out to either side at each point of the line. `flank` is her side,
+ * from her back over the side facing you to her belly, the way it always was from the side.
+ * `over` is over the top of her, from one side over her spine to the other, with her rump and her
+ * chest at both ends.
+ */
+export class Round extends Skin {
+  constructor(
+    line: Pt[],
+    radii: number[],
+    round: boolean,
+    readonly wide: number[],
+    readonly f: number,
+    readonly s: number,
+    readonly how: "flank" | "over",
+  ) {
+    super(line, radii, round);
+  }
+
+  override at(s: number, v: number): Pt {
+    return this.place(s, v)[0];
+  }
+
+  override seen(s: number, v: number) {
+    return this.place(s, v)[1];
+  }
+
+  private place(s: number, v: number): [Pt, boolean] {
+    const { line, radii, length, wide } = this,
+      last = line.length - 1,
+      walked = s * this.total - this.lead;
+    const inside = max(0, min(1, walked / length)) * last,
+      i = min(last - 1, floor(inside)),
+      f = inside - i;
+    const dx = mix(this.dx[i], this.dx[i + 1], f),
+      dy = mix(this.dy[i], this.dy[i + 1], f),
+      l = hypot(dx, dy) || 1,
+      tx = dx / l,
+      ty = dy / l;
+    const r = mix(radii[i], radii[i + 1], f),
+      w = mix(wide[i], wide[i + 1], f),
+      over = walked < 0 ? walked : max(0, walked - length),
+      m = max(-1, min(1, over / r)),
+      narrow = sqrt(max(0.04, 1 - m * m));
+    const x = mix(line[i][0], line[i + 1][0], f) + tx * over,
+      y = mix(line[i][1], line[i + 1][1], f) + ty * over;
+    // round her: up (to her back) and out (to the side facing you, when she is side on)
+    let a =
+      this.how === "flank" ? -Math.asin(max(-1, min(1, v))) : (PI / 2) * (1 + v);
+    // which of that faces you: towards you is (s, 0, f), her surface faces along her spine at both round ends
+    const A = sqrt(1 - m * m) * ty * this.s,
+      B = sqrt(1 - m * m) * this.f,
+      C = m * tx * this.s,
+      R = hypot(A, B);
+    let seen = true;
+    if (R > 1e-6) {
+      const d = atan2(A, B),
+        q = -C / R;
+      if (q > -1) {
+        const most = q >= 1 ? 0 : Math.acos(q),
+          o = atan2(sin(a - d), cos(a - d));
+        seen = abs(o) <= most;
+        if (o > most) a = d + most;
+        else if (o < -most) a = d - most;
+      }
+    }
+    const lift = this.how === "flank" && abs(v) > 1 ? -v : sin(a), // past her back or her belly, as far as you like
+      out = cos(a),
+      px = x + ty * lift * r * narrow,
+      py = y - tx * lift * r * narrow,
+      pz = out * w * narrow;
+    return [[px * this.f - pz * this.s, py], seen];
   }
 }
 

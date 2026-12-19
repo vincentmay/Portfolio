@@ -11,9 +11,9 @@ import {
 } from "./shapes";
 import { hull, type Pencil, type Pt } from "./pencil";
 import { ease, mix } from "../motion";
-import { Skin } from "./skin";
+import { Round, Skin } from "./skin";
 import { mittens } from "./legs";
-import { column, turn } from "./turned";
+import { column, type Ring, tube } from "./turned";
 
 const { hypot, max, min, abs, PI, cos, sin, atan2 } = Math;
 
@@ -194,9 +194,9 @@ export function thigh(
 export function haunch(cat: Cat, k: Pencil, sits: number, near = true): Part {
   const { pose: p, ink } = cat,
     r = p.hipR * 0.76 * mix(0.94, 1, sits),
-    z = p.hipR * 0.5 * (near ? 1 : -1),
+    z = p.hipR * 0.6 * (near ? 1 : -1),
     { f, s } = cat.view,
-    wide = Math.sqrt(f * f + (0.8 * s) ** 2), // a thigh is round, just not quite as round across
+    wide = Math.sqrt(f * f + (0.45 * s) ** 2), // a folded thigh is a flat thing along her side
     [x, y] = cat.at(p.hipX + 2.5 * sits, mix(p.hipY + 2, -r * 0.94, sits), z),
     c = k.c;
   const path = solid(
@@ -232,6 +232,8 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     c = k.c,
     folded = p.tuck > 0.5,
     behind = cat.behind;
+  /** How far she reaches out to either side, from her hips (0) to her chest (1). */
+  const across = (t: number) => mix(p.hipR * 1.02, p.chestR * 0.9, t);
   const loaf = () => {
       // flat underneath, nothing sticking out
       const l = hip[0] - p.hipR,
@@ -290,7 +292,10 @@ export function drawBody(cat: Cat, k: Pencil): Part {
         false,
       );
       for (let i = 1; i < 6; i++) edge.push([mix(r - 10, l + 11, i / 6), 0]);
-      return { edge, skin };
+      const rings = line.map(
+        ([x, y], i): Ring => [x, y, 0, -y, -y, across(i / 12)],
+      );
+      return { edge, skin, rings };
     },
     round = () => {
       // a spine: pelvis, loin, ribs and shoulder blades. her back and her belly are two different lines, and both of them bend
@@ -369,6 +374,9 @@ export function drawBody(cat: Cat, k: Pencil): Part {
           line,
           line.map((_, i) => (top(i / n) + under(i / n)) / 2),
         ),
+        rings: line.map(
+          ([x, y], i): Ring => [x, y, way[i], top(i / n), under(i / n), across(i / n)],
+        ),
       };
     };
   const t = clamp01(p.tuck),
@@ -381,32 +389,31 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       A && B
         ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11])
         : (A ?? B)!.edge,
-    face: Skin | undefined;
+    face: Skin | undefined,
+    top: Skin | undefined;
   if (turning) {
-    // turned: every upright slice of her is round across her, a little narrower than it is tall
-    const span = chest[0] - hip[0] || 1,
-      sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
-    edge = turn(edge, f, s, (x, half) => {
-      const u = clamp01((x - hip[0]) / span);
-      return (
-        mix(mix(1.3, 0.85, sits), mix(1, 1.2, sits), u) *
-        min(half, mix(p.hipR, p.chestR, u) + 2)
-      );
-    }); // sitting, what is wide down there are her thighs, and they are drawn by themselves
-    skin = new Skin(
-      skin.line.map(([x, y]): Pt => [x * f, y]),
-      skin.radii,
-      skin.round,
-    );
+    // turned: she is round across, all along her spine. she never reaches lower than she does from the side
+    const floor = max(...edge.map((q) => q[1])),
+      shape = (q: { rings: Ring[] }) =>
+        tube(q.rings, f, s, p.lie < 0.1 && floor > -2 ? floor : Infinity);
+    edge = (
+      A && B
+        ? morph(shape(A), shape(B), t, [((hip[0] + chest[0]) / 2) * f, -11])
+        : shape((A ?? B)!)
+    ).map(([x, y]): Pt => [x, min(y, floor)]);
+    // her coat goes round her, and turns with her
+    const wide = skin.line.map((_, i, l) => across(i / (l.length - 1)));
+    top = new Round(skin.line, skin.radii, skin.round, wide, f, s, "over");
+    skin = new Round(skin.line, skin.radii, skin.round, wide, f, s, "flank");
     // what you see of her front, or of her back: from her feet up the middle of her
     const ys = edge.map((q) => q[1]),
       xs = edge.map((q) => q[0]),
-      top = min(...ys),
-      h = max(...ys) - top,
+      high = min(...ys),
+      h = max(...ys) - high,
       flip = edge.map(([u, v]): Pt => [v, u]),
       line = [0.78, 0.5, 0.22].map((v): Pt => [
         (min(...xs) + max(...xs)) / 2,
-        top + h * v,
+        high + h * v,
       ]);
     face = new Skin(
       line,
@@ -464,7 +471,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     marks: () => {
       const flank = skin,
         side = (sq: boolean) => {
-          const skin = sq && face ? face : flank;
+          const skin = sq && face ? (behind && top ? top : face) : flank;
           if (sq && behind) {
             // her back: the spine runs down the middle of it
             if (calico) {
