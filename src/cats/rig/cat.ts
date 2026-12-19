@@ -37,6 +37,11 @@ export class Cat {
   /** The same for her head, which is always a little ahead of the rest of her: its heading, 0 right, a quarter turn towards you. Not set: it goes by her body. */
   nape?: number;
   reversed = false;
+  /** How square-on the pose itself is, before she is turned round: sitting facing you is, standing turned towards you is not. */
+  posed = 0;
+  /** Her spine, rump end, before turning foreshortens it, and how much turning has squashed her across. */
+  spine: Pt = [1, 0];
+  squash = 1;
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   prop?: "front" | "mid" | "under";
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -142,6 +147,9 @@ export class Cat {
       sq = unit(p.square),
       goes = this.away && f < 0.98;
     this.reversed = p.back > 0.5;
+    this.posed = sq;
+    this.spine = [p.hipX - p.chestX, p.hipY - p.chestY];
+    this.squash = 1;
     const h = this.nape,
       e =
         this.reversed || sq > 0.5
@@ -165,6 +173,7 @@ export class Cat {
       const q = mix(f, 1, sq),
         o = (this.away ? -1 : 1) * Math.sqrt(1 - f * f) * (1 - sq),
         foot = (x: number, home: number) => x * q + home * o;
+      this.squash = q;
       p.hipX *= q;
       p.chestX *= q;
       p.headX *= q;
@@ -443,12 +452,12 @@ export class Cat {
     flip(() => {
       draw(group);
       for (const l of limbs) draw(l, false, true);
-      if (after.length) draw(after);
       if (legs.length) draw(legs, true);
     });
     this.feet = feet;
     drawHead(this, k, p.headX * dir, p.headY, dir);
     this.feet = undefined;
+    if (after.length) flip(() => draw(after)); // from behind, her tail is nearer than her head
     hold("front");
     if (p.hum > 0.4)
       for (const s of [-1, 1])

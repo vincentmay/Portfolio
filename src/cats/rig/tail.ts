@@ -12,12 +12,11 @@ export function wish(cat: Cat) {
   const p = cat.pose,
     { build } = cat,
     n = 22,
-    sq = clamp01(p.square),
+    sq = clamp01(cat.posed),
     w = build.tailWidth,
     floor = 1 - max(clamp01(p.over), clamp01(p.lie * 2)),
     rests = floor * max(clamp01(p.haunch), sq, clamp01(p.tuck)),
-    dx = p.hipX - p.chestX,
-    dy = p.hipY - p.chestY,
+    [dx, dy] = cat.spine,
     l = hypot(dx, dy) || 1,
     back: Pt = [mix(dx / l, 0, sq), mix(dy / l, 1, sq)];
   const lain = (p.lie * PI) / 2,
@@ -57,15 +56,15 @@ export function wish(cat: Cat) {
 /** Where it is joined on: one place on her pelvis, whatever the tail is doing. It only goes where her hips go, and they tip back when she sits. */
 export function tailRoot(cat: Cat): Pt {
   const p = cat.pose,
-    sq = clamp01(p.square),
-    l = hypot(p.hipX - p.chestX, p.hipY - p.chestY) || 1,
-    bx = (p.hipX - p.chestX) / l,
-    by = (p.hipY - p.chestY) / l,
+    sq = clamp01(cat.posed),
+    l = hypot(...cat.spine) || 1,
+    bx = cat.spine[0] / l,
+    by = cat.spine[1] / l,
     a = 0.62 - clamp01(p.haunch) * 0.6 - clamp01(p.tuck) * 1.05 * (1 - clamp01(p.over)),
     c = cos(a) * p.hipR * 0.84,
     s = sin(a) * p.hipR * 0.84;
   return [
-    mix(p.hipX + bx * c - by * s, p.hipX, sq),
+    mix(p.hipX + (bx * c - by * s) * cat.squash, p.hipX, sq),
     mix(p.hipY + by * c + bx * s, p.hipY + p.hipR * 0.45, sq),
   ];
 }
@@ -261,9 +260,16 @@ export function trail(cat: Cat) {
       ];
     } // round the back of her, where nobody sees it
   const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
-  if (f < 0.995 && p.lie < 0.1)
+  if (f < 0.995 && p.lie < 0.1) {
+    const o =
+      (cat.away ? 1 : -1) *
+      Math.sqrt(1 - abs(cat.turn) ** 2) *
+      (cat.turn < 0 ? -1 : 1) *
+      (1 - clamp01(p.wrap * 2)) *
+      (1 - clamp01(p.stow * 2));
     for (let i = 1; i < line.length; i++)
-      line[i] = [line[0][0] + (line[i][0] - line[0][0]) * f, line[i][1]]; // she turns, and it comes round behind her: shorter and shorter, and longer again on the other side
+      line[i] = [line[0][0] + (line[i][0] - line[0][0]) * f + 15 * (i / n) ** 1.6 * o, line[i][1]];
+  } // she turns, and it comes round behind her: shorter and shorter, and longer again on the other side. it is never quite straight, so from in front it bends off to her left
   const side = cat.turn < 0 ? -1 : 1,
     was = cat.laid;
   if (was && cat.step >= 0 && was.line.length === line.length) {
