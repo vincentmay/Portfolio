@@ -28,6 +28,8 @@ export type Part = {
   skin?: Skin;
   /** Drawn in one piece with the part before it: a thigh with its leg. */
   with?: boolean;
+  /** How near you it is while she is turned, where it joins her: more is nearer, 0 is her middle. */
+  depth?: number;
 };
 
 /** Four joints with their thickness, and where the paw is and how it lies. */

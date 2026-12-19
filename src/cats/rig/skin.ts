@@ -20,7 +20,7 @@ export class Skin {
   constructor(
     readonly line: Pt[],
     readonly radii: number[],
-    round = true,
+    readonly round = true,
   ) {
     let length = 0;
     for (let i = 1; i < line.length; i++)

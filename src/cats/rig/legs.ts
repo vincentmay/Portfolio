@@ -102,6 +102,31 @@ export function ankle(
   );
 }
 
+/**
+ * A leg worked out from the side, turned with her. Every joint has its own place across her, `z`,
+ * from where it joins her to the paw, so seen from in front the legs stand apart, as they do.
+ * A paw seen end on shows its toes, so the more it points at you the more it points down.
+ * Returns how near you the leg is where it joins her.
+ */
+function turned(cat: Cat, L: Limb, z: number[]) {
+  const { f, s } = cat.view,
+    depth = cat.depth(L.j[0][0], z[0]);
+  if (!s && f === 1) return depth;
+  L.j.forEach((q, i) => {
+    [q[0], q[1]] = cat.at(q[0], q[1], z[i]);
+    q[2] *= Math.sqrt(f * f + (FLAT[i] * s) ** 2);
+  }); // a leg is flatter across than it is deep, most of all at the top
+  [L.x, L.y] = cat.at(L.x, L.y, z[3]);
+  const u = 1 - f;
+  L.a = atan2(sin(L.a) + u * 1.2, cos(L.a) * f);
+  L.long = mix(L.long, 4.2, u);
+  L.wide = mix(L.wide, L.wide * 1.45, u);
+  return depth;
+}
+
+/** How thick each joint of a leg is across her, for how thick it is from the side. */
+const FLAT = [0.6, 0.72, 0.86, 0.95];
+
 /** A paw seen from the side or from the front: a mitten, two lines for the toes. */
 export function paw(
   cat: Cat,
@@ -160,6 +185,7 @@ export function join(limb: Part, paw: Part): Part {
     root: limb.root,
     belly: limb.belly,
     paint: paw.paint,
+    depth: limb.depth,
     crease: () => {
       limb.crease?.();
       paw.crease?.();
@@ -319,6 +345,14 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
     );
   hinge(cat, near ? "hn" : "hf", L);
   shrink(L, ease(p.tuck * 2) * (1 - over));
+  const across = near ? 1 : -1,
+    depth = turned(
+      cat,
+      L,
+      [0.5 * p.hipR, 0.5 * p.hipR + 2, 11, 11]
+        .map((z, i) => (i > 1 ? mix(z, 15.5, clamp01(p.haunch)) : z)) // sitting, her feet are out by her thighs
+        .map((z) => z * across),
+    );
   const [hip, , , end] = L.j,
     { skin, edge, turn, path, root, belly } = drawLimb(cat, k, L.j),
     lain = p.lie > 0.5 && fx > 5;
@@ -326,6 +360,7 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
     path,
     color,
     root,
+    depth,
     belly: lain ? undefined : belly,
     marks: () => {
       if (lain) {
@@ -344,7 +379,7 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
         return;
       }
       if (!calico) {
-        if (!sq) {
+        if (!sq && Math.abs(cat.view.s) < 0.5) {
           skin.zone(
             c,
             -0.1,
@@ -412,7 +447,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
   let [fx, fy] = near ? [p.fnX, p.fnY] : [p.ffX, p.ffY];
   if (lick > 0.01) {
     const [x, y] = cat.mouth;
-    fx = mix(fx, x + (sq ? 0 : 1), lick);
+    fx = mix(fx, x / max(0.3, cat.view.f) + (sq ? 0 : 1), lick);
     fy = mix(fy, y + 8.5, lick);
   } // the paw goes to the tongue, wherever that is
   const root: Pt = [p.chestX + (near ? -1.5 : 3.5), p.chestY + 2],
@@ -546,12 +581,18 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
     up = fy < -12 || p.over > 0.5 || p.lie > 0.5;
   hinge(cat, near ? "fn" : "ff", L);
   shrink(L, ease(p.tuck * 2) * (1 - clamp01(p.over)));
+  const depth = turned(
+    cat,
+    L,
+    [0.42 * p.chestR, 0.42 * p.chestR + 1, 6.4, 6.4].map((z) => z * (near ? 1 : -1)),
+  );
   const [top, , , end] = L.j,
     { skin, edge, turn, path, root: rest, belly } = drawLimb(cat, k, L.j);
   const leg: Part = {
     path,
     skin,
     color,
+    depth,
     root: rest,
     belly,
     edge: [...edge.slice(6, turn), ...edge.slice(turn, edge.length - 6)],

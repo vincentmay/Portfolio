@@ -5,6 +5,7 @@ import { hull, type Pencil, type Pt } from "./pencil";
 import { ease, mix } from "../motion";
 import { Skin } from "./skin";
 import { mittens } from "./legs";
+import { column, turn } from "./turned";
 
 const { hypot, max, min, abs, PI, cos, sin, atan2 } = Math;
 
@@ -119,13 +120,21 @@ export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin) {
 }
 
 /** The line over the top of a thigh. She has the same hips whether she stands, walks or sits, so it is always there. */
-export function thigh(cat: Cat, k: Pencil, x: number, y: number, r: number, sits: number) {
+export function thigh(
+  cat: Cat,
+  k: Pencil,
+  x: number,
+  y: number,
+  r: number,
+  sits: number,
+  wide = Math.sqrt(cat.view.f ** 2 + (0.8 * cat.view.s) ** 2),
+) {
   const from = mix(1.46, 1.3, sits),
     to = mix(1.98, 2.08, sits);
   k.line(
     Array.from({ length: 13 }, (_, i): Pt => {
       const a = PI * mix(from, to, i / 12);
-      return [x + cos(a) * r * 1.04, y + sin(a) * r * 0.94];
+      return [x + cos(a) * r * 1.04 * wide, y + sin(a) * r * 0.94];
     }),
     mix(1, 1.2, sits),
     cat.coat === "calico" ? cat.ink.seam : cat.look.lead,
@@ -134,17 +143,19 @@ export function thigh(cat: Cat, k: Pencil, x: number, y: number, r: number, sits
 }
 
 /** The folded hind leg of a sitting cat. It comes up as she goes down. */
-export function haunch(cat: Cat, k: Pencil, sits: number): Part {
+export function haunch(cat: Cat, k: Pencil, sits: number, near = true): Part {
   const { pose: p, ink } = cat,
     r = p.hipR * 0.76 * mix(0.94, 1, sits),
-    x = p.hipX + 2.5 * sits,
-    y = mix(p.hipY + 2, -r * 0.94, sits),
+    z = p.hipR * 0.5 * (near ? 1 : -1),
+    { f, s } = cat.view,
+    wide = Math.sqrt(f * f + (0.8 * s) ** 2), // a thigh is round, just not quite as round across
+    [x, y] = cat.at(p.hipX + 2.5 * sits, mix(p.hipY + 2, -r * 0.94, sits), z),
     c = k.c;
   const path = solid(
     cat.live(
       k,
       Array.from({ length: 24 }, (_, i): Pt => [
-        x + cos((i / 24) * PI * 2) * r * 1.04,
+        x + cos((i / 24) * PI * 2) * r * 1.04 * wide,
         y + sin((i / 24) * PI * 2) * r * 0.94,
       ]),
     ),
@@ -159,8 +170,9 @@ export function haunch(cat: Cat, k: Pencil, sits: number): Part {
   return {
     path,
     color: ink.base,
+    depth: cat.depth(p.hipX, z),
     marks: () => trousers(cat, c, skin),
-    crease: () => thigh(cat, k, x, y, r, sits),
+    crease: () => thigh(cat, k, x, y, r, sits, wide),
   };
 }
 
@@ -171,7 +183,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     chest: Pt = [p.chestX, p.chestY],
     c = k.c,
     folded = p.tuck > 0.5,
-    behind = p.back > 0.5;
+    behind = cat.behind;
   const loaf = () => {
       // flat underneath, nothing sticking out
       const l = hip[0] - p.hipR,
@@ -300,8 +312,47 @@ export function drawBody(cat: Cat, k: Pencil): Part {
   const t = clamp01(p.tuck),
     A = t < 0.98 ? round() : undefined,
     B = t > 0.02 ? loaf() : undefined,
-    skin = (folded ? (B ?? A) : (A ?? B))!.skin;
-  let edge = A && B ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11]) : (A ?? B)!.edge;
+    { f, s } = cat.view,
+    turning = s !== 0 || f !== 1;
+  let skin = (folded ? (B ?? A) : (A ?? B))!.skin,
+    edge = A && B ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11]) : (A ?? B)!.edge,
+    face: Skin | undefined;
+  if (turning) {
+    // turned: every upright slice of her is round across her, a little narrower than it is tall
+    const span = chest[0] - hip[0] || 1;
+    const sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
+    edge = turn(edge, f, s, (x, half) => {
+      const u = clamp01((x - hip[0]) / span);
+      return mix(mix(0.94, 0.66, sits), 0.82, u) * min(half, mix(p.hipR, p.chestR, u) + 2);
+    }).edge; // sitting, what is wide down there are her thighs, and they are drawn by themselves
+    skin = new Skin(
+      skin.line.map(([x, y]): Pt => [x * f, y]),
+      skin.radii,
+      skin.round,
+    );
+    // what you see of her front, or of her back: from her feet up the middle of her
+    let l = Infinity,
+      r = -Infinity,
+      top = Infinity,
+      low = -Infinity;
+    for (const [x, y] of edge) {
+      l = min(l, x);
+      r = max(r, x);
+      top = min(top, y);
+      low = max(low, y);
+    }
+    const h = low - top,
+      x = (l + r) / 2,
+      across = edge.map(([u, v]): Pt => [v, u]),
+      line = Array.from({ length: 7 }, (_, i): Pt => [x, mix(low - h * 0.22, top + h * 0.22, i / 6)]);
+    face = new Skin(
+      line,
+      line.map(([, y]) => {
+        const c = column(across, y);
+        return c ? max(3, (c[1] - c[0]) / 2) : 3;
+      }),
+    );
+  }
   if (p.puff > 0.2)
     edge = tufted(edge, 3.6 * p.puff, (x, y) => {
       const t = max(0, min(1, (x - hip[0]) / (chest[0] - hip[0] || 1)));
@@ -339,7 +390,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
   const bare = p.over > 0.5 || p.lie > 0,
     under = clamp01(p.haunch) * 0.35 + clamp01((p.arch - 12) / 12) * 0.35; // the belly shows
 
-  const k0 = ease(p.square * 2 - 1),
+  const k0 = ease(cat.front * 2 - 1),
     off = (1 - k0) * 1.1; // her front comes round from the front, it does not appear on her side
   const path = solid(cat.live(k, edge));
   return {
@@ -348,7 +399,9 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     skin,
     color: ink.base,
     marks: () => {
-      const side = (sq: boolean) => {
+      const flank = skin,
+        side = (sq: boolean) => {
+          const skin = sq && face ? face : flank;
           if (sq && behind) {
             // her back: the spine runs down the middle of it
             if (calico) {
@@ -549,12 +602,16 @@ export function drawBody(cat: Cat, k: Pencil): Part {
             skin.hairs(c, 18, 17, ink.soft, { from: [0.1, -0.5], long: 8, alpha: 0.6 });
           }
         },
-        v = (p.square - 0.12) / 0.76;
+        v = (cat.front - 0.12) / 0.76;
       if (v <= 0 || v >= 1) return side(v >= 1);
       side(false); // turning towards you, the front of her comes round from the front
-      const l = min(hip[0] - p.hipR, chest[0] - p.chestR) - 2,
-        r = max(hip[0] + p.hipR, chest[0] + p.chestR) + 2,
-        x = behind ? mix(l, r, v) : mix(r, l, v);
+      let l = Infinity,
+        r = -Infinity;
+      for (const [x] of edge) {
+        l = min(l, x - 2);
+        r = max(r, x + 2);
+      }
+      const x = behind ? mix(l, r, v) : mix(r, l, v);
       c.save();
       c.beginPath();
       c.rect(behind ? x - 200 : x, -200, 200, 400);
@@ -574,7 +631,8 @@ export function neck(cat: Cat, body: Part): Part[] {
   const p = cat.pose,
     side = 1 - clamp01(p.square);
   if (side < 0.1 || p.lie > 0.1) return [];
-  const x = p.headX - p.chestX,
+  const cx = p.chestX * cat.view.f,
+    x = p.headX - cx,
     y = p.headY + 6 - p.chestY,
     r = p.chestR;
   return [
@@ -584,9 +642,9 @@ export function neck(cat: Cat, body: Part): Part[] {
       path: solid(
         hull(
           [
-            [p.chestX, p.chestY, r * 0.8],
-            [p.chestX + x * 0.3, p.chestY + y * 0.3, r * 0.86 * side],
-            [p.chestX + x * 0.7, p.chestY + y * 0.7, r * 0.78 * side],
+            [cx, p.chestY, r * 0.8],
+            [cx + x * 0.3, p.chestY + y * 0.3, r * 0.86 * side],
+            [cx + x * 0.7, p.chestY + y * 0.7, r * 0.78 * side],
           ],
           -0.4,
         ),

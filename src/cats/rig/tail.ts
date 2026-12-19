@@ -64,7 +64,7 @@ export function tailRoot(cat: Cat): Pt {
     c = cos(a) * p.hipR * 0.84,
     s = sin(a) * p.hipR * 0.84;
   return [
-    mix(p.hipX + (bx * c - by * s) * cat.squash, p.hipX, sq),
+    mix(p.hipX + bx * c - by * s, p.hipX, sq),
     mix(p.hipY + by * c + bx * s, p.hipY + p.hipR * 0.45, sq),
   ];
 }
@@ -259,6 +259,8 @@ export function trail(cat: Cat) {
         mix(line[i][1], min(line[0][1], -w - 1), a),
       ];
     } // round the back of her, where nobody sees it
+  const by = line[0][0] * (cat.view.f - 1);
+  if (by) for (const q of line) q[0] += by; // her rump is where her turned body has it
   const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
   if (f < 0.995 && p.lie < 0.1) {
     const o =

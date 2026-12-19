@@ -42,6 +42,11 @@ export class Cat {
   /** Her spine, rump end, before turning foreshortens it, and how much turning has squashed her across. */
   spine: Pt = [1, 0];
   squash = 1;
+  /** How she is turned while she is drawn. Seen from the side, a point on her at (x, y), with z towards her near side, is drawn at (x * f - z * s, y). `s` is positive when she turns towards you. */
+  view = { f: 1, s: 0 };
+  /** How much of her front, or of her back, you see: 0 side on, 1 square on. And whether it is her back. */
+  front = 0;
+  behind = false;
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   prop?: "front" | "mid" | "under";
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -168,26 +173,25 @@ export class Cat {
         y = mix(from, max(from, 0.95), min(1, e * 2.5));
       p.yaw = (h !== undefined && cos(h) * side < 0 ? -side : side) * (y + (PI - y) * e);
     } // round the side of her head to the back of it, as far as she has turned, the face first, and out on the other side
-    p.back = max(p.back, goes ? 1 : 0);
-    if (f < 0.995 && sq < 1 && p.lie < 0.1) {
+    // Turning round is a real turn: her skeleton is worked out from the side, as always, and then
+    // turned. Her length gets shorter by `f`, and whatever is on her near side moves over by `s`.
+    this.view = { f: 1, s: 0 };
+    this.front = sq;
+    this.behind = p.back > 0.5;
+    if (f < 0.9999 && sq < 1 && p.lie < 0.1) {
       const q = mix(f, 1, sq),
-        o = (this.away ? -1 : 1) * Math.sqrt(1 - f * f) * (1 - sq),
-        foot = (x: number, home: number) => x * q + home * o;
+        o = (this.away ? -1 : 1) * Math.sqrt(1 - f * f) * (1 - sq);
       this.squash = q;
-      p.hipX *= q;
-      p.chestX *= q;
+      this.view = { f: q, s: o };
+      this.front = max(sq, 1 - Math.asin(f) / (PI / 2));
+      this.behind = this.behind || (goes && this.front > 0.5);
       p.headX *= q;
-      p.pX *= q;
+      p.pX *= q; // her head and Fishy are on her middle line
       const step = 2 * f * Math.sqrt(1 - f * f) * 6 * (1 - sq) * unit(p.fnY + 4);
       p.fnY -= step;
       p.hfY -= step * (1 - unit(p.haunch));
       p.hipY += step * 0.3;
       p.chestY += step * 0.2; // in two steps, pair by pair
-      p.fnX = foot(p.fnX, -6.4);
-      p.ffX = foot(p.ffX, 6.4);
-      p.hnX = foot(p.hnX, -11);
-      p.hfX = foot(p.hfX, 11);
-      p.square = max(sq, 1 - Math.asin(f) / (PI / 2));
     }
     if (p.over < 0.5) p.tuck *= 1 - unit((max(-p.hipY - p.hipR, -p.chestY - p.chestR) - 4) / 8); // nobody is a loaf before she is down
     if (p.tuck > 0 && p.over < 0.5)
@@ -314,42 +318,74 @@ export class Cat {
       sits = p.haunch * (1 - p.square) * (1 - p.tuck),
       up = (y: number) =>
         !behind && p.fore > 0.5 && p.fore < 2.5 && y < (p.wrap > 0.5 ? -3 : sq ? -12 : -20);
+    // turned, a leg is in front of her or behind her by where it joins her
+    const turned = this.view.s !== 0 && !lies,
+      round = turned && abs(this.view.s) > 0.3,
+      thighs: Part[] = [],
+      by = (q: Part, list: Part[]) =>
+        !turned || (list !== near && list !== far) ? list : (q.depth ?? 0) > 0 ? near : far;
     if ((p.tuck < 0.92 || hang) && p.blur < 0.5) {
       if (!hang || this.cover) {
-        const [leg, foot] = drawHind(this, k, false);
-        (lies ? front : far).push(join(leg, foot));
+        const [leg, foot] = drawHind(this, k, false),
+          q = join(leg, foot);
+        by(q, lies ? front : far).push(q);
       }
-      (lies || (sq && up(p.ffY) && p.fore < 1.5)
-        ? front
-        : p.fore > 2.5
-          ? far
-          : folded && !hang
+      const fa = wear(drawArm(this, k, false), true);
+      by(
+        fa,
+        lies || (sq && up(p.ffY) && p.fore < 1.5)
+          ? front
+          : p.fore > 2.5
             ? far
-            : sq && !behind
-              ? near
-              : far
-      ).push(wear(drawArm(this, k, false), true));
+            : folded && !hang
+              ? far
+              : sq && !behind
+                ? near
+                : far,
+      ).push(fa);
       const [leg, foot] = drawHind(this, k, true);
-      if (sits > 0.2) near.push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
-      else (lies ? front : sq || (folded && !hang) ? far : near).push(join(leg, foot));
-      (lies || up(p.fnY)
-        ? front
-        : p.fore > 2.5
-          ? far
-          : (behind && sq) || (folded && !hang)
+      if (round && sits > 0.2) {
+        thighs.push(haunch(this, k, sits, false), haunch(this, k, sits));
+        const q = join(leg, foot);
+        by(q, near).push(q);
+      } // well turned, her thighs are part of the round of her, on both sides
+      else if (sits > 0.2)
+        by(leg, near).push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
+      else {
+        const q = join(leg, foot);
+        by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
+      }
+      const na = wear(drawArm(this, k, true), true);
+      by(
+        na,
+        lies || up(p.fnY)
+          ? front
+          : p.fore > 2.5
             ? far
-            : near
-      ).push(wear(drawArm(this, k, true), true));
+            : (behind && sq) || (folded && !hang)
+              ? far
+              : near,
+      ).push(na);
     }
-    const own = p.wrap < 0.5 && (!sq || lies),
+    if (turned) far.sort((a, b) => (a.depth ?? -1e3) - (b.depth ?? -1e3));
+    const away = turned && this.view.s < 0 && this.front > 0.25, // her tail is on your side of her now
+      own = p.wrap < 0.5 && (!sq || lies) && !away,
       webs = own && p.puff < 0.2 ? web(this, body, tail) : [];
     if (sq && p.fore > 1.2 && p.fore < 1.5) front.reverse(); // arms folded over something, the far one on top
     if (sq && p.wrap < 0.5 && !behind && !lies) far.unshift(tail);
     const legs = sq && !lies && p.over < 0.5 && !behind ? near.splice(0) : [];
-    const group = [...(own ? [tail] : []), ...webs, body, ...neck(this, body)],
-      after = p.wrap < 0.5 && sq && behind ? [tail] : [],
+    const group = [
+      ...(own ? [tail] : []),
+      ...webs,
+      ...(this.view.s > 0 ? thighs : []),
+      body,
+      ...(this.view.s > 0 ? [] : thighs),
+      ...neck(this, body),
+    ],
+      after = p.wrap < 0.5 && ((sq && behind) || away) ? [tail] : [],
       limbs: Part[][] = [];
     for (const q of near) q.with && limbs.length ? limbs[limbs.length - 1].push(q) : limbs.push([q]); // each leg in front of her is drawn on its own, so its line shows where it crosses her
+    if (turned) limbs.sort((a, b) => (a[0].depth ?? 0) - (b[0].depth ?? 0));
 
     const flip = (f: () => void) => {
       c.save();
@@ -401,7 +437,7 @@ export class Cat {
       for (const q of parts) {
         c.save();
         c.clip(q.path);
-        if (q.root && !bare && !loose) c.clip(q.root, "evenodd");
+        if (q.root && !bare && !loose && !round) c.clip(q.root, "evenodd");
         c.fillStyle = q.color;
         c.fill(q.path);
         q.marks?.();
@@ -485,6 +521,15 @@ export class Cat {
   /** Going round in a circle: how far she is bent into it, and which way she is heading. 0 is right, a quarter turn is towards you. */
   whirl?: { bend: number; phi: number };
   round = false;
+
+  /** Where a point on her, worked out from the side, is drawn while she is turned. `z` is how far towards her near side. */
+  at(x: number, y: number, z = 0): Pt {
+    return [x * this.view.f - z * this.view.s, y];
+  }
+  /** How near you a point on her is while she is turned: more is nearer. */
+  depth(x: number, z: number) {
+    return x * this.view.s + z * this.view.f;
+  }
 
   /** A hand never draws the same line twice. */
   live(k: Pencil, pts: Pt[], by = 0.28): Pt[] {
