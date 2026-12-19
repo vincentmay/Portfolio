@@ -397,6 +397,8 @@ export type Mood = keyof typeof moods;
 /** What she feels while she does it, where nothing else is going on. Just sitting there is no mood. */
 export const feels: Partial<Record<Act, Mood>> = {
   sneak: "hunting",
+  leap: "hunting", // eyes on where she lands, ears forward
+  brawl: "hunting",
   wiggle: "hunting",
   crouch: "hunting",
   fish: "hunting",
@@ -413,7 +415,11 @@ export const feels: Partial<Record<Act, Mood>> = {
   spin: "playful",
   swing: "playful",
   shunt: "playful",
+  push: "playful",
+  bow: "playful",
+  dab: "playful",
   peer: "curious",
+  reach: "curious",
   sniff: "curious",
   cupped: "curious",
   await: "curious",

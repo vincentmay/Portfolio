@@ -246,7 +246,7 @@ export function gust(home: Household, c: Resident, d: number) {
   const s = c.size;
   home.fx.boomlet(c.x, c.y - 34 * s, s);
   home.fx.puff(c.x, c.y, s * 1.6, d);
-  home.star?.hit(d * 3.4);
+  home.star?.hit(d * 1.6);
   for (const el of signposts(home)) if (!el.dataset.down) topple(el, d);
   const o = c.other;
   if (o.mode === "ground" && o.visible && abs(o.y - c.y) < 60 * s && !o.low) {

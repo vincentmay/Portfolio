@@ -46,7 +46,7 @@ export function headFor(pathname: string): Head {
     const page = path === "/privacy" ? "privacy" : "imprint";
     return {
       ...site,
-      title: `${page === "imprint" ? "Legal notice / Impressum" : "Privacy"} | Vincent May`,
+      title: `${page === "imprint" ? "Legal notice / Impressum" : "Privacy notice / Datenschutz"} | Vincent May`,
       description: legalDescription[page],
       canonical,
       // Operator details stay out of search results; every footer links to them.
@@ -60,7 +60,7 @@ export function headFor(pathname: string): Head {
       description: p.seo.description,
       canonical,
       image: `${SITE}/og/${p.id}.jpg`,
-      imageAlt: `${p.name} drawn in pencil next to a picture of it. ${p.kind.split(" · ")[0]}, by Vincent May.`,
+      imageAlt: `${p.name} drawn in pencil next to ${p.alt.replace(/^(The|A) /, (m) => m.toLowerCase()).replace(RegExp(`^${p.name}(’s)? `), "its ")}`,
       type: "article",
       noindex: false,
     };

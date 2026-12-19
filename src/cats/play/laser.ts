@@ -3,7 +3,7 @@ import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { calm } from "../device";
 import { view } from "../../lib/view";
-import { CHARGE, crook, glyphs, hitGlyph, reshape, topple } from "./letters";
+import { CHARGE, crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
 import { between, clamp, ease, mix } from "../motion";
 import { fright } from "../moves/zoom";
 import { footing } from "../mind/decide";
@@ -97,8 +97,8 @@ export function zapping(home: Household, dt: number) {
     z.glare = 1;
     const aim = Math.atan2(f.y - o.y, f.x - o.x),
       side = random() < 0.5 ? 1 : -1;
-    z.a0 = aim - side * 0.1;
-    z.a1 = aim + side * 0.05;
+    z.a0 = aim - side * 0.035;
+    z.a1 = aim + side * 0.015; // a small sweep: the scar is as wide as the sweep, far away
     z.beam = home.fx.beam(o.x, o.y, s);
     z.things = targets(home, c);
     home.slam(c, 150);
@@ -162,7 +162,7 @@ export function zapping(home: Household, dt: number) {
     const star = home.star;
     if (star) {
       const at = star.at();
-      if (off(at.x, at.y) < pad + 30 * s) once(star, () => star.hit(d * 5));
+      if (off(at.x, at.y) < pad + 30 * s) once(star, () => star.hit(d * 2.6));
     }
     if (m.mode === "ground" && off(m.x, m.y - 40 * m.size) < pad + 34 * m.size)
       once(m, () => fright(m, o.x)); // not her. NOT HER
@@ -277,12 +277,18 @@ export function wipe(home: Household, c: Resident, from: number, to: number) {
     hi = max(from, to) + 16 * s,
     d = sign(to - from) || c.cat.facing;
   if (abs(to - from) < 0.5) return;
-  if (kindOf(on) === "text")
-    for (const g of glyphs(home, on)) {
-      if (g.dataset.down) continue;
+  if (kindOf(on) === "text") {
+    const gs = [...glyphs(home, on)];
+    let gone = gs.filter((g) => g.dataset.down).length;
+    for (const g of gs) {
+      if (g.dataset.down || gone > 2) continue; // three letters at most: the word stays readable
       const gx = spot(g).x;
-      if (gx > lo && gx < hi) sweepAway(home, g, d);
+      if (gx > lo && gx < hi) {
+        sweepAway(home, g, d);
+        gone++;
+      }
     }
+  }
   if (kindOf(on) === "project" && random() < 0.08) crook(home, on, d);
   const t = home.toy;
   if (t.mode === "lie" && t.perch === on && t.x > lo && t.x < hi) {
@@ -314,7 +320,7 @@ export function wipe(home: Household, c: Resident, from: number, to: number) {
   const star = home.star;
   if (star) {
     const a = star.at();
-    if (a.x > lo && a.x < hi && c.y - a.y > 0 && c.y - a.y < 150 * s) star.hit(d * 3);
+    if (a.x > lo && a.x < hi && c.y - a.y > 0 && c.y - a.y < 150 * s && star.speed < 0.5) star.hit(d * 1.6); // once a pass, not every frame
   }
 }
 
@@ -353,6 +359,7 @@ export function signposts(home: Household) {
 
 /** Knocked clean off. It comes back on its own, from above, a little later. */
 export function sweepAway(home: Household, g: HTMLElement, d: number) {
+  if (full(g)) return;
   const word = g.closest<HTMLElement>(".word")!;
   g.dataset.down = "gone";
   const off = g.animate(
@@ -388,11 +395,12 @@ export function sweepAway(home: Household, g: HTMLElement, d: number) {
   };
   home.restore.set(g, back);
   reshape(home, word);
-  setTimeout(back, between(7000, 12000));
+  setTimeout(back, between(4000, 6000));
 }
 
 /** Not knocked over. Gone. A bit of ash. */
 export function burn(home: Household, g: HTMLElement, d: number) {
+  if (full(g)) return;
   const word = g.closest<HTMLElement>(".word")!,
     r = g.getBoundingClientRect();
   g.dataset.down = "gone";

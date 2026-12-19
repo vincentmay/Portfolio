@@ -141,6 +141,17 @@ export function moodOf(resident: Resident): Mood | undefined {
     busy = own.has(act) && act !== "loaf";
   if (resident.aghast > 0 || resident.spook > 15 || (act === "buzzed" && ringing(t)))
     return "startled";
+  const { other, size } = resident,
+    up = resident.y - other.y;
+  if (
+    other.mode === "air" &&
+    resident.mode === "ground" &&
+    !resident.asleep &&
+    abs(other.x - resident.x) < 120 * size &&
+    up > 20 * size &&
+    up < 240 * size
+  )
+    return "startled"; // something just went over her head
   if (resident.eye > 0 || resident.struck > 0) return "curious";
   if (resident.asleep) return "sleepy";
   if (resident.chatter > 0) return "hunting";
@@ -710,7 +721,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     if (key === "lie" && resident.mode === "ground") {
       if (q.lie < 0.5) {
         resident.flat = false;
-        r = hasty ? 14 : 4 / heavy;
+        r = hasty ? 14 : 2.4 / heavy; // up off her side takes a moment
         if (p.lie > 0.02 && p.lie + resident.pace2.lie * dt < 0.04) resident.since = 0;
       } else if (!resident.flat) {
         resident.pace2.lie += (marla ? 4 + 28 * max(0, p.lie) : 5.5 + 36 * max(0, p.lie)) * dt;
@@ -722,7 +733,6 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
           resident.thud = 0;
           resident.heft = 1;
           resident.squashV = marla ? -7 : -5;
-          world.fx.puff(resident.x, resident.y, size * 0.8);
         }
         continue;
       } // and over she goes, slowly and then all at once
@@ -799,6 +809,10 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.phi = to + (x + m) * e;
     resident.phiV = (resident.phiV - w * m) * e;
   } else resident.phiV = 0; // her head goes first
+  if (import.meta.env.DEV && resident.view !== undefined) {
+    resident.phi = resident.view;
+    resident.phiV = 0;
+  }
   cat.turn = Math.cos(resident.phi);
   if (abs(cat.turn) > 0.999) cat.turn = sign(cat.turn);
   cat.away = sin(resident.phi) < -0.03;

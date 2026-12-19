@@ -1,6 +1,6 @@
 /**
- * What they wear to work. Marla, the CEO, dresses for a keynote: a black turtleneck and round glasses.
- * Manuka, the COO, wears a navy pinstripe jacket, a white shirt and a red tie.
+ * What they wear to work. Marla, who researches snacks, wears a black turtleneck and round glasses.
+ * Manuka, who hunts bugs, wears a navy pinstripe jacket, a white shirt and a red tie.
  * The clothes are painted onto her own fur coordinates, so they bend, sit and stretch with her,
  * end in a hem and cuffs, and leave her legs and paws bare.
  */
@@ -9,6 +9,7 @@ import { type Pencil, poly, type Pt } from "./pencil";
 import type { Skin } from "./skin";
 
 const { cos, sin, PI } = Math;
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const rad = PI / 180;
 
 /** Cloth and the band at its edges. */
@@ -25,6 +26,24 @@ export function cloth(cat: Cat, c: CanvasRenderingContext2D, skin: Skin, arm: bo
   if (suit)
     for (const v of [-0.7, -0.35, 0, 0.35, 0.7]) skin.streak(c, [from, v], [to, v], 0.03, "#8d97b3", 0);
   skin.ring(c, end, suit ? 2.4 : 6, suit ? cat.look.lead : band); // a ribbed hem, or the edge of a jacket
+  const side = 1 - front(cat);
+  if (arm || side <= 0 || cat.pose.back > 0.5) return;
+  // From the side her shirt and tie are on her chest, not under her chin: they lean, stretch and lie down with her
+  c.save();
+  c.globalAlpha = side;
+  if (suit) {
+    skin.zone(c, 0.8, 1.1, (t) => mix(0.7, -0.3, t), () => 1.4, "#f7f3ea", 0.02, 10);
+    skin.streak(c, [0.8, 0.7], [1.08, -0.28], 0.09, WEAR.calico[1], 0);
+    skin.streak(c, [1.06, 0.02], [0.8, 0.86], 0.34, "#c94a3c", 0.04);
+    skin.patch(c, 1.05, 0.05, 0.025, 0.14, "#a83a2e", 0.02);
+  } else skin.ring(c, 1.04, 9, band, 0.2); // the roll of her collar, round her neck
+  c.restore();
+}
+
+/** How much her body faces you, from 0 (side on) to 1. Under her chin the collar only makes sense from the front. */
+function front(cat: Cat) {
+  const p = cat.pose;
+  return p.lie > 0.3 || p.over > 0.5 ? 0 : Math.max(0, Math.min(1, (p.square - 0.55) / 0.3));
 }
 
 /** While she turns on the spot there are no fur coordinates to follow: the cloth simply fills her body. */
@@ -35,20 +54,31 @@ export function sweater(cat: Cat, c: CanvasRenderingContext2D) {
 
 /** What shows under her chin: a rolled collar, or a shirt and tie. Drawn before her head, so her chin rests on it. */
 export function collar(cat: Cat, k: Pencil, RX: number, RY: number, yaw: number) {
+  const seen = front(cat);
+  if (seen <= 0) return;
+  k.c.save();
+  k.c.globalAlpha = k.fade = seen;
+  dressNeck(cat, k, RX, RY, yaw);
+  k.fade = 1;
+  k.c.restore();
+}
+
+function dressNeck(cat: Cat, k: Pencil, RX: number, RY: number, yaw: number) {
   const ctx = k.c,
     lead = cat.look.lead,
     y = RY * 0.8,
     x = sin(yaw) * RX * 0.35;
   if (cat.coat === "tabby") {
     const roll = new Path2D();
-    roll.ellipse(x * 0.5, y, RX * 0.92, 7.5, 0, 0, PI * 2);
+    const wide = RX * 0.92 * mix(0.6, 1, front(cat)); // narrower as she turns away, so it stays round her neck
+    roll.ellipse(x * 0.5, y, wide, 7.5, 0, 0, PI * 2);
     ctx.fillStyle = WEAR.tabby[0];
     ctx.fill(roll);
     ctx.strokeStyle = lead;
     ctx.lineWidth = 2.2;
     ctx.stroke(roll);
     k.line(
-      [-0.6, -0.3, 0, 0.3, 0.6].map((t): Pt => [x * 0.5 + t * RX, y + 4.5 - t * t * 4]),
+      [-0.6, -0.3, 0, 0.3, 0.6].map((t): Pt => [x * 0.5 + t * wide, y + 4.5 - t * t * 4]),
       1,
       cat.look.paper,
       { passes: 1, alpha: 0.35, wobble: 0.1 },

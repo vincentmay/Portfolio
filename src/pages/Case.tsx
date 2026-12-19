@@ -48,6 +48,7 @@ function Study({ project }: { project: CaseStudy }) {
       const to = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
       if (
         !to ||
+        at < 0 ||
         e.defaultPrevented ||
         e.altKey ||
         e.ctrlKey ||
@@ -63,13 +64,13 @@ function Study({ project }: { project: CaseStudy }) {
     };
     addEventListener("keydown", turn);
     return () => removeEventListener("keydown", turn);
-  }, [go, prev, next]);
+  }, [go, prev, next, at]);
   const links = [
     project.demo && { href: project.demo, label: project.demoLabel ?? t.demo },
     project.source && { href: project.source, label: t.source },
     project.id === "gfos-code" && {
       href: "https://github.com/pingdotgg/t3code",
-      label: "T3 Code upstream",
+      label: "T3 Code on GitHub",
     },
   ].filter((link): link is { href: string; label: string } => !!link);
 
@@ -78,29 +79,32 @@ function Study({ project }: { project: CaseStudy }) {
       back={at < 0 ? "work" : `work-${project.id}`}
       cats
       pager={
-        <nav className="pager" aria-label="Projects">
-          <Link
-            to="/work/$project"
-            params={{ project: prev.id }}
-            aria-label={`${t.previous}: ${prev.name}`}
-            aria-keyshortcuts="ArrowLeft"
-          >
-            <span aria-hidden="true">←</span> <span className="name">{prev.name}</span>
-          </Link>
-          {at >= 0 && (
-            <span className="count">
-              {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-          )}
-          <Link
-            to="/work/$project"
-            params={{ project: next.id }}
-            aria-label={`${t.next}: ${next.name}`}
-            aria-keyshortcuts="ArrowRight"
-          >
-            <span className="name">{next.name}</span> <span aria-hidden="true">→</span>
-          </Link>
-        </nav>
+        // A project that is not in the list has no place in its order.
+        at >= 0 && (
+          <nav className="pager" aria-label="Projects">
+            <Link
+              to="/work/$project"
+              params={{ project: prev.id }}
+              aria-label={`${t.previous}: ${prev.name}`}
+              aria-keyshortcuts="ArrowLeft"
+            >
+              <span aria-hidden="true">←</span> <span className="name">{prev.name}</span>
+            </Link>
+            {at >= 0 && (
+              <span className="count">
+                {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+              </span>
+            )}
+            <Link
+              to="/work/$project"
+              params={{ project: next.id }}
+              aria-label={`${t.next}: ${next.name}`}
+              aria-keyshortcuts="ArrowRight"
+            >
+              <span className="name">{next.name}</span> <span aria-hidden="true">→</span>
+            </Link>
+          </nav>
+        )
       }
     >
       <section className="lead">
@@ -156,7 +160,7 @@ function Study({ project }: { project: CaseStudy }) {
               <Marked image={feature} seed={s + 11 + i} sizes="(max-width: 1240px) 92vw, 1140px" />
               <div className="note">
                 <h2>
-                  <b>{String(i + 1).padStart(2, "0")}</b> {feature.title}
+                  <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b> {feature.title}
                 </h2>
                 <p>{feature.body}</p>
               </div>
@@ -193,11 +197,14 @@ function Study({ project }: { project: CaseStudy }) {
           <Words text={t.engineering[1]} seed={s + 53} widest={t.engineering[0]} />
         </h2>
         <p className="intro">{project.intro}</p>
-        <ol className="flow" aria-label={t.overview}>
-          {project.flow.map((step) => (
-            <li key={step}>{step}</li>
-          ))}
-        </ol>
+        <div className="flow">
+          <h3 id="flow">{t.overview}</h3>
+          <ol aria-labelledby="flow">
+            {project.flow.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
         <div className={project.sections.length === 4 ? "why even" : "why"}>
           {project.sections.map((section) => (
             <section key={section.title}>
@@ -208,23 +215,31 @@ function Study({ project }: { project: CaseStudy }) {
         </div>
       </section>
 
-      <section className="next">
-        <Link
-          to="/work/$project"
-          params={{ project: next.id }}
-          aria-label={`${t.next}: ${next.name}`}
-          style={{ "--n": next.name.length } as CSSProperties}
-        >
-          <Words text={next.name} seed={20 + next.name.length * 7} look="ink" />
-          <Art svg={underline(s + 60)} />
-        </Link>
-        <p className="kind">
-          <b>{t.next}</b> {next.kind}
-        </p>
+      <section className={at < 0 ? "next more" : "next"}>
+        {at >= 0 && (
+          <>
+            <Link
+              to="/work/$project"
+              params={{ project: next.id }}
+              aria-label={`${t.next}: ${next.name}`}
+              style={{ "--n": next.name.length } as CSSProperties}
+            >
+              <Words text={next.name} seed={20 + next.name.length * 7} look="ink" />
+              <Art svg={underline(s + 60)} />
+            </Link>
+            <p className="kind">
+              <b>{t.next}</b> {next.kind}
+            </p>
+          </>
+        )}
         <div className="also">
-          <Link to="/work/$project" params={{ project: prev.id }}>
-            ← {t.previous}: <b>{prev.name}</b>
-          </Link>
+          {at >= 0 ? (
+            <Link to="/work/$project" params={{ project: prev.id }}>
+              ← {t.previous}: <b>{prev.name}</b>
+            </Link>
+          ) : (
+            <b>{t.more}</b>
+          )}
           <ol aria-label={t.back}>
             {showcase.map((p, i) => (
               <li key={p.id}>
@@ -252,9 +267,21 @@ export function Missing() {
       <section className="lead plain">
         <p className="kind">404</p>
         <Title text="Page not found" seed={66} level="h1" />
-        <p className="summary">There is nothing on this page. The work is one click away.</p>
+        <p className="summary">
+          There is nothing at this address. My projects are one click away.
+        </p>
+        <ol className="index" aria-label="Projects">
+          {showcase.map((p, i) => (
+            <li key={p.id}>
+              <Link to="/work/$project" params={{ project: p.id }}>
+                <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b> {p.name}
+                <span>{p.kind.split(" · ")[0]}</span>
+              </Link>
+            </li>
+          ))}
+        </ol>
         <Link className="more" to="/">
-          Back to the portfolio
+          Go to the homepage
           <Art svg={underline(67)} />
         </Link>
       </section>

@@ -42,6 +42,10 @@ const does = (
   who,
   at,
   play: (h, c) => {
+    if (c.perch) {
+      h.met.set(c.perch, -1e9);
+      h.fell.delete(c.perch);
+    } // on the board the heading has been read long ago
     if (cats().begin(h, c, what) === false) say(`${name}: no room for it here`);
   },
 });
@@ -78,6 +82,25 @@ const keep = (value: number, f: () => void) => {
   }
 };
 let peeks = 0;
+/** Holds a pose and turns her once round in six seconds: side, you, other side, back. */
+const turntable = (act: string): Entry => ({
+  name: `turn: ${act}`,
+  note: "Every view of one pose, for anything drawn in the wrong order",
+  who: "both",
+  at: "crest",
+  play: (_, c) => {
+    c.do(act, 1e9);
+    const t0 = performance.now(),
+      id = setInterval(() => {
+        if (c.act !== act) {
+          clearInterval(id);
+          c.view = undefined;
+          return;
+        }
+        c.view = ((performance.now() - t0) / 6000) * 2 * Math.PI;
+      }, 16);
+  },
+});
 const groups: [string, Entry[]][] = [
   [
     "Fishy",
@@ -276,7 +299,14 @@ const groups: [string, Entry[]][] = [
         },
       },
       does("admire", "admire", "Looks at a project", "shot"),
-      act("hero", 1.7, "Landed. Did you see that", "crest"),
+      {
+        name: "hero",
+        note: "Landed. Did you see that",
+        who: "both",
+        at: "crest",
+        // a long jump along the crest, the way she gets there on the page
+        play: (_, c) => cats().leap(c, c.perch, "hero", c.along + (c.along < 500 ? 320 : -320), true),
+      },
       {
         name: "big",
         note: "Everything up, then back to reality",
@@ -334,7 +364,7 @@ const groups: [string, Entry[]][] = [
         name: "come out",
         note: "Up from behind the ledge",
         who: "both",
-        at: "word",
+        at: "shot",
         play: (_h, c) => cats().emerge(c, c.perch),
       },
       {
@@ -451,18 +481,18 @@ const groups: [string, Entry[]][] = [
         },
       })),
       ...[
-        ["6/10", 0.1],
-        ["8/10", 0.5],
-        ["10/10", 0.9],
+        ["φ", 0.9],
+        ["1.83", 0.5],
+        ["2.07", 0.1],
       ].map(([name, v]): Entry => ({
         name: `loaf: ${name}`,
-        note: "",
+        note: "Measured. Paws and tail in make the golden ratio",
         who: "both",
         at: "crest",
         play: (h, c) => {
           c.do("loaf", 6, () => cats().decide(h, c));
           c.variant = v;
-          cats().judge(h, c);
+          cats().measure(h, c);
         },
       })),
       {
@@ -489,6 +519,12 @@ const groups: [string, Entry[]][] = [
     ],
   ],
 ];
+groups.push([
+  "Turntable",
+  ["stand", "sit", "crouch", "loaf", "sleep", "groom", "peer", "hang", "flop", "stretch", "rear"].map(
+    turntable,
+  ),
+]);
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!,
   frame = $<HTMLIFrameElement>("iframe"),

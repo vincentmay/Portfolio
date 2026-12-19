@@ -47,7 +47,7 @@ export function startDuel(home: Household): boolean {
       m.face(-side);
       m.do("crouch", 0.7, () => {
         if (toy.mode !== "lie") return m.do("front", 2);
-        home.impact.versus(m.y - view.y - 60 * z);
+        home.impact.versus(m.y - view.y - 60 * z - 110); // over their heads, not over the fight
         const n = home.manuka;
         if (n.mode === "ground" && !n.busy && n.visible) {
           n.face(m.x - n.x);
@@ -168,7 +168,15 @@ export function visit(
     fits = (s: number) =>
       n.x + s * g > l.left + 34 * m.size && n.x + s * g < l.left + l.width - 34 * m.size,
     near = sign(m.x - n.x) || 1,
-    side = want ? (fits(want) ? want : 0) : fits(near) ? near : fits(-near) ? -near : 0;
+    // on the same ledge she cannot get round him, only through him: then her own side will do
+    side =
+      want && fits(want) && (want === near || m.perch !== on)
+        ? want
+        : fits(near)
+          ? near
+          : fits(-near)
+            ? -near
+            : 0;
   if (!side) return false;
   return goTo(
     m,
@@ -228,7 +236,7 @@ export function playTogether(home: Household, kind: string): boolean {
   switch (kind) {
     case "boop":
       n.do("sit", 9);
-      return visit(home, 88, false, (s) => {
+      return visit(home, 110, false, (s) => {
         meet(s);
         m.do("sit", 3, part(m));
         n.do("sit", 3.4, part(n));
@@ -245,7 +253,7 @@ export function playTogether(home: Household, kind: string): boolean {
       });
     case "nap":
       n.do("loaf", 12);
-      return visit(home, 96, false, (s) => {
+      return visit(home, 132, false, (s) => { // head to head, not head in head
         m.face(-s);
         n.face(s);
         m.do("yawn", 1.6, () => {
@@ -255,9 +263,10 @@ export function playTogether(home: Household, kind: string): boolean {
       });
     case "tail":
       n.do("sit", 14);
+      n.face(n.x - m.x); // her tail towards Marla, so Marla does not walk through her to get to it
       return visit(
         home,
-        152,
+        170,
         false,
         (s) => {
           m.face(-s);
@@ -283,6 +292,7 @@ export function playTogether(home: Household, kind: string): boolean {
       );
     case "surprise":
       n.do("loaf", 14);
+      n.face(n.x - m.x); // looking the other way, or it is no surprise
       return (
         visit(
           home,
@@ -345,7 +355,8 @@ export function playTogether(home: Household, kind: string): boolean {
                     });
                   });
                 };
-                if (
+                if (close) near(); // right there already: she leans over from where she sits
+                else if (
                   toy.mode !== "lie" ||
                   !goTo(
                     n,
@@ -358,7 +369,10 @@ export function playTogether(home: Household, kind: string): boolean {
                 )
                   n.do("front", 2);
               });
+            const close = abs(toy.x - n.x) < 150 * m.size; // he is at her feet already: give him straight back
+            if (close) m.face(n.x - m.x); // and down between them, not under her
             if (
+              close ||
               !visit(home, 150, false, (s) => {
                 m.face(-s);
                 give();

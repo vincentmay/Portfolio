@@ -44,7 +44,7 @@ export function drawLimb(cat: Cat, k: Pencil, joints: [x: number, y: number, r: 
     root = new Path2D();
   belly.arc(a[0], a[1], radii[0] + 1.5, 0, 7);
   root.rect(-400, -400, 800, 800);
-  root.arc(a[0], a[1], radii[0] + 0.5, 0, 7);
+  root.arc(a[0], a[1], radii[0] + 2.5, 0, 7);
   return {
     skin: new Skin(centre, radii, false),
     edge,
@@ -416,7 +416,8 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
     fy = mix(fy, y + 8.5, lick);
   } // the paw goes to the tongue, wherever that is
   const root: Pt = [p.chestX + (near ? -1.5 : 3.5), p.chestY + 2],
-    flat: Pt = [side * 7.2, p.chestY + 5];
+    lain = clamp01(p.lie),
+    flat: Pt = [side * mix(7.2, 3.5, lain), p.chestY + 5 + lain * 5]; // on her side the shoulder is on her flank, not up by her ear
   const done = (j: Limb["j"], angle: number, long: number, wide = 3.8 + fat * 0.3): Limb => {
       const e = j[3];
       return { j, a: angle, x: e[0] + cos(angle) * 2.4, y: e[1] + sin(angle) * 2.4, long, wide };

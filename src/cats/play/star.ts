@@ -132,7 +132,7 @@ export function playStar(home: Household, c: Resident) {
     side = sign(c.x - s.x) || 1;
   return goTo(
     c,
-    s.x + side * 33 * c.size,
+    s.x + side * 60 * c.size, // a paw short of it, not under it
     ledge(on).y,
     false,
     () => {
@@ -141,7 +141,7 @@ export function playStar(home: Household, c: Resident) {
         return c.do("dab", between(4, 6), () => c.do("sit", 2.5)); // not today
       c.do("crouch", 0.5, () =>
         c.do("rear", between(2.8, 4.2), () => {
-          star.hit(-side * 4.4);
+          star.hit(-side * 3);
           c.do("sit", 0.95, () => {
             if (random() < 0.5 || c.mode !== "ground") return c.do("sit", 2);
             home.fx.pop(c.x - side * 20 * c.size, c.y - 70 * c.size, c.size);

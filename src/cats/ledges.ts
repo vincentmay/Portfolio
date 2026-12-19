@@ -158,3 +158,36 @@ export const inView = (el: HTMLElement, head = 96) => {
   const y = level(el) - view.y;
   return y > head && y < view.h - 6;
 };
+
+/** The words just above a picture, as boxes in the window: whoever sits in front of them hides them. Measured, so it works off screen too. */
+function words(el: HTMLElement, size: number) {
+  const l = ledge(el),
+    r = document.createRange(),
+    out: DOMRect[] = [];
+  for (const t of document.querySelectorAll("p,h2,h3,li,figcaption,.cta")) {
+    if (el.contains(t)) continue;
+    r.selectNodeContents(t);
+    for (const b of r.getClientRects())
+      if (b.bottom + view.y > l.y - 150 * size && b.top + view.y < l.y) out.push(b);
+  }
+  return out;
+}
+
+/** The nearest place along a picture where she hides none of the words above it, if there is one. */
+export function clear(el: HTMLElement, along: number, size: number): number | undefined {
+  const k = kindOf(el);
+  if (k !== "project" && k !== "ground") return along;
+  const l = ledge(el),
+    near =
+      k === "project"
+        ? words(el, size)
+        : [...document.querySelectorAll("#go,#post")]
+            .map((e) => e.getBoundingClientRect())
+            .filter((b) => b.bottom + view.y > l.y - 200 * size && b.top + view.y < l.y + 20), // not in front of the signs
+    x = l.left - view.x,
+    free = (a: number) =>
+      !near.some((b) => b.left < x + a + 80 * size && b.right > x + a - 80 * size); // her and her tail
+  for (let d = 0; d < l.width; d += 30 * size)
+    for (const a of [along + d, along - d])
+      if (a > 30 * size && a < l.width - 30 * size && free(a)) return a;
+}

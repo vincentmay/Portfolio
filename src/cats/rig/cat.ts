@@ -37,6 +37,12 @@ export class Cat {
   /** The same for her head, which is always a little ahead of the rest of her. Not set: it goes by her body. */
   nape?: boolean;
   reversed = false;
+  /** How far round she is, for the order of her legs: the sine of the view, 1 facing you, -1 her back, and where her paws are along her before that. */
+  side = 0;
+  sqA = 0;
+  raw = { fnX: 0, ffX: 0, hnX: 0, hfX: 0, hipX: 0, chestX: 0 };
+  /** Which side of her each leg was on last time, so two that are level do not keep swapping. */
+  readonly sides: Record<string, number> = {};
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   prop?: "front" | "mid" | "under";
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -141,6 +147,13 @@ export class Cat {
     const f = abs(this.turn),
       sq = unit(p.square),
       goes = this.away && f < 0.98;
+    this.sqA = sq;
+    this.side = mix(
+      (this.away ? -1 : 1) * Math.sqrt(max(0, 1 - f * f)),
+      p.back > 0.5 ? -1 : 1,
+      sq,
+    );
+    this.raw = { fnX: p.fnX, ffX: p.ffX, hnX: p.hnX, hfX: p.hfX, hipX: p.hipX, chestX: p.chestX };
     this.reversed = p.back > 0.5 || (goes && (this.nape ?? true)) || (!!this.nape && sq < 0.5);
     p.back = max(p.back, goes ? 1 : 0);
     if (goes && !this.reversed) {
@@ -307,7 +320,7 @@ export class Cat {
               : far
       ).push(wear(drawArm(this, k, false), true));
       const [leg, foot] = drawHind(this, k, true);
-      if (sits > 0.2) near.push(leg, haunch(this, k, sits), foot);
+      if (sits > 0.2) near.push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
       else (lies ? front : sq || (folded && !hang) ? far : near).push(join(leg, foot));
       (lies || up(p.fnY)
         ? front
@@ -323,14 +336,10 @@ export class Cat {
     if (sq && p.fore > 1.2 && p.fore < 1.5) front.reverse(); // arms folded over something, the far one on top
     if (sq && p.wrap < 0.5 && !behind && !lies) far.unshift(tail);
     const legs = sq && !lies && p.over < 0.5 && !behind ? near.splice(0) : [];
-    const group = [
-      ...(own ? [tail] : []),
-      ...webs,
-      body,
-      ...neck(this, body),
-      ...near,
-      ...(p.wrap < 0.5 && sq && behind ? [tail] : []),
-    ];
+    const group = [...(own ? [tail] : []), ...webs, body, ...neck(this, body)],
+      after = p.wrap < 0.5 && sq && behind ? [tail] : [],
+      limbs: Part[][] = [];
+    for (const q of near) q.with && limbs.length ? limbs[limbs.length - 1].push(q) : limbs.push([q]); // each leg in front of her is drawn on its own, so its line shows where it crosses her
 
     const flip = (f: () => void) => {
       c.save();
@@ -350,9 +359,14 @@ export class Cat {
         });
     };
     /** One outline round all of them, then each one from back to front, with its own fur inside its own edge. */
-    const draw = (parts: Part[], loose = false) => {
+    const draw = (parts: Part[], loose = false, joined = false) => {
       c.strokeStyle = this.look.lead;
       c.lineWidth = 3;
+      const root = joined && !bare ? parts[0].root : undefined; // no line where the leg grows out of her
+      if (root) {
+        c.save();
+        c.clip(root, "evenodd");
+      }
       for (const q of parts) {
         if (loose && q.edge) {
           c.beginPath();
@@ -369,6 +383,7 @@ export class Cat {
         for (const q of parts) c.stroke(q.path);
         c.restore();
       } // and once more, not quite on top of it
+      if (root) c.restore();
       for (const q of parts) {
         c.fillStyle = q.color;
         c.fill(q.path);
@@ -416,7 +431,7 @@ export class Cat {
       this.cover!(c);
       c.restore();
     }
-    flip(() => glow([...(astride ? [] : far), ...group, ...legs, ...front, tail]));
+    flip(() => glow([...(astride ? [] : far), ...group, ...near, ...legs, ...front, tail]));
     if (halo) drawHead(this, k, p.headX * dir, p.headY, dir, true);
     hold("under");
     flip(() => {
@@ -426,6 +441,8 @@ export class Cat {
     hold("mid");
     flip(() => {
       draw(group);
+      for (const l of limbs) draw(l, false, true);
+      if (after.length) draw(after);
       if (legs.length) draw(legs, true);
     });
     this.feet = feet;

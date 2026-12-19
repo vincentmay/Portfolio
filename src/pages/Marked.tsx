@@ -31,7 +31,7 @@ function drawing(marks: Mark[], h: number, seed: number, arrows: boolean) {
         )}"/>`;
       }
       const no = m.note
-        ? `<g class="no" style="--i:${i}" transform="translate(${Math.max(20, x - 34)} ${Math.max(20, m.line ? y + t + 4 : y - 30)})"><circle r="19"/><text>${++n}</text></g>`
+        ? `<g class="no" style="--i:${i}" transform="translate(${m.no ? m.no[0] * 10 : Math.max(20, x - 34)} ${m.no ? (m.no[1] * h) / 100 : Math.max(20, m.line ? y + t + 4 : y - 30)})"><circle r="19"/><text>${++n}</text></g>`
         : "";
       return `<path pathLength="1" style="--i:${i}" d="${d}"/>${to}${no}`;
     })
@@ -49,10 +49,11 @@ export function Marked({
   sizes,
   eager = false,
   notes = "legend",
+  // On its own the picture opens full size: a desktop screenshot is small on a phone.
   shot = (children) => (
-    <div className="shot" data-perch="">
+    <a className="shot" href={image.image} target="_blank" title="Open full size" data-perch="">
       {children}
-    </div>
+    </a>
   ),
 }: {
   image: ProjectImage;
@@ -60,10 +61,11 @@ export function Marked({
   sizes: string;
   eager?: boolean;
   notes?: "margin" | "legend";
-  /** The element the picture sits in: a link on the homepage. */
+  /** The element the picture sits in: on the homepage a link to the case study. */
   shot?: (children: ReactNode) => ReactNode;
 }) {
   const root = useRef<HTMLElement>(null),
+    pic = useRef<HTMLImageElement>(null),
     marks = image.marks ?? [],
     noted = marks.filter((m) => m.note),
     h = Math.round((W * image.imageHeight) / image.imageWidth);
@@ -83,11 +85,17 @@ export function Marked({
         el.classList.replace("later", "now");
         look.disconnect();
       },
-      { rootMargin: "0px 0px -30% 0px" },
+      { rootMargin: "0px 0px -15% 0px" },
     );
     look.observe(el);
     return () => look.disconnect();
   }, [marks.length]);
+
+  // Lazy pictures still load once the page has settled, so a quick scroll never finds an empty frame.
+  useEffect(() => {
+    const wait = setTimeout(() => pic.current && (pic.current.loading = "eager"), 2500);
+    return () => clearTimeout(wait);
+  }, []);
 
   return (
     <figure className={`fig marked ${notes}`} ref={root}>
@@ -97,6 +105,7 @@ export function Marked({
             <Art svg={patch(1000, h, seed, 17, 5, 20)} />
             <span className="pic">
               <img
+                ref={pic}
                 src={image.image}
                 srcSet={image.imageSrcSet}
                 sizes={image.imageSrcSet ? sizes : undefined}

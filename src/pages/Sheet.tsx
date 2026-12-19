@@ -103,8 +103,12 @@ export function Sheet({
           <a href="https://www.linkedin.com/in/vincent-may/" target="_blank" rel="me noreferrer">
             LinkedIn
           </a>
-          <Link to="/legal-notice">{t.legal}</Link>
-          <Link to="/privacy">{t.privacy}</Link>
+          <Link to="/legal-notice">
+            {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
+          </Link>
+          <Link to="/privacy">
+            {t.privacy[0]} / <span lang="de">{t.privacy[1]}</span>
+          </Link>
         </div>
       </footer>
       <div className="grain" ref={grain} aria-hidden="true" />

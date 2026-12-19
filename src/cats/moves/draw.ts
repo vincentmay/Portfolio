@@ -61,13 +61,15 @@ export function drawResident(resident: Resident, dt: number) {
   resident.canvas.style.transform = `translate3d(${resident.x - OX * size}px,${resident.y - resident.oy * size}px,0)`;
   resident.handle.style.transform = `translate3d(${resident.x - 39 * size}px,${resident.y - (resident.asleep || resident.act === "loaf" || resident.act === "flop" || resident.act === "kick" ? 66 : resident.act === "hang" ? 40 : 92) * size}px,0)`;
   if (resident.zoomies > 0 && resident.cat.pose.blur > 0.5 && (resident.ghosted -= dt) < 0) {
-    resident.ghosted = small ? 0.09 : 0.05;
-    resident.world.fx.ghost(resident.canvas, resident.canvas.style.transform);
+    resident.ghosted = small ? 0.14 : 0.1; // a few faint ones: more look like a fault in the picture
+    resident.world.fx.ghost(resident.canvas, resident.canvas.style.transform, resident.cat.facing);
   } // too fast for one picture
   resident.frame +=
     dt *
     (calm.matches
-      ? 2
+      ? resident.mode === "ground" && resident.since > 2
+        ? 0 // a still picture once she has settled
+        : 2
       : resident.cat.pose.blur > 0.5
         ? small
           ? 24
@@ -107,7 +109,8 @@ export function drawResident(resident: Resident, dt: number) {
     ctx.clip();
   }
   // out of the water once she is up on the boards, however she got there
-  if (resident.wade && resident.mode === "ground" && resident.act !== "hang") resident.wade = 0;
+  if (resident.wade && resident.mode === "ground" && resident.act !== "hang" && resident.act !== "sit")
+    resident.wade = 0; // still climbing up while she sits
   if (resident.wade) {
     ctx.beginPath();
     ctx.rect(-OX, -resident.oy, BOX, (resident.wade - resident.y) / size + resident.oy);

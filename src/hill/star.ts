@@ -133,13 +133,13 @@ export class Star {
   }
   /** A push in radians per second. Positive goes to the right. */
   hit(v: number) {
-    this.vx = max(-5.5, min(5.5, this.vx / this.length + v)) * this.length;
+    this.vx = max(-3.8, min(3.8, this.vx / this.length + v)) * this.length;
     this.still = false;
   }
   /** Somebody is hanging from it and knows what she is doing. */
   pump(dt: number) {
     this.still = false;
-    if (abs(this.angle) < 0.75) this.vx += (sign(this.vx) || 1) * 5.2 * this.length * dt;
+    if (abs(this.angle) < 0.45) this.vx += (sign(this.vx) || 1) * 5.2 * this.length * dt;
   }
 
   /** Where the rope is tied to the star: its top point. */
@@ -176,6 +176,10 @@ export class Star {
         const drag = exp(-h * (abs(this.x) < 5 && abs(this.vx) < 14 ? 3 : 0.55));
         /* it does come to rest */ this.vx *= drag;
         this.vy *= drag;
+        if (abs(this.x) > 0.5 * length && this.x * this.vx > 0) {
+          this.vx *= exp(-h * 14);
+          this.vy *= exp(-h * 14);
+        } // past about 30 degrees it slows hard: the trunk is that way
         this.x += this.vx * h;
         this.y += this.vy * h;
         const d = hypot(this.x, this.y);

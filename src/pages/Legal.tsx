@@ -71,21 +71,43 @@ export function Legal({ page }: { page: "imprint" | "privacy" }) {
           seed={page === "imprint" ? 71 : 73}
           level="h1"
         />
-        {page === "imprint" && <p className="kind">Impressum</p>}
+        <p className="kind" lang="de">
+          {page === "imprint" ? "Impressum" : "Datenschutzerklärung"}
+        </p>
+        {doc.sections.length > 2 && (
+          <nav className="contents" aria-label="On this page">
+            {doc.sections.map((section) => (
+              <a key={section.heading} href={`#${slug(section.heading)}`}>
+                {section.heading}
+              </a>
+            ))}
+          </nav>
+        )}
         {doc.sections.map((section) => (
           <section key={section.heading}>
-            <h2>{section.heading}</h2>
-            {section.body.map((line) => (
-              <p key={line}>
-                <LegalText text={line} />
-              </p>
-            ))}
+            <h2 id={slug(section.heading)}>{section.heading}</h2>
+            {section.heading === "Website operator" ? (
+              // One postal address, not four paragraphs.
+              <address>
+                {section.body.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </address>
+            ) : (
+              section.body.map((line) => (
+                <p key={line}>
+                  <LegalText text={line} />
+                </p>
+              ))
+            )}
           </section>
         ))}
       </article>
     </Sheet>
   );
 }
+
+const slug = (heading: string) => heading.toLowerCase().replaceAll(" ", "-");
 
 function LegalText({ text }: { text: string }) {
   const references = [

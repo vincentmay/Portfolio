@@ -530,9 +530,11 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               skin.patch(c, 0.38, 0.26, 0.07, 0.28, ink.warm);
               skin.patch(c, 0.66, 0.1, 0.08, 0.26, ink.warm);
             }
-            [0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach((s, i) =>
-              skin.stripe(c, s, -1.15, i % 2 ? 0.44 : 0.16, 5.4, ink.dark, -0.03),
-            );
+            [0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach(
+              (s, i) =>
+                (s < 0.62 || p.haunch < 0.5) &&
+                skin.stripe(c, s, -1.15, i % 2 ? 0.44 : 0.16, 5.4, ink.dark, -0.03),
+            ); // sitting up, the ones at her chest would only poke out from under her chin
             skin.zone(
               c,
               0.86,
@@ -553,12 +555,14 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       const l = min(hip[0] - p.hipR, chest[0] - p.chestR) - 2,
         r = max(hip[0] + p.hipR, chest[0] + p.chestR) + 2,
         x = behind ? mix(l, r, v) : mix(r, l, v);
+      c.save();
       c.beginPath();
       c.rect(behind ? x - 200 : x, -200, 200, 400);
       c.clip();
       c.fillStyle = ink.base;
       c.fill(path);
       side(true);
+      c.restore(); // or whatever she wears over it is cut off at the same line
     },
     crease:
       p.tuck > 0.8 && p.over < 0.5 && p.neat < 0.95 ? () => mittens(cat, k, hip, chest) : undefined,

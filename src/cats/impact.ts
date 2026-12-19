@@ -13,7 +13,7 @@ import { Pencil } from "./rig/pencil";
 export type Actor = { canvas: HTMLCanvasElement; x: number; y: number; left: number; top: number };
 const { cos, sin, PI, random, max, min, floor } = Math;
 const FRAME = 0.05,
-  CUT = 0.75;
+  CUT = 0.6;
 type Scene = "burst" | "cut";
 
 export class Impact {
@@ -222,7 +222,7 @@ export class Impact {
     const { ctx: c, look } = this,
       W = innerWidth,
       H = innerHeight,
-      half = min(H * 0.1, W * 0.12, 92),
+      half = min(H * 0.075, W * 0.09, 64), // a strip across the page, not a poster
       y = max(half + 30, min(H - half - 30, this.y)),
       ease = (v: number) => 1 - (1 - min(1, max(0, v))) ** 3,
       open = ease(t / 0.14) * (1 - ease((t - CUT + 0.12) / 0.12)),
@@ -281,7 +281,7 @@ export class Impact {
       );
       c.restore();
       c.strokeStyle = look.lead;
-      c.lineWidth = 7;
+      c.lineWidth = 4;
       for (const o of [-1, 1]) {
         c.beginPath();
         c.moveTo(side < 0 ? 0 : W, y + o * h - side * tilt);
@@ -290,7 +290,7 @@ export class Impact {
       }
     }
     c.strokeStyle = look.lead;
-    c.lineWidth = 10;
+    c.lineWidth = 6;
     c.lineJoin = "miter";
     c.beginPath();
     for (let i = 0; i <= 6; i++)
@@ -300,7 +300,7 @@ export class Impact {
       );
     c.stroke();
     c.strokeStyle = look.paper;
-    c.lineWidth = 3.5;
+    c.lineWidth = 2;
     c.stroke();
   }
 }

@@ -164,7 +164,7 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
     };
   }
   if (f.t < 0) return poses.launch;
-  if (f.grab && f.t > 0.45) return { ...poses.hang, ...reachUp };
+  if (f.grab && f.t > 0.62) return { ...poses.hang, ...reachUp };
   const since = f.t * f.time,
     left = f.time - since,
     top = ease((f.t - 0.36) / 0.2) * ease((f.time - 0.4) / 0.15),
@@ -188,6 +188,9 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
   q.fnY = mix(q.fnY, gap, down);
   q.ffY = mix(q.ffY, gap - 4, down);
   resident.cat.level = f.t < 0.4 ? max(0, resident.cat.level - resident.tick * 9) : down;
+  if (f.grab === 2)
+    return { ...blend(q, { ...poses.hang, ...reachUp }, ease(f.t / 0.5)), back: 1, square: 1 }; // up from below the window she is already going away from you, arms first
+  if (f.grab) return blend(q, { ...poses.hang, ...reachUp }, ease((f.t - 0.3) / 0.32)); // she turns to the wall on the way up, arms first
   return q;
 }
 
@@ -313,7 +316,7 @@ export function vine(resident: Resident, dt: number): Shape {
       on = resident.world.perches
         .filter((el) => kindOf(el) !== "cue" && ledge(el).width > 120 && inView(el))
         .sort((p, q) => abs(level(p) - resident.y - 80) - abs(level(q) - resident.y - 80))[0];
-    star.hit(d * 2.5);
+    star.hit(d * 1.4);
     resident.mode = "air";
     resident.face(d);
     if (on) {

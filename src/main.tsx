@@ -27,6 +27,9 @@ router.history.subscribe(({ location }) => {
 await router.load();
 if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);
+// Hydrating, the router never resolves a first location, so leaving this page would not write
+// down how far it was scrolled, and Back would start it at the top.
+router.stores.resolvedLocation.set(router.stores.location.get());
 // The router discards the native transition object. Consume its `ready`
 // rejection when the browser skips an animation (rapid navigation, hidden tab).
 // Route updates still run; callback failures are not suppressed.

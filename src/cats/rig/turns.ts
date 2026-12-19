@@ -20,7 +20,7 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
     c = k.c,
     calico = cat.coat === "calico",
     w = build.tailWidth,
-    TILT = 0.24;
+    TILT = 0.36; // looked at from a little above, so the ring she turns on shows
   const root = p.hipX - p.hipR * 0.5,
     long = 68 * build.tail,
     nose = p.headX + 20,
@@ -55,11 +55,11 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
   const spine = (t: number) => {
     const s = mix(p.hipX, p.chestX, t),
       q = clamp01(t),
-      r = mix(p.hipR, p.chestR, q) + sin(q * PI) * build.sag,
+      r = mix(p.hipR, p.chestR, q) * (0.86 + 0.14 * sin(q * PI)) + sin(q * PI) * build.sag, // a barrel, not a box
       over = t < 0 ? p.hipX - s : t > 1 ? s - p.chestX : 0;
     return {
       s,
-      y: mix(p.hipY, p.chestY, q) - 3.4 * sin(q * PI),
+      y: mix(p.hipY, p.chestY, q) - 6 * sin(q * PI),
       r: Math.sqrt(max(0.1, r * r - over * over)),
     };
   }; // round at both ends
@@ -190,13 +190,14 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
       },
     );
   }
+  const tail = Array.from({ length: 41 }, (_, i) => {
+    const q = brush(i / 40);
+    return dot(q.s, q.side, q.y, q.r);
+  });
   chains.push({
-    dots: Array.from({ length: 41 }, (_, i) => {
-      const q = brush(i / 40);
-      return dot(q.s, q.side, q.y, q.r);
-    }),
+    dots: tail,
     color: ink.base,
-    order: -20,
+    order: tail[12].z > at(p.hipX, 0, 0)[2] ? 20 : -20, // with her back to you it is in front of her, not under her
     marks: () => {
       const band = (t: number, width: number, color: string) => {
         const q = brush(t);

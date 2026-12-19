@@ -189,7 +189,7 @@ export function trail(cat: Cat) {
   for (let i = 0; i < n; i++) {
     const a = rests > 0.5 ? min(own(i), 4.2) : own(i),
       y = line[i][1] - sin(a) * step,
-      down = floor > 0.5 && y > -w && p.lie <= 0.005;
+      down = floor > 0.5 && y > -w && p.lie <= 0.005 && first[1] < 0; // and only once her rump is up there too
     if (!flat && abs(cos(a)) > 0.25) along = cos(a) < 0 ? -1 : 1;
     flat = down;
     if (p.lie > 0.005 && deep([line[i][0] + cos(a) * step, y]) > 0) {
@@ -321,7 +321,10 @@ export function drawTail(cat: Cat, k: Pencil): Part {
     edge: drawn.slice(cut, drawn.length - cut),
     color: ink.base,
     marks: () => {
+      const fluff = clamp01(p.puff * 0.8); // puffed up, the bands blur into the fur instead of stacking up like rings on a pole
       if (cat.coat === "calico") {
+        c.save();
+        c.globalAlpha = 1 - fluff * 0.55;
         for (const [s, width, warm] of [
           [0.16, 2.6, 0],
           [0.24, 5.4, 1],
@@ -333,7 +336,9 @@ export function drawTail(cat: Cat, k: Pencil): Part {
           [0.74, 2.8, 0],
           [0.81, 4.6, 1],
         ])
-          skin.ring(c, s, width, warm ? ink.warm : ink.deep);
+          skin.ring(c, s, width * (1 - fluff * 0.3), warm ? ink.warm : ink.deep, 0.4 - fluff * 0.3);
+        c.restore();
+        if (fluff) skin.hairs(c, 40, 26, ink.warm, { long: 12, width: 1.4, alpha: fluff * 0.8 });
         skin.hairs(c, 30, 24, ink.base, { long: 9, width: 1, alpha: 0.75 });
         skin.hairs(c, 16, 25, ink.hint, { long: 9 });
         return;
@@ -347,7 +352,10 @@ export function drawTail(cat: Cat, k: Pencil): Part {
         ink.back,
         0.05,
       );
-      for (const s of [0.2, 0.34, 0.48]) skin.ring(c, s, 5, ink.dark);
+      c.save();
+      c.globalAlpha = 1 - fluff * 0.5;
+      for (const s of [0.2, 0.34, 0.48]) skin.ring(c, s, 5, ink.dark, 0.4 - fluff * 0.3);
+      c.restore();
       skin.dip(c, 0.6, ink.dark);
       skin.streak(c, [0.8, -0.72], [1.04, -0.5], 0.42, ink.white);
       skin.hairs(c, 26, 24, ink.dark, { long: 9, alpha: 0.45 }); // one side of the tip only. You have to know her.

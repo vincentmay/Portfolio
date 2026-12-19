@@ -217,15 +217,16 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       const t = (i / 48) * PI * 2,
         s = sin(t),
         c = cos(t),
-        fluff =
-          (s > 0.1 && s < 0.66 && i % 2 ? 1.05 : 1) *
-          (p.cheek > 0.02
+        fluff = s > 0.1 && s < 0.66 && i % 2 ? 1.05 : 1,
+        // a round swelling low in one cheek, under the eye and clear of the ear
+        full =
+          p.cheek > 0.02
             ? 1 +
               p.cheek *
-                (10.5 / RX) *
-                Math.exp(-((((t > PI * 1.5 ? t - PI * 2 : t) - PI / 2 + p.side * 1.24) / 0.5) ** 4))
-            : 1);
-      return [c * RX * (1 + build.cheek * s) * fluff, s * RY * (s > 0 ? 0.95 : 1)];
+                (7 / RX) *
+                Math.exp(-((((t > PI * 1.5 ? t - PI * 2 : t) - PI / 2 + p.side * 0.8) / 0.42) ** 4))
+            : 1;
+      return [c * RX * (1 + build.cheek * s) * fluff * full, s * RY * (s > 0 ? 0.95 : 1) * full];
     }),
     path = poly(skull);
   if (halo) {

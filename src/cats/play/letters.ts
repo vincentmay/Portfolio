@@ -13,17 +13,18 @@ import { goTo, leap, walk } from "../moves/travel";
 const { random, abs, max, sign, PI, sin, min } = Math;
 
 /** How she gets a letter over the edge, second by second: her paw on it or not, her eyes on you or not, and how many degrees that makes. */
-export const SHOVE = 6.9,
+export const SHOVE = 4.9,
   CHARGE = 0.6;
 
-export const shove = (t: number) => {
-  const on = (a: number, b: number, w = 0.25) => ease((t - a) / w) * (1 - ease((t - b) / w)),
+export const shove = (at: number) => {
+  const t = at * 1.4, // the same three pushes, without the wait
+    on = (a: number, b: number, w = 0.25) => ease((t - a) / w) * (1 - ease((t - b) / w)),
     tap = t > 6.4 ? ease((t - 6.4) / 0.22) : 0;
   return {
     hold: on(1.2, 3.1) + on(3.9, 5.5) + ease((t - 6.3) / 0.15),
     you: on(2.1, 3.2, 0.42) + on(4.7, 6.3, 0.42),
     a:
-      6 * ease((t - 1.4) / 0.8) * (1 - ease((t - 3.1) / 0.35)) +
+      8 * ease((t - 1.4) / 0.8) * (1 - ease((t - 3.1) / 0.35)) +
       11 * ease((t - 4.1) / 0.8) * (1 - 0.35 * on(5.5, 6.3, 0.12)) +
       tap * 5,
   };
@@ -64,11 +65,29 @@ export function bump(home: Household, el: HTMLElement, x: number, k = 1, d = 0, 
   if (calm.matches) return;
   if (kindOf(el) === "project" && k > 2.2) return crook(home, el, d || (random() < 0.5 ? -1 : 1));
   if (kindOf(el) !== "text") return;
+  if (!home.met.has(el)) home.met.set(el, performance.now());
+  if (!rested(home, el)) k = min(k, 1.2);
   const g = glyphAt(home, el, x);
   if (g) hitGlyph(home, g, k, d || (random() < 0.5 ? -1 : 1), by);
 }
 
+/** A letter of this word may go over: it has been read for a while, and the last one is a while back. */
+export function rested(home: Household, word: HTMLElement) {
+  const now = performance.now(),
+    first = home.met.get(word) ?? home.met.set(word, now).get(word)!;
+  return now - first > 20000 && now - (home.fell.get(word) ?? -1e9) > 60000;
+}
+
 /** A knock on a letter. Small ones rock it. A big one, or a few small ones in a row, and over it goes. */
+/** Three letters down in one heading is a gag. More, from both cats at once, and it cannot be read. */
+export function full(g: HTMLElement) {
+  const h = g.closest("h1,h2,h3") ?? g.parentElement!;
+  return (
+    h.querySelectorAll("[data-down]").length >=
+    min(3, max(1, Math.floor(h.querySelectorAll(".glyph").length / 3))) // one in LEMMA, two in KIMING
+  );
+}
+
 export function hitGlyph(
   home: Household,
   g: HTMLElement,
@@ -76,12 +95,16 @@ export function hitGlyph(
   d: number,
   by?: Resident,
 ): boolean {
-  if (calm.matches || g.dataset.down) return false;
+  if (calm.matches || g.dataset.down || full(g)) return false;
   const now = performance.now(),
     was = home.shock.get(g),
-    e = (was ? was.e * Math.exp(-(now - was.at) / 3500) : 0) + force;
+    word = g.closest<HTMLElement>(".word")!,
+    e = min(
+      (was ? was.e * Math.exp(-(now - was.at) / 3500) : 0) + force,
+      rested(home, word) ? 99 : 3,
+    ); // a heading is for reading first, and one gag a minute is plenty
   home.shock.set(g, { e, at: now });
-  if (e < 2.5) {
+  if (e < 3.2) {
     const a = clamp(2 + force * 3 + e * 2.4, 2, 15) * d;
     g.animate(
       [
@@ -96,8 +119,8 @@ export function hitGlyph(
     return false;
   }
   home.shock.delete(g);
-  const word = g.closest<HTMLElement>(".word")!,
-    gs = glyphs(home, word),
+  home.fell.set(word, now);
+  const gs = glyphs(home, word),
     i = gs.indexOf(g),
     end = d > 0 ? i === gs.length - 1 : i === 0;
   if (end && roomBeside(home, word, d)) tipOver(home, g, d);
@@ -212,7 +235,7 @@ export function fell(
   g.addEventListener("pointerdown", up);
   home.restore.set(g, up);
   reshape(home, word);
-  setTimeout(up, between(16000, 26000));
+  setTimeout(up, between(5000, 8000)); // long enough to see, short enough not to look broken
   return fall;
 }
 
@@ -250,7 +273,7 @@ export function pushLetter(home: Household, c: Resident): boolean {
   const word = c.perch;
   if (!word || kindOf(word) !== "text" || home.teeter) return false;
   const gs = glyphs(home, word).filter((g) => !g.dataset.down);
-  if (gs.length < 3) return false;
+  if (gs.length < 3 || full(gs[0]) || !rested(home, word)) return false;
   const sides = [1, -1].filter((d) => roomBeside(home, word, d)),
     d = sides.length ? sides[Math.floor(random() * sides.length)] : random() < 0.5 ? 1 : -1,
     i = d > 0 ? gs.length - 1 : 0,
@@ -310,6 +333,7 @@ export function letGoOver(home: Household, by?: Resident) {
     i = gs.indexOf(g);
   g.style.rotate = "";
   if (g.dataset.down) return;
+  home.fell.set(word, performance.now());
   if (!gs[i + d] && roomBeside(home, word, d)) tipOver(home, g, d, d * q.a);
   else leanOn(home, g, d, gs[i + d], d * q.a);
   const r = g.getBoundingClientRect();
@@ -349,7 +373,7 @@ export function teetering(home: Household, dt: number) {
 /** A picture got knocked crooked. It stays like that until somebody looks at it, or for a while. */
 export function crook(home: Household, el: HTMLElement, d: number) {
   if (crooked.has(el)) return;
-  const q = { a: 0, v: d * between(34, 52), to: d * between(1.6, 3.2), t: between(9, 14) };
+  const q = { a: 0, v: d * between(34, 52), to: d * between(1.6, 3.2), t: between(5, 8) };
   crooked.set(el, q);
   ledges.delete(el);
   const fix = () => {
@@ -367,6 +391,7 @@ export function swaying(home: Household, dt: number) {
       continue;
     }
     q.t -= dt;
+    if (q.to && !home.cats.some((c) => c.perch === el)) q.t = min(q.t, 1.5); // nobody on it to keep it crooked
     if (q.t <= 0 && q.to) {
       q.to = 0;
       for (const c of home.cats) if (c.perch === el && c.asleep) rouse(home, c, false);
@@ -503,7 +528,7 @@ export function putBack(home: Household, c: Resident) {
     const { l, px, base, h } = spot();
     if (!g.dataset.flat || c.mode !== "ground") return c.do("sit", 2);
     c.errand = () => {
-      if (!g.dataset.flat || home.lift) {
+      if (!g.dataset.flat || home.lift || full(g)) {
         c.low = 0;
         return backOnTop(c, word);
       }

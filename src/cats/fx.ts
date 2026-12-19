@@ -152,40 +152,49 @@ export class Fx {
       ),
     );
   }
-  /** A judge's card on a stick. It comes up out of the ground next to her, is very sure of itself, and goes down again. */
-  score(x: number, y: number, size: number, mark: string, best: boolean) {
+  /**
+   * Somebody measured the loaf: a pencil box round all of her below the ears, from her back (or
+   * the tip of her tail) to her chest (or her paws), and its width over its height. Paws and tail
+   * tucked in, it comes out at the golden ratio. Anything sticking out makes it longer.
+   */
+  measure(x: number, y: number, size: number, dir: number, x0: number, x1: number, h: number) {
     if (this.calm()) return;
-    const { paper, lead, ginger } = this.look,
-      w = 64 * size,
-      h = 84 * size,
-      box = document.createElement("div"),
-      tilt = between(-5, 5);
-    box.style.cssText = `position:absolute;left:${x - w / 2}px;top:${y - h}px;width:${w}px;height:${h}px;overflow:hidden;pointer-events:none`;
-    box.innerHTML = `<svg viewBox="-32 -84 64 84" style="display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%"><path d="M-2.2 2L-1.7 -44L1.9 -44L2.4 2Z" fill="${lead}"/><path d="M-21.4 -76.6Q-21 -79 -18.6 -79.2L18.9 -78.3Q21.6 -78.2 21.5 -75.6L22.1 -44.4Q22.1 -41.8 19.6 -41.7L-19 -42.2Q-21.8 -42.3 -21.8 -44.8Z" fill="${best ? ginger : paper}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-17.5 -74.6L17.8 -74M-17.4 -46.4L17.6 -45.9" stroke="${lead}" stroke-width=".9" stroke-linecap="round" opacity=".45"/><text y="-59.6" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="800" fill="${lead}" font-family="Manrope, sans-serif">${mark}</text></svg>`;
-    this.layer.append(box);
-    const up = (y: number, r: number, offset?: number) => ({
-      transform: `translateY(${y}%) rotate(${(r + tilt).toFixed(1)}deg)`,
-      ...(offset === undefined ? {} : { offset }),
-    });
-    gone(
-      box,
-      box.firstElementChild!.animate(
-        [
-          up(104, 0),
-          up(-3, -5, 0.09),
-          up(2, 4, 0.14),
-          up(0, -1.5, 0.19),
-          up(0, 0, 0.24),
-          up(0, 0, best ? 0.4 : 0.86),
-          ...(best
-            ? [up(-4, -7, 0.45), up(0, 6, 0.5), up(-3, -4, 0.55), up(0, 0, 0.61), up(0, 0, 0.88)]
-            : []),
-          up(-4, 2, best ? 0.92 : 0.9),
-          up(106, 5),
-        ],
-        { duration: between(3300, 3900), easing: "ease-in-out" },
-      ),
-    );
+    const { ginger } = this.look,
+      lead = "#6f72dc", // the indigo of the notes on the pictures, which shows on paper and on the hill
+      ratio = (x1 - x0) / h,
+      best = abs(ratio - 1.618) < 0.06,
+      X = (v: number) => (v * dir).toFixed(1),
+      j = () => (random() - 0.5).toFixed(2), // a hand, not a ruler
+      line = (d: string, at: number, width = 1.3) =>
+        `<path d="${d}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" fill="none" stroke="${lead}" stroke-width="${width}" stroke-linecap="round" data-at="${at}"/>`,
+      tick = (a: string, b: string) => `M${a}L${b}`,
+      label = `${ratio.toFixed(2)} ${best ? "≈" : "≠"} φ`,
+      el = sprite(
+        this.layer,
+        x,
+        y,
+        320 * size,
+        `<g transform="scale(${size})">${line(
+          `M${X(x0)} ${j()}L${X(x0)} ${-h}L${X(x1)} ${-h + +j()}L${X(x1)} 0`,
+          0,
+        )}${line(
+          `M${X(x0 - 9)} 0L${X(x0 - 9)} ${-h}${tick(`${X(x0 - 13)} 0`, `${X(x0 - 5)} 0`)}${tick(`${X(x0 - 13)} ${-h}`, `${X(x0 - 5)} ${-h}`)}`,
+          0.45,
+          1,
+        )}${line(
+          `M${X(x0)} 9L${X(x1)} 9${tick(`${X(x0)} 5`, `${X(x0)} 13`)}${tick(`${X(x1)} 5`, `${X(x1)} 13`)}`,
+          0.7,
+          1,
+        )}<text x="${X(x0 - 16)}" y="${-h - 6}" text-anchor="${dir > 0 ? "end" : "start"}" font-size="15" font-weight="700" font-style="italic" font-family="Manrope, sans-serif" fill="${best ? ginger : lead}" opacity="0" data-at="1">${label}</text></g>`,
+      );
+    for (const part of el.querySelectorAll<SVGElement>("[data-at]")) {
+      const at = +part.dataset.at! * 1000 + 200;
+      part.animate(
+        part.localName === "text" ? [{ opacity: 0 }, { opacity: 1 }] : [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+        { duration: 450, delay: at, fill: "forwards", easing: "ease-out" },
+      );
+    }
+    gone(el, el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], { duration: 4600 }));
   }
   /** Little stars round a head that just ran into something. */
   daze(x: number, y: number, size: number) {
@@ -379,7 +388,7 @@ export class Fx {
   scar(length: number, size: number) {
     const svg = document.createElementNS(NS, "svg"),
       { paper, lead } = this.look,
-      half = 12 * size;
+      half = 6 * size;
     svg.style.cssText =
       "position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none";
     svg.innerHTML = `<path fill="${paper}" stroke="${LASER}" stroke-width="7" stroke-linejoin="round"/><path fill="${paper}" stroke="${lead}" stroke-width="3.4" stroke-linejoin="round"/>`;
@@ -406,11 +415,11 @@ export class Fx {
         edge.setAttribute("d", d);
       },
       heal: () => {
-        glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" });
+        glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
         gone(
           svg,
-          svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
-            duration: 5200,
+          svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], {
+            duration: 1000,
             fill: "forwards",
           }),
         );
@@ -418,15 +427,17 @@ export class Fx {
     };
   }
   /** The faint copy a very fast cat leaves behind. */
-  ghost(from: HTMLCanvasElement, transform: string) {
+  /** Where she just was, a blink ago: only the back of her, which is still catching up. */
+  ghost(from: HTMLCanvasElement, transform: string, dir: number) {
     if (this.calm()) return;
+    const rear = `linear-gradient(to ${dir > 0 ? "right" : "left"},#000 38%,#0000 52%)`;
     const c = document.createElement("canvas");
     c.width = from.width;
     c.height = from.height;
     c.getContext("2d")!.drawImage(from, 0, 0);
-    c.style.cssText = `position:absolute;left:0;top:0;width:${from.style.width};height:${from.style.height};pointer-events:none;opacity:0;transform:${transform}`;
+    c.style.cssText = `position:absolute;left:0;top:0;width:${from.style.width};height:${from.style.height};pointer-events:none;opacity:0;transform:${transform};mask-image:${rear};-webkit-mask-image:${rear}`;
     this.layer.prepend(c);
-    gone(c, c.animate([{ opacity: 0.45 }, { opacity: 0 }], { duration: 220, easing: "linear" }));
+    gone(c, c.animate([{ opacity: 0.2 }, { opacity: 0 }], { duration: 150, easing: "linear" }));
   }
 
   /** Power gathering at her eyes: lines rushing in from all round. */
@@ -487,7 +498,7 @@ export class Fx {
         t += dt;
         svg.style.left = `${x.toFixed(1)}px`;
         svg.style.top = `${y.toFixed(1)}px`;
-        const half = 13 * size * power * (1 + sin(t * 70) * 0.08),
+        const half = 9 * size * power * (1 + sin(t * 70) * 0.08),
           rag = 4 * size * power;
         g.setAttribute("transform", `rotate(${((angle * 180) / PI).toFixed(2)})`);
         outer.setAttribute("d", band(length, half, rag));
@@ -683,6 +694,8 @@ export class Fly {
   private readonly hands: SVGPathElement[];
   private readonly bzz = document.createElement("span");
   private readonly glow = document.createElement("i");
+  /** A firefly is a beetle with its light at the back, where a housefly has nothing. */
+  private readonly lamp: SVGEllipseElement;
   /** The trail: a dashed stretch for each straight piece of a curve, shown once the fly is past it and then faded, all of it on the compositor. */
   private readonly trail: { el: HTMLElement; run?: Animation }[] = [];
   private stretch = 0;
@@ -706,12 +719,13 @@ export class Fly {
     this.el.title = "Shoo";
     this.pose.style.cssText =
       "position:absolute;left:22px;top:22px;will-change:transform;transition:transform .1s";
-    this.pose.innerHTML = `<svg viewBox="-7 -11 14 12" style="position:absolute;left:${u(-7)};top:${u(-11)};width:${u(14)};height:${u(12)};overflow:visible;transform-origin:${u(7)} ${u(10)}"><g fill="${paper}" stroke="${lead}" stroke-width=".9"><ellipse cx="-2.6" cy="-5" rx="2.6" ry="5" transform="rotate(-24 -2.6 -1)"/><ellipse cx="2.6" cy="-5" rx="2.6" ry="5" transform="rotate(24 2.6 -1)"/></g></svg><svg viewBox="-6 -5 13 11" style="position:absolute;left:${u(-6)};top:${u(-5)};width:${u(13)};height:${u(11)};overflow:visible"><g stroke="${lead}" stroke-width=".8" stroke-linecap="round"><path d="M-2 2.6L-3.6 5M1 2.8L.4 5.2"/><path d="M3 2.4L4.4 4.6" style="transform-origin:3px 2.4px"/><path d="M3.4 2.2L5.2 4.2" style="transform-origin:3.4px 2.2px"/></g><g fill="${lead}"><ellipse rx="4.2" ry="3.1"/><circle cx="4.4" cy="-.6" r="2.1"/></g><circle cx="5.1" cy="-1.2" r=".6" fill="${paper}"/></svg>`;
+    this.pose.innerHTML = `<svg viewBox="-7 -11 14 12" style="position:absolute;left:${u(-7)};top:${u(-11)};width:${u(14)};height:${u(12)};overflow:visible;transform-origin:${u(7)} ${u(10)}"><g fill="${paper}" stroke="${lead}" stroke-width=".9"><ellipse cx="-2.6" cy="-5" rx="2.6" ry="5" transform="rotate(-24 -2.6 -1)"/><ellipse cx="2.6" cy="-5" rx="2.6" ry="5" transform="rotate(24 2.6 -1)"/></g></svg><svg viewBox="-6 -5 13 11" style="position:absolute;left:${u(-6)};top:${u(-5)};width:${u(13)};height:${u(11)};overflow:visible"><g stroke="${lead}" stroke-width=".8" stroke-linecap="round"><path d="M-2 2.6L-3.6 5M1 2.8L.4 5.2"/><path d="M3 2.4L4.4 4.6" style="transform-origin:3px 2.4px"/><path d="M3.4 2.2L5.2 4.2" style="transform-origin:3.4px 2.2px"/></g><g fill="${lead}"><ellipse rx="4.2" ry="3.1"/><circle cx="4.4" cy="-.6" r="2.1"/></g><circle cx="5.1" cy="-1.2" r=".6" fill="${paper}"/><ellipse cx="-4.4" cy=".4" rx="3" ry="2.5" fill="#ffe27a" stroke="${lead}" stroke-width=".7"/></svg>`;
     this.wings = this.pose.querySelector("svg")!;
+    this.lamp = this.pose.querySelector("svg > ellipse")!;
     this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
     this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${lead};opacity:0;transition:opacity .25s`;
     this.bzz.textContent = "bzz";
-    this.glow.style.cssText = `position:absolute;left:${(-4.6 * FLY - 13).toFixed(1)}px;top:-12px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff6c4 2px,rgba(246,215,90,.8) 3px,#0000 13px)`;
+    this.glow.style.cssText = `position:absolute;left:${(-4.6 * FLY - 20).toFixed(1)}px;top:-19px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fffbe0 3px,#ffd23c 5.5px,rgba(255,190,30,.5) 10px,#0000 20px)`; // warm enough to see on pale paper
     this.pose.prepend(this.glow); // behind it, just past its tail
     this.el.append(this.pose, this.bzz);
     this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
@@ -733,7 +747,7 @@ export class Fly {
     this.tick();
     this.shown = "off"; // its wings and light start over for whichever kind of fly this is
     this.firefly = firefly;
-    this.glow.style.display = firefly ? "" : "none";
+    this.glow.style.display = this.lamp.style.display = firefly ? "" : "none";
     this.near = near;
     this.mode = "buzz";
     this.life = between(14, 22);

@@ -409,7 +409,7 @@ export function perform(resident: Resident, q: Pose) {
         g = ease((t - 1.95) / 0.42);
       if (beat !== resident.pulls && rattle) {
         resident.pulls = beat;
-        world.fx.bzz(resident.x + side * 40 * size, resident.y - 66 * size, size * 0.8, "bz");
+        world.fx.bzz(resident.x + (side < 0 ? -1 : 1) * 64 * size, resident.y - 70 * size, size * 0.8, "bz"); // beside her face, not on it
       }
       if (t > 1.95 && resident.pulls < 50) {
         resident.pulls = 50;
@@ -674,7 +674,7 @@ export function perform(resident: Resident, q: Pose) {
       q.chestX -= k * 2.5;
       q.headX += k * 4;
       q.roll -= k * 0.22 * dir;
-      q.fnX += slow * 1.2 - w * (9 + k * 8);
+      q.fnX += slow * 1.2 - w * (5 + k * 5);
       q.fnY += w * 8;
       q.ffX -= slow + max(0, k) * 10;
       q.ffY += w * 7;
@@ -799,18 +799,19 @@ export function perform(resident: Resident, q: Pose) {
         q.fore = 0;
         q.chestY -= 2;
         q.headX -= 1;
-        q.headY += 13 + k * 3;
-        q.pitch = -0.72 + k * 0.1;
-        q.yaw = 0.34 * dir;
+        q.headY += 10 + k * 5;
+        q.pitch = -0.58 + k * 0.2; // long licks down her chest, with the tongue showing
+        q.yaw = 0.55 * dir;
       } else {
         q.fnX = 8;
         q.fnY = 0;
         q.wrist = 0;
         q.fore = 0;
         q.chestX -= 1;
-        q.headX = 1 - k * 1.5;
-        q.headY = -45 + k * 3.6;
-        q.pitch = -0.42 + k * 0.1;
+        q.headX = -15 - k * 3; // round over her shoulder, right down to her side
+        q.headY = -35 + k * 4;
+        q.chestX -= 4;
+        q.pitch = -0.35 + k * 0.12;
         q.yaw = -0.95 * dir;
         q.roll = -0.24 * dir;
         q.hfX += 6;
@@ -826,10 +827,10 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "wash": {
-      const k = sin(t * 7);
-      q.headX += 8 + k * 2;
-      q.headY += k * 3 - 2;
-      q.pitch = -0.2 + k * 0.14;
+      const k = sin(t * 5);
+      q.headX += 9 + k * 4; // long strokes, the whole head going with them
+      q.headY += k * 6 - 2;
+      q.pitch = -0.2 + k * 0.26;
       q.open = 0;
       q.tongue = k > 0.1 ? k * 0.7 : 0;
       break;
@@ -1046,8 +1047,8 @@ export function perform(resident: Resident, q: Pose) {
             ? 0
             : ease((t - next + 0.75) / 0.3) * (1 - slap) * (t < next ? 1 : 1.3),
         sees = ease((t - 1) / 0.35);
-      q.wrap = 1;
-      q.flick = tip * (0.8 + sin(t * 9) * 0.2);
+      q.wrap = 1 - tip * 0.7; // out from round her feet, where it can be seen getting away
+      q.flick = tip * (1.5 + sin(t * 9) * 0.3);
       q.yaw = mix(0.85, 0.6, sees) * dir;
       q[dir > 0 ? "swL" : "swR"] += ease((t - 0.72) / 0.1) * (1 - sees) * 0.7;
       q.pitch = -0.5 * sees;
@@ -1261,15 +1262,15 @@ export function perform(resident: Resident, q: Pose) {
       // brrrrr. where was she
       const k = ease(t / 0.1) * (1 - ease((t - 0.55) / 0.3)),
         w = sin(t * 34) * k;
-      q.yaw = w * 0.55;
-      q.roll = w * 0.2;
+      q.yaw = w * 0.3; // not so far round that her tail has to change sides
+      q.roll = w * 0.24;
       q.earL = k * (0.5 + w * 0.5);
       q.earR = k * (0.5 - w * 0.5);
       q.headX += w * 2;
-      q.chestX += sin(t * 34 - 0.9) * k * 1.2;
-      q.hipX += sin(t * 34 - 1.8) * k * 0.8;
+      q.chestX += sin(t * 34 - 0.9) * k * 2.6;
+      q.hipX += sin(t * 34 - 1.8) * k * 1.8; // all of her, from the head back
       q.open = k > 0.3 ? 0 : 1;
-      q.puff = k * 0.4;
+      q.puff = k * 0.1; // more and the curled tail turns to scribble
       q.wave = 0.4;
       break;
     }
@@ -1278,16 +1279,17 @@ export function perform(resident: Resident, q: Pose) {
       const slow = [0, 0.8, -0.7, 0.3, -0.35, 0.95][
         (resident.turn(t, 1.9) * (resident.luck < 0.5 ? 1 : 5) + Math.floor(resident.luck * 12)) % 6
       ];
-      q.chestY -= 2;
-      q.headX -= 2;
-      q.headY -= 2;
-      q.pitch = 0.44;
+      q.chestY -= 3;
+      q.headX -= 5;
+      q.headY -= 3;
+      q.pitch = 0.66; // head right back
       q.yaw = (0.36 + slow * 0.42) * dir;
       q.gazeX = slow * 0.7 * dir;
       q.gazeY = 1;
       q.awe = 0.45;
       q.open = 1;
-      q.wave = 0.22;
+      q.wave = 0.35;
+      q.twitch = 0.7;
       break;
     }
     case "heave": {
@@ -1323,17 +1325,13 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "big": {
       const flew = resident.landed < t + 0.1;
-      for (const at of [0.85, 1.3]) {
-        const h = sin(clamp((t - at) / 0.22, 0, 1) * PI) * 13;
-        if (h > 0 && flew && t < 2) {
+      {
+        const h = sin(clamp((t - 1.1) / 0.2, 0, 1) * PI) * 7;
+        if (h > 0 && flew)
           for (const key of ["hipY", "chestY", "headY", "fnY", "ffY", "hnY", "hfY"] as const)
             q[key] -= h;
-          q.fnX += h * 0.6;
-          q.hnX -= h * 0.6;
-          resident.along -= dir * 95 * size * resident.tick;
-        }
-        if (t >= at + 0.22 && t - resident.step < at + 0.22 && flew) resident.squashV = -4;
-      } // two hops backwards, on four stiff legs // once, all the way up. then she stands there, very large, and hopes it was convincing.
+        if (t >= 1.3 && t - resident.step < 1.3 && flew) resident.squashV = -3;
+      } // one stiff little bounce on the spot, all four legs at once. her feet stay where they landed // once, all the way up. then she stands there, very large, and hopes it was convincing.
       const up = max(flew ? 0.7 : 0, ease(t / 0.16)),
         down = 1 - ease((t - 2.5) / 1),
         k = up * down * (1 + Math.exp(-t * 6) * sin(t * 20) * 0.25);
@@ -1353,7 +1351,7 @@ export function perform(resident: Resident, q: Pose) {
       q.gazeX = 0.2 * dir; // not a cute face. this is the last face a vacuum cleaner ever saw. it outlasts the fur
       if (hiss > 0.5 && resident.pulls !== -3) {
         resident.pulls = -3;
-        world.fx.bzz(resident.x + dir * 66 * size, resident.y - 62 * size, size, "hsss");
+        world.fx.bzz(resident.x + dir * 86 * size, resident.y - 44 * size, size, "hsss"); // in front of her mouth, under the "!"
       }
       break;
     }

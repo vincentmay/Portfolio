@@ -2,12 +2,12 @@
 import type { Household } from "../household";
 import { buttonBox, showTheWay } from "../play/cue";
 import { view } from "../../lib/view";
-import { dip, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
+import { clear, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
 import { bump, fallen, pushLetter, putBack, stalk, stumble } from "../play/letters";
 import { goTo, hide, leap, walk } from "../moves/travel";
-import { choosePerch, isTaken, nearestPerch } from "./places";
+import { choosePerch, isTaken, nearestPerch, roofed } from "./places";
 import { duet } from "../play/together";
 import { between, clamp } from "../motion";
 import type { Resident } from "../resident";
@@ -234,11 +234,15 @@ export function begin(home: Household, c: Resident, what: string): boolean {
       const d = c.along < l.width / 2 ? 1 : -1;
       walk(c, c.along + d * between(90, 170) * c.size, "walk", () => {
         c.stare = 1.6;
-        c.do("stand", 1.7, () => {
-          c.emote("what");
-          c.do("sit", between(3, 5), () => {
-            c.blep = 3;
-            c.do("front", 3);
+        c.do("stand", 1.2, () => {
+          c.face(-d); // back where she came from: was it there?
+          c.do("stand", 1, () => {
+            c.face(d);
+            c.emote("what");
+            c.do("sit", between(3, 5), () => {
+              c.blep = 3;
+              c.do("front", 3);
+            });
           });
         });
       });
@@ -335,7 +339,7 @@ export function begin(home: Household, c: Resident, what: string): boolean {
       return true;
     case "loaf":
       c.do("loaf", between(10, 18));
-      if (random() < 0.45) judge(home, c);
+      if (random() < 0.45) measure(home, c);
       return true;
     case "stretch":
       c.bigStretch();
@@ -386,31 +390,24 @@ export function begin(home: Household, c: Resident, what: string): boolean {
   return true;
 }
 
-/** Somebody is keeping score. Paws in, tail in: that is a ten. */
-export function judge(home: Household, c: Resident) {
+/** Somebody measured the loaf. Paws in, tail in: the golden ratio. */
+export function measure(home: Household, c: Resident) {
   setTimeout(() => {
     if (c.act !== "loaf" || !c.visible || !c.perch || calm.matches) return;
-    const l = ledge(c.perch),
-      s = c.size,
-      d = [c.cat.facing, -c.cat.facing].find(
-        (q) =>
-          c.along + q * 96 * s > 0 &&
-          c.along + q * 96 * s < l.width &&
-          !home.cats.some(
-            (o) => o !== c && o.perch === c.perch && abs(o.along - c.along - q * 78 * s) < 60 * s,
-          ),
-      );
-    if (!d) return;
-    const along = c.along + d * 78 * s,
-      best = c.variant > 0.78;
-    home.fx.score(
-      l.left + along,
-      l.y + dip(c.perch, along),
-      s,
-      best ? "10" : c.variant > 0.45 ? "8" : "6",
-      best,
+    const { pose: p, laid, build: b } = c.cat,
+      hip = p.hipR + b.plump,
+      chest = p.chestR + b.plump * 0.7,
+      tail = laid && p.stow < 0.985 ? laid.line : [];
+    // the edge of the loaf as it is drawn, in her own build, and her tail if it is not tucked in
+    home.fx.measure(
+      c.x,
+      c.y,
+      c.size,
+      c.cat.facing,
+      Math.min(p.hipX * b.long - hip - 2.5, ...tail.map(([x]) => x - b.tailWidth / 2)),
+      p.chestX * b.long + chest + 2,
+      -Math.min((p.hipY - hip) * 1.06, p.chestY - chest),
     );
-    if (best) c.smirk = 2.2;
   }, 1700);
 }
 
@@ -424,7 +421,10 @@ export function settle(c: Resident) {
       cue: ["sit"],
     },
     all = quiet[kindOf(c.perch!)].filter((a) => a !== c.recent[0]),
-    act = all[Math.floor(random() * all.length)];
+    act = all[Math.floor(random() * all.length)],
+    spot = clear(c.perch!, c.along, c.size);
+  if (spot !== undefined && abs(spot - c.along) > 20 * c.size)
+    return walk(c, spot, "walk", () => settle(c)); // not in front of the caption
   c.note(act);
   c.do(act, between(7, 13));
 }
@@ -451,6 +451,12 @@ export function decide(home: Household, cat: Resident) {
     py = home.pointer.y + view.y;
   if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
   if (cat.act === "sleep" || cat.act === "nap") return cat.bigStretch(); // nobody gets up without one
+  if (kindOf(cat.perch) === "project" && roofed(home, cat.perch) && begin(home, cat, "move")) return; // there is no spot on it that does not hide the caption
+  if (kindOf(cat.perch) === "project") {
+    const spot = clear(cat.perch, cat.along, cat.size);
+    if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)
+      return walk(cat, spot, "walk", () => decide(home, cat)); // out from under the caption first
+  }
   if (
     cat === home.manuka &&
     home.still < 4 &&

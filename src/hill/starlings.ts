@@ -41,6 +41,11 @@ type Bird = Boid & {
   /** On a branch: what she is doing, and for how much longer. */
   pose: number;
   until: number;
+  /** Nose up or down, eased, so she banks instead of twitching. */
+  tilt: number;
+  /** Her place behind the one in front: how far back, and how far to the side. */
+  back: number;
+  side: number;
 };
 
 const DEPTH = 120;
@@ -66,9 +71,9 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     state: "away" | "fly" | "roost" | "sat" = "away",
     /** Seconds in the air while anyone could see it, and how long that lasts this time. */
     aloft = 0,
-    stay = between(40, 65),
+    stay = between(16, 26),
     clock = 0,
-    hawk = between(4, 8),
+    hawk = between(10, 18),
     running = false,
     seen = true,
     last = 0,
@@ -76,6 +81,8 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     timer = 0,
     from = 1,
     pointer = { x: -1e4, y: -1e4, t: 0 };
+  /** The one in front. She flies long curves round the sky and the others follow her a little late, so every turn runs back through them. */
+  const lead = { x: 0, y: 0, a: 0, w: 0, want: 0, next: 0 };
 
   function fit(next: Sky) {
     const first = !sky,
@@ -90,17 +97,17 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     perch = max(0.46, 0.6 * next.k);
     if (!art || was !== [air, perch, d].join()) art = drawBirds(air * d, perch * d);
     rules = {
-      see: 120 * unit,
-      apart: 42 * unit,
-      align: 1.6,
-      cohere: 0.7,
-      separate: 34,
-      min: 62 * unit,
-      max: 112 * unit,
-      steer: 230 * unit,
+      see: 150 * unit,
+      apart: 46 * unit,
+      align: 1.2,
+      cohere: 0.2,
+      separate: 30,
+      min: 84 * unit,
+      max: 116 * unit,
+      steer: 240 * unit,
     };
     if (first) {
-      const n = Math.round(min(44, max(20, (next.w * next.h) / 30000)));
+      const n = Math.round(min(16, max(9, (next.w * next.h) / 90000)));
       birds = Array.from({ length: n }, () =>
         Object.assign(boid(-1e4, -1e4, 0, 0, 0), {
           mode: "gone" as Mode,
@@ -110,6 +117,9 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
           glide: 0,
           pose: SIT,
           until: between(1, 6),
+          tilt: 0,
+          back: between(0, 80) * unit,
+          side: between(-70, 70) * unit,
         }),
       );
       if (calm) {
@@ -176,9 +186,10 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         panic: 0,
       });
     }
+    Object.assign(lead, { x: from > 0 ? s.w : 0, y, a: from > 0 ? PI : 0, w: 0 });
     state = "fly";
     aloft = 0;
-    stay = between(40, 65);
+    stay = between(16, 26);
     wake();
   }
 
@@ -221,24 +232,49 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       });
     }
     if (!any && state !== "sat") return;
+    Object.assign(lead, { x: s.crown.x, y: s.crown.y - s.crown.r, a: -PI / 2 + (x > s.crown.x ? -0.8 : 0.8), w: 0 });
     state = "fly";
     aloft = 0;
-    stay = between(35, 60);
+    stay = between(14, 24);
     clearTimeout(timer);
     wake();
   }
 
-  /** Where the flock is drawn to: round and about the sky, high over the tree and lower beside it. */
-  function goal(t: number) {
+  /** Turn by a little at a time, now this way, now that; back into the sky near its edges, round the tree, and over the crown when it is time to come down. */
+  function fly(dt: number) {
     const s = sky!,
-      x = s.w * (0.5 + 0.36 * sin(t * 0.045 + 1) * (0.85 + 0.15 * sin(t * 0.13))),
-      beside = min(1, max(0, (abs(x - s.crown.x) - s.crown.r) / (s.crown.r * 0.6))),
-      low = max(
-        s.top + 80,
-        s.crown.y - s.crown.r - 40 + beside * (s.ground - 200 * unit - s.crown.y + s.crown.r),
-      ),
-      y = s.top + 40 + (low - s.top - 40) * (0.5 + 0.38 * sin(t * 0.071 + 2) + 0.12 * sin(t * 0.17));
-    return [x, y];
+      m = 100 * unit,
+      l = lead,
+      roost = state === "roost",
+      // where she will be in a second: she turns before the edge, not after it
+      x = l.x + cos(l.a) * rules.max,
+      y = l.y + sin(l.a) * rules.max,
+      turn = (to: number) => atan2(sin(to - l.a), cos(to - l.a)),
+      [hx, hy] = roost ? [s.crown.x, s.crown.y - s.crown.r] : [s.w / 2, (s.top + s.ground) / 2 - m],
+      out = max(
+        roost ? (hypot(x - hx, y - hy) - s.crown.r * 1.4) / s.crown.r : 0,
+        max(m - x, x - s.w + m, s.top + m * 0.6 - y, y - s.ground + (roost ? 3 : 3.4) * m) / m,
+      );
+    l.next -= dt;
+    if (l.next < 0) {
+      l.next = between(1.5, 4);
+      l.want = (random() < 0.5 ? -1 : 1) * between(0.15, 0.9);
+    }
+    let w = l.want;
+    if (out > 0) {
+      const t = turn(atan2(hy - l.y, hx - l.x)) > 0 ? 1 : -1;
+      w += (t * 1.4 - w) * min(1, out * 2);
+      l.want = t * abs(l.want); // and once back inside she goes on round the same way
+    }
+    if (!roost)
+      for (const [ox, oy, r] of s.keep) {
+        const t = turn(atan2(oy - l.y, ox - l.x));
+        if (hypot(ox - x, oy - y) < r * 1.5 && abs(t) < PI / 2) w = t > 0 ? -1.3 : 1.3;
+      }
+    l.w += (w - l.w) * min(1, dt * 3);
+    l.a += l.w * dt;
+    l.x += cos(l.a) * rules.max * 0.9 * dt;
+    l.y += sin(l.a) * rules.max * 0.9 * dt;
   }
 
   function update(dt: number) {
@@ -254,7 +290,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       hawk -= dt;
       if (hawk < 0 && flying.length) {
         // something only they can see
-        hawk = between(4, 10);
+        hawk = between(10, 18);
         const b = flying[floor(random() * flying.length)],
           a = random() * PI * 2;
         startle(flying, b.x + cos(a) * 40, b.y + sin(a) * 40, 90 * unit, 0.95);
@@ -276,41 +312,28 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         timer = window.setTimeout(restless, between(30, 60) * 1000);
       }
     }
-    const [gx, gy] = state === "roost" ? [s.crown.x, s.crown.y - s.crown.r * 0.9] : goal(clock);
-    // The whole flock leans towards the goal, from its middle, so it moves without bunching up.
-    let mx = 0,
-      my = 0;
-    for (const b of flying) {
-      mx += b.x / flying.length;
-      my += b.y / flying.length;
-    }
-    const gd = hypot(gx - mx, gy - my) || 1,
-      ux = (gx - mx) / gd,
-      uy = (gy - my) / gd,
-      lowest = s.ground - 80 * unit,
-      fear = pointer.t > 0;
-    step(flying, rules, dt, (b, f) => {
-      f.x += (ux * rules.max - b.vx) * 0.3;
-      f.y += (uy * rules.max - b.vy) * 0.3;
+    fly(dt);
+    const lowest = s.ground - 150 * unit,
+      ca = cos(lead.a),
+      sa = sin(lead.a);
+    step(flying, rules, dt, (q, f) => {
+      // to her place behind the one in front, wherever that is now
+      const b = q as Bird,
+        dx = lead.x - ca * b.back - sa * b.side - b.x,
+        dy = lead.y - sa * b.back + ca * b.side - b.y,
+        e = hypot(dx, dy) || 1,
+        v = min(rules.max * 1.2, max(rules.min, e * 1.5));
+      f.x += ((dx / e) * v - b.vx) * 1.4;
+      f.y += ((dy / e) * v - b.vy) * 1.4;
       f.z -= b.z * 0.8; // a loose sheet, not a ball
-      const away = (ox: number, oy: number, R: number, k: number) => {
-        const ex = b.x - ox,
-          ey = b.y - oy,
-          e = hypot(ex, ey);
-        if (e < R && e > 0) {
-          f.x += (ex / e) * (R - e) * k;
-          f.y += (ey / e) * (R - e) * k;
-        }
-      };
-      if (state === "fly") for (const [ox, oy, r] of s.keep) away(ox, oy, r, 14);
-      if (fear) away(pointer.x, pointer.y, 110 * unit, 20);
+      const ex = b.x - pointer.x,
+        ey = b.y - pointer.y,
+        r = hypot(ex, ey) || 1,
+        k = pointer.t > 0 ? max(0, 110 * unit - r) * 20 : 0;
+      f.x += (ex / r) * k;
+      f.y += (ey / r) * k;
       if (b.y > lowest) f.y -= (b.y - lowest) * 18;
-      if (b.y < s.top) f.y += (s.top - b.y) * 18;
-      if (state === "roost" && aloft > 12 && (b as Bird).seat < 0) f.x += from * 400; // no seat left: off over the side
-      else if (state !== "fly" || clock > 8) {
-        if (b.x < 40) f.x += (40 - b.x) * 6;
-        if (b.x > s.w - 40) f.x -= (b.x - s.w + 40) * 6;
-      }
+      if (state === "roost" && aloft > 12 && b.seat < 0) f.x += from * 400; // no seat left: off over the side
     });
     for (const b of birds) {
       if (b.mode === "fly") {
@@ -324,7 +347,9 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
           if (floor(b.flap) === 2 && before === 1 && random() < 0.18 && b.panic < 0.2)
             b.glide = between(0.4, 1.4); // wings out
         }
-        if (abs(b.vx) > 12) b.face = b.vx > 0 ? 1 : -1;
+        // a bird does not flip round in the air: it turns once it has really gone the other way
+        if (abs(b.vx) > 40 * unit && (b.vx > 0 ? 1 : -1) !== b.face) b.face = -b.face;
+        b.tilt += (max(-0.45, min(0.45, atan2(b.vy, abs(b.vx) + 1))) - b.tilt) * min(1, dt * 5);
         continue;
       }
       if (b.mode === "sit") {
@@ -386,8 +411,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       const near = min(1, max(0, (b.z + DEPTH * 0.5) / DEPTH)),
         s = air * (0.7 + 0.3 * near) * d,
         // nose up when climbing, down when diving, never upside down
-        heading = atan2(b.vy, abs(b.vx) + 1),
-        tilt = max(-0.5, min(0.5, heading)),
+        tilt = b.mode === "land" ? max(-0.5, min(0.5, atan2(b.vy, abs(b.vx) + 1))) : b.tilt,
         cs = cos(tilt) * s,
         sn = sin(tilt) * s,
         pose = b.mode === "land" ? LAND : b.glide > 0 ? GLIDE : floor(b.flap);

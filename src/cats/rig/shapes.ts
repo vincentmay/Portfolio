@@ -26,6 +26,8 @@ export type Part = {
   root?: Path2D;
   /** Coordinates on her fur, for clothes to follow. */
   skin?: Skin;
+  /** Drawn in one piece with the part before it: a thigh with its leg. */
+  with?: boolean;
 };
 
 /** Four joints with their thickness, and where the paw is and how it lies. */

@@ -96,6 +96,7 @@ export class Household {
   constructor(readonly options: Options) {
     this.theme = { ...theme, ...options.theme };
     this.layer.setAttribute("aria-hidden", "true");
+    this.layer.className = "cats"; // hidden while the page changes, so no cat is caught in two places
     this.layer.style.cssText =
       "position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:40";
     options.host.append(this.layer);
@@ -428,6 +429,9 @@ export class Household {
   // ---------------------------------------------------------------- letters, and other things that fall over
   readonly letters = new WeakMap<HTMLElement, HTMLElement[]>();
   shock = new WeakMap<HTMLElement, { e: number; at: number }>();
+  /** When somebody first landed on a word, and when a letter of it last went over. */
+  met = new WeakMap<HTMLElement, number>();
+  fell = new WeakMap<HTMLElement, number>();
   readonly falls = new WeakMap<HTMLElement, Animation>();
   /** The letter that is being helped along: how far it is over, by whom, and while she does what. */
   teeter?: { g: HTMLElement; c: Resident; d: number; a: number; act: Act; k: number };

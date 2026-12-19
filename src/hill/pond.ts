@@ -9,7 +9,7 @@
  * The water, the jetty and the plants are drawn once. Only the fish move, thirty times a second
  * at most, and only while the pond is on screen.
  */
-import { boid, startle, step, type Boid, type Rules } from "./boids";
+import { boid, startle, type Boid, type Rules } from "./boids";
 import { BENDS, drawFish, KOI, MINNOW, PALE } from "./fish";
 import { bank, shore } from "./shore";
 import { box, Pencil, poly, type Pt } from "../cats/rig/pencil";
@@ -24,7 +24,22 @@ export type Water = {
   /** From the bank (x0) out over the water (x1); `y` is the front edge of its boards, `deep` how far back they reach. */
   jetty: { x0: number; x1: number; y: number; deep: number };
 };
-type Fish = Boid & { kind: number; wander: number };
+/**
+ * A fish swims in bursts: a few beats of its tail, then it coasts with its tail still, turning
+ * slowly towards a spot it has picked. Minnows pick theirs near each other; a koi goes its own way.
+ */
+type Fish = Boid & {
+  kind: number;
+  /** Seconds until it picks somewhere else to go, and where that is. */
+  wander: number;
+  tx: number;
+  ty: number;
+  /** Which way it points, how fast it goes, and how long this burst of tail beats has left. */
+  a: number;
+  sp: number;
+  push: number;
+  kick: number;
+};
 type Ring = { u: number; v: number; r: number; life: number };
 /**
  * Water shaken off a cat, or thrown up out of the pond, on this canvas. One thrown up comes down
@@ -79,6 +94,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     d = 1,
     clock = 0,
     kiss = 2,
+    /** Where the minnows are heading together, and for how much longer. */
+    roam = { u: 0, v: 0, t: 0 },
     seen = false,
     running = false,
     last = 0,
@@ -149,7 +166,13 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           q = r() * 0.35 * next.rx;
         return Object.assign(boid(cos(a) * q + next.rx * 0.2, sin(a) * q, 4 + r() * 18, 1, 0.3), {
           kind: i === 0 ? KOI : i === 1 && n > 8 ? PALE : MINNOW,
-          wander: r() * 7,
+          wander: r() * 3,
+          tx: 0,
+          ty: 0,
+          a: r() * PI * 2,
+          sp: 0,
+          push: 0,
+          kick: r() * 2,
         });
       });
     }
@@ -508,38 +531,80 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       R = s.rx * 0.76;
     clock += dt;
     if (lure) lure.t -= dt;
-    step(fish, rules, dt, (b, f) => {
-      const one = b as Fish;
-      one.wander += (random() - 0.5) * dt * 3;
-      f.x += cos(one.wander) * 28 * unit;
-      f.y += sin(one.wander) * 28 * unit;
-      const out = hypot(b.x, b.y),
-        edge = R * shore(atan2(b.y, b.x));
+    const inside = (u: number, v: number) => {
+      const l = hypot(u, v),
+        e = R * 0.92 * shore(atan2(v, u));
+      return l > e ? [(u / l) * e, (v / l) * e] : [u, v];
+    };
+    roam.t -= dt;
+    if (roam.t < 0) {
+      // the minnows' next corner of the pond
+      const a = random() * PI * 2;
+      [roam.u, roam.v] = inside(cos(a) * R * 0.85, sin(a) * R * 0.85);
+      roam.t = 7 + random() * 8;
+    }
+    const [mu, mv] = [roam.u, roam.v];
+    for (const f of fish) {
+      const big = f.kind !== MINNOW;
+      f.wander -= dt;
+      if (f.wander < 0 || hypot(f.tx - f.x, f.ty - f.y) < 10 * unit) {
+        f.wander = big ? 4 + random() * 7 : 2 + random() * 4;
+        const alone = big || random() < 0.15, // now and then a minnow wanders off on its own
+          a = random() * PI * 2,
+          r = random() ** 0.5 * R * (alone ? 0.9 : 0.5);
+        [f.tx, f.ty] = inside((alone ? 0 : mu) + cos(a) * r, (alone ? 0 : mv) + sin(a) * r);
+      }
+      let want = atan2(f.ty - f.y, f.tx - f.x),
+        turn = big ? 0.9 : 2.2;
+      if (lure && lure.t > 0 && f.panic < 0.1) {
+        want = atan2(lure.v - f.y, lure.u - f.x);
+        turn *= 1.6;
+      }
+      for (const o of fish) {
+        // nobody swims through anybody: whoever is close ahead is gone round
+        const dx = o.x - f.x,
+          dy = o.y - f.y,
+          l = hypot(dx, dy);
+        if (o === f || l > 26 * unit || abs(o.z - f.z) > 8) continue;
+        const side = Math.sign(cos(f.a) * dy - sin(f.a) * dx) || 1;
+        if (cos(f.a) * dx + sin(f.a) * dy > 0) want -= side * 0.8 * (1 - l / (26 * unit));
+      }
+      const out = hypot(f.x, f.y),
+        edge = R * shore(atan2(f.y, f.x));
+      if (out > edge * 0.9) want = atan2(-f.y, -f.x); // the bank: round and back in
+      if (f.panic > 0.05) {
+        want = atan2(f.fy, f.fx);
+        turn = 9;
+        f.sp = max(f.sp, rules.max * (1 + 2 * f.panic));
+        f.push = 0.2;
+      }
+      const da = atan2(sin(want - f.a), cos(want - f.a)),
+        swing = max(-turn * dt, min(turn * dt, da));
+      f.a += swing;
+      f.kick -= dt;
+      if (f.kick < 0) {
+        f.kick = big ? 1.6 + random() * 2.6 : 0.7 + random() * 1.4;
+        f.push = big ? 0.5 + random() * 0.4 : 0.25 + random() * 0.25;
+      }
+      if (f.push > 0) {
+        f.push -= dt;
+        f.sp += (big ? 34 : 60) * unit * dt;
+      }
+      f.sp = min(f.sp * Math.exp(-dt * (big ? 0.7 : 1.1)), rules.max * (1 + 2 * f.panic));
+      f.vx = cos(f.a) * f.sp;
+      f.vy = sin(f.a) * f.sp;
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
       if (out > edge) {
-        f.x -= (b.x / out) * (out - edge) * 9;
-        f.y -= (b.y / out) * (out - edge) * 9;
-        // however fast they come, the bank stops them: they turn along it
-        const o = (b.vx * b.x + b.vy * b.y) / out;
-        if (o > 0) {
-          b.vx -= (b.x / out) * o;
-          b.vy -= (b.y / out) * o;
-        }
+        f.x *= edge / out;
+        f.y *= edge / out;
       }
-      f.z += (b.z < 3 ? 3 - b.z : b.z > DEEP ? DEEP - b.z : 0) * 8 + (random() - 0.5) * 10;
-      if (lure && lure.t > 0 && b.panic < 0.1) {
-        const dx = lure.u - b.x,
-          dy = lure.v - b.y,
-          l = hypot(dx, dy) || 1;
-        if (l > 14 * unit) {
-          f.x += (dx / l) * 45 * unit;
-          f.y += (dy / l) * 45 * unit;
-        }
-        f.z -= b.z * 2;
-      }
-    });
-    // the tail beats faster when they hurry
-    for (const f of fish)
-      f.beat += dt * (6 + hypot(f.vx, f.vy) / (3 * unit)) * (f.kind === MINNOW ? 1 : 0.7);
+      const deep = lure && lure.t > 0 ? 2 : 4 + (sin(clock * 0.3 + f.kind * 2 + f.x * 0.01) + 1) * 8;
+      f.z += (deep - f.z) * min(1, dt * 0.6);
+      f.panic = max(0, f.panic - dt * 0.9);
+      // the tail beats in a burst, sweeps when it turns, and rests while it coasts
+      f.beat += dt * (f.push > 0 ? (big ? 9 : 16) : abs(swing) > 0.4 * dt ? 5 : 0.8);
+    }
     // now and then one comes up and touches the surface
     kiss -= dt;
     if (kiss < 0) {
@@ -602,7 +667,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // deepest first; the plane squashes where they are, but less what they look like
     for (const f of [...fish].sort((a, b) => b.z - a.z)) {
       const [x, y] = at(f.x, f.y, f.z),
-        a = atan2(f.vy, f.vx),
+        a = f.a,
         k = (1 + (0.12 * f.y) / s.rx) * size * (1 - (f.z / DEEP) * 0.15) * d,
         flat = 0.62,
         bend = floor(((sin(f.beat) + 1) / 2) * (BENDS.length - 0.01));

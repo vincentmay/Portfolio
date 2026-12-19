@@ -1,7 +1,7 @@
 /** Where to go next. */
 import type { Household } from "../household";
 import type { Resident } from "../resident";
-import { inView, kindOf, ledge, level } from "../ledges";
+import { clear, inView, kindOf, ledge, level } from "../ledges";
 import { view } from "../../lib/view";
 import { clamp } from "../motion";
 import { glyphs } from "../play/letters";
@@ -11,6 +11,7 @@ const { abs, random, hypot, max } = Math;
 // ---------------------------------------------------------------- where next?
 /** A word right under another word. Whoever sits there hides the line above. */
 export function roofed(home: Household, el: HTMLElement) {
+  if (kindOf(el) === "project") return clear(el, ledge(el).width / 2, home.marla.size) === undefined; // a caption all the way along
   if (el.dataset.kind !== "text") return false;
   const b = el.getBoundingClientRect();
   return (

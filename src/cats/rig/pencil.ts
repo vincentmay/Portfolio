@@ -82,6 +82,8 @@ export function sleeve(
 
 export class Pencil {
   private s = 1;
+  /** How strongly lines go down, for something that fades in or out as a whole. */
+  fade = 1;
   constructor(
     public c: CanvasRenderingContext2D,
     public paper: string,
@@ -134,11 +136,11 @@ export class Pencil {
       // the later passes only go over part of it, harder
       const from = i ? this.r() * 0.5 : 0,
         to = i ? from + 0.3 + this.r() * 0.3 : 1;
-      c.globalAlpha = i ? alpha : alpha * 0.86;
+      c.globalAlpha = this.fade * (i ? alpha : alpha * 0.86);
       c.lineWidth = width * (i ? 1.05 : 0.82);
       this.trace(all, wobble, from, min(1, to));
     }
-    c.globalAlpha = 1;
+    c.globalAlpha = this.fade;
   }
   /** Shade whatever is inside `path` with one long zigzag. */
   shade(

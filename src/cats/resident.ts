@@ -16,7 +16,7 @@ import { stride } from "./moves/stride";
 import { bump } from "./play/letters";
 import { hurtle } from "./moves/zoom";
 import { gait } from "./rig/gait";
-import { climbUp, cling, doze, drop, emerge, peek, place, scramble, stroll } from "./moves/travel";
+import { climbUp, cling, doze, drop, emerge, passBy, peek, place, scramble, stroll } from "./moves/travel";
 import { animate } from "./moves/animate";
 import { choosePerch, perchAhead } from "./mind/places";
 
@@ -175,6 +175,8 @@ export class Resident {
   /** Which way she is turned, as an angle: 0 is to the right, half a turn is to the left, and on the way she faces you. */
   phi = 0;
   phiV = 0;
+  /** The board's turntable: her heading, held there whatever she is doing. */
+  view?: number;
   was = { x: 0, y: 0 };
   /** Seconds since she began to sit down, lie down or get up, how much of her that moves, and whether it goes down. */
   since = 9;
@@ -419,7 +421,7 @@ export class Resident {
     this.struck -= dt;
     this.bite -= dt;
     this.spook -= dt;
-    if (this.act === "sleep" && (this.fizz -= dt) < 0) {
+    if (this.act === "sleep" && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
       this.fizz = between(3.4, 5);
       world.fx.snooze(
         this.x + (this.cat.pose.headX * this.cat.facing + 10) * this.size,
@@ -478,6 +480,7 @@ export class Resident {
       } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive, or has stopped where she can
       if (!this.perch.isConnected || !l.width) rescue(this);
       else {
+        if (this.goal !== undefined && passBy(this)) return;
         if (this.goal !== undefined) {
           target = stride(this, this.cat.pose.lie > 0.08 || this.cat.pose.tuck > 0.4 ? 0 : dt);
           rate = this.brake
@@ -610,8 +613,8 @@ export class Resident {
           pupil: 1,
           open: 1,
         };
-      /* CLAP */ if (!big && !(f.grab && f.t > 0.4) && f.grab !== 1)
-        lean =
+      /* CLAP */ if (!big && f.grab !== 1)
+        lean = (f.grab ? 1 - ease((f.t - 0.3) / 0.32) : 1) *
           (f.t < 0
             ? -0.12
             : clamp(
@@ -691,7 +694,8 @@ export class Resident {
   }
   /** Landed. Did you see that? */
   pose() {
-    this.squashV = -7;
+    this.squashV = -9;
+    this.world.fx.puff(this.x, this.y, this.size * 0.8); // and the dust comes up round her
     this.do("hero", 1.5, () => {
       this.smirk = 2.4;
       this.do("front", 2.2);
@@ -779,7 +783,7 @@ export class Resident {
     this.gone = 0;
     const tree = world.tree(),
       l = ledge(to);
-    const hides = kindOf(to) !== "text" || l.width <= 160 * this.size; // letters have gaps: nobody can hide behind them
+    const hides = kindOf(to) !== "branch" && kindOf(to) !== "text"; // letters have gaps: nobody can hide behind them
     const can = {
       peek:
         !!tree &&
@@ -791,7 +795,7 @@ export class Resident {
       climb: ["project", "text"].includes(kindOf(to)) && l.width > 160 * this.size,
       emerge: hides,
       feint: hides,
-      drop: level(to) - view.y < view.h * 0.5, // not all the way down the window
+      drop: level(to) - view.y < view.h * (small ? 0.3 : 0.5), // not all the way down the window
       bound: true,
     };
     const way = fresh(world, can, this.other.waits?.way);

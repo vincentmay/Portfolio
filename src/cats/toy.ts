@@ -5,7 +5,7 @@ import { drag } from "../lib/drag";
 import { startDuel } from "./play/together";
 import { between, clamp, toward } from "./motion";
 import { view } from "../lib/view";
-import { dip, kindOf, ledge } from "./ledges";
+import { clear, dip, kindOf, ledge } from "./ledges";
 import { fetch } from "./play/fishy";
 import { lost } from "./play/star";
 import { Pencil } from "./rig/pencil";
@@ -102,6 +102,8 @@ export class Toy {
     this.push = 0;
     this.along = clamp(along, 14, max(14, l.width - 14));
     this.rested = 0;
+    const off = kindOf(perch) === "ground" ? clear(perch, this.along, this.size) : undefined;
+    if (off !== undefined && abs(off - this.along) > 8) this.want = off; // he rolls out from in front of the sign, and the cats follow
   }
   fall(x: number, y: number, vx: number, vy: number) {
     this.mode = "fly";
