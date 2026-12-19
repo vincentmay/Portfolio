@@ -1,19 +1,33 @@
 /** Prototype page: the same skeleton and animations, drawn two ways side by side. */
 import { ANIMS, build, turntable, type Anim, type Skel } from "./skel";
 import { Draw2D } from "./draw2d";
+import { DrawSDF } from "./sdf";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const ca = $<HTMLCanvasElement>("a"),
   cb = $<HTMLCanvasElement>("b"),
   ctx = ca.getContext("2d")!;
+const only = new URLSearchParams(location.search).get("only");
+if (only) {
+  document.querySelectorAll("main figure").forEach((f) => {
+    if (!f.querySelector("canvas#" + only)) (f as HTMLElement).style.display = "none";
+  });
+  document.querySelector("main")!.setAttribute("style", "grid-template-columns: 1fr");
+}
 const a = new Draw2D(ctx);
+let c: DrawSDF | undefined;
+try {
+  c = new DrawSDF($<HTMLCanvasElement>("c"));
+} catch (e) {
+  console.error("C failed", e);
+}
 let anim: Anim = ANIMS[0](),
   t = 0,
   paused = false,
   speed = 1;
 type Renderer = { render(s: Skel, time: number): void };
 let b: Renderer | undefined;
-import("./three3d").then((m) => Object.assign(window, { B: (b = new m.Draw3D(cb)), build, cur: () => anim })).catch((e) => console.warn("B not ready", e));
+(only && only !== "b" ? Promise.reject("skipped") : import("./three3d")).then((m) => Object.assign(window, { B: (b = new m.Draw3D(cb)), build, cur: () => anim })).catch((e) => console.warn("B not ready", e));
 
 Object.assign(window, { rest: build({ ...turntable().at(0, 0), tail: { lift: 1, sway: 0, wrap: 0, time: 0 } }) });
 const bar = $("anims");
@@ -74,8 +88,9 @@ function frame(now: number) {
   // ground
   ctx.fillStyle = "#d9d3c4";
   ctx.fillRect(0, ca.height * 0.78, ca.width, ca.height);
-  a.render(s, t, scale, ca.width / 2, ca.height * 0.8);
+  if (!only || only === "a") a.render(s, t, scale, ca.width / 2, ca.height * 0.8);
   b?.render(s, t);
+  c?.render(s, t);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

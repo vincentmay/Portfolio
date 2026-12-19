@@ -54,6 +54,8 @@ export type Leg = {
   paw: V;
   fore: boolean;
   side: number;
+  /** Folded away under the chest (loaf): 0 out, 1 tucked. */
+  tuck?: number;
 };
 
 /** Everything a renderer needs: where every joint is, in the world. */
