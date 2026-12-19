@@ -23,6 +23,7 @@ const all: Record<string, Shape> = {
   walk3: walk(0.6),
   trot: { ...gait(0.3, 0.3, 0.5) },
   run: { ...gait(0.2, 1, 0.5) },
+  wrapped: { ...poses.sit, wrap: 1 },
 };
 const rows = (q.get("poses") ?? "stand,walk1,walk2,sit,crouch,loaf,front,groom,stretch,peer,rear")
   .split(",")

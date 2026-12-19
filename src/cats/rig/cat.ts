@@ -329,7 +329,8 @@ export class Cat {
       if (!hang || this.cover) {
         const [leg, foot] = drawHind(this, k, false),
           q = join(leg, foot);
-        (behind_ ? under : by(q, lies ? front : far)).push(q);
+        if (behind_) under.push({ ...q, crease: undefined });
+        else by(q, lies ? front : far).push(q);
       }
       const fa = wear(drawArm(this, k, false), true);
       by(
@@ -351,13 +352,14 @@ export class Cat {
             ...q,
             crease: undefined,
           })),
-          join(leg, foot),
+          { ...join(leg, foot), crease: undefined },
         ); // well turned, her thighs are part of the round of her, on both sides, in one outline
       else if (sits > 0.2)
         by(leg, near).push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
       else {
         const q = join(leg, foot);
-        (behind_ ? under : by(q, lies ? front : sq || (folded && !hang) ? far : near)).push(q);
+        if (behind_) under.push({ ...q, crease: undefined });
+        else by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
       }
       const na = wear(drawArm(this, k, true), true);
       by(

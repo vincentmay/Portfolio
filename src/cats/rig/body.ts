@@ -323,7 +323,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
     edge = turn(edge, f, s, (x, half) => {
       const u = clamp01((x - hip[0]) / span);
-      return mix(mix(1.3, 0.7, sits), 1, u) * min(half, mix(p.hipR, p.chestR, u) + 2);
+      return mix(mix(1.3, 0.85, sits), mix(1, 1.2, sits), u) * min(half, mix(p.hipR, p.chestR, u) + 2);
     }); // sitting, what is wide down there are her thighs, and they are drawn by themselves
     skin = new Skin(
       skin.line.map(([x, y]): Pt => [x * f, y]),
