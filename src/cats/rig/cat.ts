@@ -149,8 +149,7 @@ export class Cat {
     }
     // Turning round is not flipping over: halfway she faces you, or shows you her back, with everything still where it belongs.
     const f = abs(this.turn),
-      sq = unit(p.square),
-      goes = this.away && f < 0.98;
+      sq = unit(p.square);
     this.reversed = p.back > 0.5;
     this.posed = sq;
     this.spine = [p.hipX - p.chestX, p.hipY - p.chestY];
@@ -184,7 +183,7 @@ export class Cat {
       this.squash = q;
       this.view = { f: q, s: o };
       this.front = max(sq, 1 - Math.asin(f) / (PI / 2));
-      this.behind = this.behind || (goes && this.front > 0.5);
+      this.behind = this.behind || o < 0;
       p.headX *= q;
       p.pX *= q; // her head and Fishy are on her middle line
       const step = 2 * f * Math.sqrt(1 - f * f) * 6 * (1 - sq) * unit(p.fnY + 4);
@@ -321,14 +320,16 @@ export class Cat {
     // turned, a leg is in front of her or behind her by where it joins her
     const turned = this.view.s !== 0 && !lies,
       round = turned && abs(this.view.s) > 0.3,
+      behind_ = round && this.view.s < 0 && !hang && p.tuck < 0.5, // from behind, her hind legs come out from under her
       thighs: Part[] = [],
+      under: Part[] = [],
       by = (q: Part, list: Part[]) =>
         !turned || (list !== near && list !== far) ? list : (q.depth ?? 0) > 0 ? near : far;
     if ((p.tuck < 0.92 || hang) && p.blur < 0.5) {
       if (!hang || this.cover) {
         const [leg, foot] = drawHind(this, k, false),
           q = join(leg, foot);
-        by(q, lies ? front : far).push(q);
+        (behind_ ? under : by(q, lies ? front : far)).push(q);
       }
       const fa = wear(drawArm(this, k, false), true);
       by(
@@ -344,16 +345,19 @@ export class Cat {
                 : far,
       ).push(fa);
       const [leg, foot] = drawHind(this, k, true);
-      if (round && sits > 0.2) {
-        thighs.push(haunch(this, k, sits, false), haunch(this, k, sits));
-        const q = join(leg, foot);
-        by(q, near).push(q);
-      } // well turned, her thighs are part of the round of her, on both sides
+      if (round && sits > 0.2)
+        thighs.push(
+          ...[haunch(this, k, sits, false), haunch(this, k, sits)].map((q) => ({
+            ...q,
+            crease: undefined,
+          })),
+          join(leg, foot),
+        ); // well turned, her thighs are part of the round of her, on both sides, in one outline
       else if (sits > 0.2)
         by(leg, near).push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
       else {
         const q = join(leg, foot);
-        by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
+        (behind_ ? under : by(q, lies ? front : sq || (folded && !hang) ? far : near)).push(q);
       }
       const na = wear(drawArm(this, k, true), true);
       by(
@@ -375,6 +379,7 @@ export class Cat {
     if (sq && p.wrap < 0.5 && !behind && !lies) far.unshift(tail);
     const legs = sq && !lies && p.over < 0.5 && !behind ? near.splice(0) : [];
     const group = [
+      ...under,
       ...(own ? [tail] : []),
       ...webs,
       ...(this.view.s > 0 ? thighs : []),
@@ -484,15 +489,19 @@ export class Cat {
       if (!astride) draw(far);
       if (p.blur > 0.5) wheels(this, k);
     });
+    const head = () => {
+      this.feet = feet;
+      drawHead(this, k, p.headX * dir, p.headY, dir);
+      this.feet = undefined;
+    };
+    if (away) head(); // going away from you, her head is beyond her shoulders
     hold("mid");
     flip(() => {
       draw(group);
       for (const l of limbs) draw(l, false, true);
       if (legs.length) draw(legs, true);
     });
-    this.feet = feet;
-    drawHead(this, k, p.headX * dir, p.headY, dir);
-    this.feet = undefined;
+    if (!away) head();
     if (after.length) flip(() => draw(after)); // from behind, her tail is nearer than her head
     hold("front");
     if (p.hum > 0.4)
