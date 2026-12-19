@@ -215,7 +215,7 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
     fat = cat.build.limb,
     [fx, fy] = near ? [p.hnX, p.hnY] : [p.hfX, p.hfY],
     side = (near ? -1 : 1) * (p.back > 0.5 && p.over < 0.5 ? -1 : 1),
-    color = near || sq ? ink.base : ink.far,
+    color = near || sq || abs(cat.view.s) > 0.6 ? ink.base : ink.far, // the far one is in shadow only while it is behind the near one
     toe = calico ? ink.white : ink.paw,
     r = p.hipR;
   const stand = (): Limb => {
@@ -343,10 +343,11 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
   hinge(cat, near ? "hn" : "hf", L);
   shrink(L, ease(p.tuck * 2) * (1 - over));
   const across = near ? 1 : -1,
+    out = p.hipR * mix(0.62, 0.9, abs(cat.view.s)), // seen along her, her thighs are the widest of her, and her hocks come in under them
     depth = turned(
       cat,
       L,
-      [0.62 * p.hipR, 0.62 * p.hipR + 1, 10, 9.5]
+      [out, out + 1, 10, 9.5]
         .map((z, i) => (i > 1 ? mix(z, 15.5, clamp01(p.haunch)) : z)) // sitting, her feet are out by her thighs
         .map((z) => z * across),
       [mix(0.85, 0.5, clamp01(p.haunch)), mix(0.75, 0.55, clamp01(p.haunch)), 0.86, 0.95], // how thick each joint is across her, for how thick it is from the side. folded, a thigh lies flat along her
@@ -439,7 +440,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
     fat = cat.build.limb,
     lick = near ? clamp01(p.lick) : 0,
     side = (near ? -1 : 1) * (p.back > 0.5 && p.over < 0.5 ? -1 : 1),
-    color = near || sq ? ink.base : ink.far,
+    color = near || sq || abs(cat.view.s) > 0.6 ? ink.base : ink.far, // the far one is in shadow only while it is behind the near one
     toe = calico || near ? ink.white : ink.paw,
     loose = cat.loose[near ? 0 : 1];
   let [fx, fy] = near ? [p.fnX, p.fnY] : [p.ffX, p.ffY];

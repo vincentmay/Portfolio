@@ -68,6 +68,7 @@ for (const name of rows) {
     c.lineTo(W / 2, 0);
     c.stroke();
     c.scale(S, S);
+    if (q.has("hue")) (globalThis as any).__hue = { n: 0, log: [] };
     cat.draw(c);
     const d = (globalThis as any).__dbg;
     if (q.has("dbg") && d?.body) {

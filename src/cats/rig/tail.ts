@@ -287,7 +287,7 @@ export function trail(cat: Cat) {
       if (i) {
         on = max(on, clamp01((was[i][1] + w + 4) / 4)); // from where it reaches the floor on
         const dx = was[i][0] - was[i - 1][0],
-          b = (1 - F) * mix(0.95 * ease(t / 0.4), 1.25, on) * (1 - wr) * loose; // up out of her first, then off to the side
+          b = (1 - F) * mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25, on) * (1 - wr) * loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
         x += dx * cos(b);
         z -= dx * sin(b) * side;
       }

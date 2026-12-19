@@ -13,7 +13,7 @@ import { hull, type Pencil, type Pt } from "./pencil";
 import { ease, mix } from "../motion";
 import { Round, Skin } from "./skin";
 import { mittens } from "./legs";
-import { column, type Ring, tube } from "./turned";
+import { type Ring, tube } from "./turned";
 
 const { hypot, max, min, abs, PI, cos, sin, atan2 } = Math;
 
@@ -140,7 +140,7 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
 }
 
 /** The fur on a folded thigh. */
-export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin) {
+export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin, wide = 1) {
   const { ink } = cat;
   if (cat.coat === "calico") {
     skin.brindle(
@@ -160,7 +160,7 @@ export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin) {
       long: 8,
     });
   } else {
-    skin.patch(c, 0.54, 0.16, 0.24, 0.34, ink.warm);
+    if (wide > 0.85) skin.patch(c, 0.54, 0.16, 0.24, 0.34, ink.warm); // edge on, the rust would be a sticker
     for (const s of [0.2, 0.42, 0.64])
       skin.stripe(c, s, -1.1, 0.1 - abs(s - 0.42), 4.4, ink.dark, 0.12);
     skin.hairs(c, 16, 8, ink.dark, { long: 8, alpha: 0.4 });
@@ -194,9 +194,9 @@ export function thigh(
 export function haunch(cat: Cat, k: Pencil, sits: number, near = true): Part {
   const { pose: p, ink } = cat,
     r = p.hipR * 0.76 * mix(0.94, 1, sits),
-    z = p.hipR * 0.6 * (near ? 1 : -1),
+    z = p.hipR * mix(0.6, 0.95, Math.abs(cat.view.s)) * (near ? 1 : -1), // seen along her, they are what makes her a pear
     { f, s } = cat.view,
-    wide = Math.sqrt(f * f + (0.45 * s) ** 2), // a folded thigh is a flat thing along her side
+    wide = Math.sqrt(f * f + (0.62 * s) ** 2), // a folded thigh is a flattish thing along her side
     [x, y] = cat.at(p.hipX + 2.5 * sits, mix(p.hipY + 2, -r * 0.94, sits), z),
     c = k.c;
   const path = solid(
@@ -219,7 +219,15 @@ export function haunch(cat: Cat, k: Pencil, sits: number, near = true): Part {
     path,
     color: ink.base,
     depth: cat.depth(p.hipX, z),
-    marks: () => trousers(cat, c, skin),
+    marks: () => {
+      // the fur on it turns with it, like the thigh itself
+      c.save();
+      c.translate(x, y);
+      c.scale(wide, 1);
+      c.translate(-x, -y);
+      trousers(cat, c, skin, wide);
+      c.restore();
+    },
     crease: () => thigh(cat, k, x, y, r, sits, wide),
   };
 }
@@ -233,7 +241,9 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     folded = p.tuck > 0.5,
     behind = cat.behind;
   /** How far she reaches out to either side, from her hips (0) to her chest (1). */
-  const across = (t: number) => mix(p.hipR * 1.02, p.chestR * 0.9, t);
+  // from behind or in front, a cat is about as wide as her head. a slim one is too: she is only slim from the side
+  const head = cat.build.head[0],
+    across = (t: number) => mix(max(p.hipR * 1.02, head * 0.85), max(p.chestR * 0.9, head * 0.8), t);
   const loaf = () => {
       // flat underneath, nothing sticking out
       const l = hip[0] - p.hipR,
@@ -389,8 +399,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       A && B
         ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11])
         : (A ?? B)!.edge,
-    face: Skin | undefined,
-    top: Skin | undefined;
+    far: Skin | undefined;
   if (turning) {
     // turned: she is round across, all along her spine. she never reaches lower than she does from the side
     const floor = max(...edge.map((q) => q[1])),
@@ -401,27 +410,27 @@ export function drawBody(cat: Cat, k: Pencil): Part {
         ? morph(shape(A), shape(B), t, [((hip[0] + chest[0]) / 2) * f, -11])
         : shape((A ?? B)!)
     ).map(([x, y]): Pt => [x, min(y, floor)]);
-    // her coat goes round her, and turns with her
-    const wide = skin.line.map((_, i, l) => across(i / (l.length - 1)));
-    top = new Round(skin.line, skin.radii, skin.round, wide, f, s, "over");
-    skin = new Round(skin.line, skin.radii, skin.round, wide, f, s, "flank");
-    // what you see of her front, or of her back: from her feet up the middle of her
-    const ys = edge.map((q) => q[1]),
-      xs = edge.map((q) => q[0]),
-      high = min(...ys),
-      h = max(...ys) - high,
-      flip = edge.map(([u, v]): Pt => [v, u]),
-      line = [0.78, 0.5, 0.22].map((v): Pt => [
-        (min(...xs) + max(...xs)) / 2,
-        high + h * v,
-      ]);
-    face = new Skin(
-      line,
-      line.map(([, y]) => {
-        const c = column(flip, y);
-        return c ? max(3, (c[1] - c[0]) / 2) : 3;
-      }),
-    );
+    // her coat goes round her, and turns with her: the same coat on both flanks
+    const rings = (folded ? (B ?? A) : (A ?? B))!.rings,
+      wide = rings.map((q) => q[5]),
+      up = rings.map((q) => q[3]),
+      down = rings.map((q) => q[4]),
+      along = clamp01((abs(s) - 0.5) / 0.4),
+      turned = (near: boolean) =>
+        new Round(
+          skin.line,
+          skin.radii,
+          skin.round,
+          wide,
+          up,
+          down,
+          f,
+          s,
+          near,
+          0.7 * along * clamp01(p.haunch),
+        );
+    far = turned(false);
+    skin = turned(true);
   }
   if (p.puff > 0.2)
     edge = tufted(edge, 3.6 * p.puff, (x, y) => {
@@ -460,7 +469,34 @@ export function drawBody(cat: Cat, k: Pencil): Part {
   const bare = p.over > 0.5 || p.lie > 0,
     under = clamp01(p.haunch) * 0.35 + clamp01((p.arch - 12) / 12) * 0.35; // the belly shows
 
-  const k0 = ease(cat.front * 2 - 1),
+  const end = turning ? clamp01((abs(s) - 0.7) / 0.25) : 0, // how much you look along her
+    look = turning ? clamp01((abs(s) - 0.5) / 0.3) : 0, // and how much of her round ends you see
+    bib = s > 0 ? end : 0,
+    // standing, from behind: her rump is the backs of her two thighs, side by side under her tail
+    rear = s < 0 && !folded && p.haunch < 0.5 && p.lie < 0.1 && p.arch < 24 ? clamp01((abs(s) - 0.75) / 0.2) : 0,
+    cx = cat.at(p.hipX - p.hipR, 0)[0],
+    thighs = () => {
+      // each one is half of her rump, seen from behind
+      let l = Infinity,
+        r = -Infinity;
+      for (const [x, y] of edge) if (y > p.hipY - p.hipR) (l = min(l, x)), (r = max(r, x));
+      const half = (r - l) / 2;
+      return [-1, 1].map((o) => {
+        const x = cx + o * half * 0.5,
+          y = p.hipY + half * 0.25;
+        return {
+          o,
+          skin: new Skin(
+            [
+              [x, y - 1],
+              [x, y + 1],
+            ],
+            [half * 0.55, half * 0.55],
+          ),
+        };
+      });
+    },
+    k0 = ease(cat.front * 2 - 1),
     off = (1 - k0) * 1.1; // her front comes round from the front, it does not appear on her side
   const path = solid(cat.live(k, edge));
   return {
@@ -470,8 +506,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     color: ink.base,
     marks: () => {
       const flank = skin,
-        side = (sq: boolean) => {
-          const skin = sq && face ? (behind && top ? top : face) : flank;
+        side = (sq: boolean, skin: Skin = flank, alt = 0) => {
           if (sq && behind) {
             // her back: the spine runs down the middle of it
             if (calico) {
@@ -588,8 +623,26 @@ export function drawBody(cat: Cat, k: Pencil): Part {
           } else if (calico) {
             // black, with apricot brushed through it the way the hair lies
             const coat = [ink.warm, ink.deep, ink.warm, ink.soft, ink.deep];
-            skin.brindle(c, 0.62, -0.42, 0.22, 0.46, coat, 41, 8);
-            skin.brindle(c, 0.28, -0.62, 0.17, 0.3, coat, 42, 5);
+            // her other side is not a mirror of this one: smaller patches, elsewhere
+            const [a, b] = alt
+              ? [
+                  [0.5, -0.66, 0.15, 0.3],
+                  [0.84, -0.3, 0.09, 0.26],
+                ]
+              : [
+                  [0.62, -0.42, 0.22, 0.46],
+                  [0.28, -0.62, 0.17, 0.3],
+                ];
+            if (look > 0.05) {
+              // looked at along her, the strands of a patch all lie the same way and would be a fan
+              // of feathers: under them it is one patch of ginger, the way it is on her
+              c.globalAlpha = look;
+              skin.patch(c, a[0], a[1], a[2] * 0.9, a[3] * 0.9, ink.warm, 0.12);
+              skin.patch(c, b[0], b[1], b[2] * 0.9, b[3] * 0.9, ink.warm, 0.12);
+              c.globalAlpha = 1;
+            }
+            skin.brindle(c, a[0], a[1], a[2], a[3], coat, 41 + alt, 8);
+            skin.brindle(c, b[0], b[1], b[2], b[3], coat, 42 + alt, 5);
             skin.brindle(
               c,
               0.86,
@@ -597,12 +650,12 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               0.09,
               0.28,
               [ink.deep, ink.warm],
-              43,
+              43 + alt,
               4,
             );
-            skin.brindle(c, 0.4, 0.22, 0.13, 0.24, [ink.warm, ink.deep], 44, 4);
-            skin.hairs(c, 44, 16, ink.hint, { long: 10 });
-            skin.hairs(c, 12, 17, "#1a1613", {
+            skin.brindle(c, 0.4, 0.22, 0.13, 0.24, [ink.warm, ink.deep], 44 + alt, 4);
+            skin.hairs(c, 44, 16 + alt, ink.hint, { long: 10 });
+            skin.hairs(c, 12, 17 + alt, "#1a1613", {
               from: [0.4, -0.8],
               to: [0.84, 0],
               long: 9,
@@ -622,7 +675,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               if (p.haunch < 0.95 && p.arch < 24)
                 skin.zone(
                   c,
-                  0.24,
+                  mix(0.24, 0.42, end), // from behind, round the bottom of her rump it would be a nappy
                   0.9,
                   (t) => 0.92 + under - 0.3 * sin(t * PI * 0.8),
                   () => 1.3,
@@ -633,14 +686,14 @@ export function drawBody(cat: Cat, k: Pencil): Part {
                 c,
                 0.82,
                 1.06,
-                (t) => 0.7 - 0.75 * t,
+                (t) => 0.7 - mix(0.75, 2, bib) * t, // from in front, her bib runs up to her chin
                 () => 1.4,
                 ink.white,
                 0.08,
                 10,
               );
             }
-            skin.hairs(c, 10, 18, ink.soft, {
+            skin.hairs(c, 10, 18 + alt, ink.soft, {
               from: [0.3, 0.72],
               to: [0.98, 0.98],
               long: 7,
@@ -651,7 +704,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
             if (!folded && p.arch < 24)
               skin.zone(
                 c,
-                0.2,
+                mix(0.2, 0.38, end),
                 0.86,
                 (t) => 0.96 + under - 0.24 * sin(t * PI),
                 () => 1.3,
@@ -660,43 +713,48 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               );
             skin.zone(
               c,
-              -0.02,
+              mix(-0.02, 0.12, end), // to where her tail comes out of her
               0.98,
-              () => -1.3,
-              (t) => -0.92 + 0.26 * sin(t * PI),
+              () => mix(-1.3, -1, end),
+              (t) => mix(-0.92 + 0.26 * sin(t * PI), -0.985, end), // seen along her it is one dark line down her spine
               ink.back,
-              0.07,
+              mix(0.07, 0.008, end),
               22,
             );
-            if (p.arch < 24) {
+            if (p.arch < 24 && !alt) {
               skin.patch(c, 0.38, 0.26, 0.07, 0.28, ink.warm);
               skin.patch(c, 0.66, 0.1, 0.08, 0.26, ink.warm);
             }
-            [0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach(
-              (s, i) =>
-                (s < 0.62 || p.haunch < 0.5) &&
+            [0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach((s, i) => {
+              if (s > 0.62 && p.haunch >= 0.5) return; // sitting up, the ones at her chest would only poke out from under her chin
+              // seen along her they run down and back from her spine like the bones of a fish, and bow
+              // round her the way a hoop round a barrel does. the one round her rump, looked at, is a face
+              c.globalAlpha = i ? 1 : 1 - look;
+              if (c.globalAlpha > 0.02)
                 skin.stripe(
                   c,
                   s,
-                  -1.15,
-                  i % 2 ? 0.44 : 0.16,
-                  5.4,
+                  mix(-1.15, -1, end), // the two halves meet in a V at her spine
+                  mix(i % 2 ? 0.44 : 0.16, i % 2 ? -0.1 : -0.3, s < 0 ? end : 0), // and run out before her outline
+                  mix(5.4, 3.6, end),
                   ink.dark,
-                  -0.03,
-                ),
-            ); // sitting up, the ones at her chest would only poke out from under her chin
+                  -0.03 - 0.03 * end,
+                  -0.1 * end,
+                );
+              c.globalAlpha = 1;
+            });
             skin.zone(
               c,
               0.86,
               1.06,
-              (t) => 0.6 - 0.7 * t,
+              (t) => 0.6 - mix(0.7, 1.7, bib) * t,
               () => 1.4,
               ink.white,
               0.08,
               10,
             );
-            skin.hairs(c, 46, 16, ink.dark, { long: 9, alpha: 0.42 });
-            skin.hairs(c, 18, 17, ink.soft, {
+            skin.hairs(c, 46, 16 + alt, ink.dark, { long: 9, alpha: 0.42 });
+            skin.hairs(c, 18, 17 + alt, ink.soft, {
               from: [0.1, -0.5],
               long: 8,
               alpha: 0.6,
@@ -704,7 +762,24 @@ export function drawBody(cat: Cat, k: Pencil): Part {
           }
         },
         v = (cat.front - 0.12) / 0.76;
-      if (v <= 0 || v >= 1 || turning) return side(v >= (turning ? 0.5 : 1)); // turned for real, one coat or the other: no seam down her
+      if (turning) {
+        // round the back of her, the same coat in a mirror: her patches are not a mirror image
+        if (far) side(false, far, 100);
+        side(false);
+        if (rear) {
+          c.globalAlpha = rear;
+          for (const { o, skin: t } of thighs()) {
+            if (calico)
+              t.brindle(c, 0.6, 0.5 * o, 0.3, 0.5, [ink.warm, ink.deep, ink.warm], 61 + o, 5);
+            else
+              for (const s of [0.46, 0.62, 0.78])
+                t.stripe(c, s, -1.12 * o, 0.7 * o, 4.6, ink.dark, 0.3, -0.3); // round the thigh, lowest in the middle of it
+          }
+          c.globalAlpha = 1;
+        }
+        return;
+      }
+      if (v <= 0 || v >= 1) return side(v >= 1);
       side(false); // turning towards you, the front of her comes round from the front
       let l = Infinity,
         r = -Infinity;
@@ -725,7 +800,26 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     crease:
       p.tuck > 0.8 && p.over < 0.5 && p.neat < 0.95
         ? () => mittens(cat, k, hip, chest)
-        : undefined,
+        : rear > 0.3 && !calico // in black fur there is no line to see
+          ? () => {
+              // and between them, where they meet under her tail
+              let low = -Infinity;
+              for (const [x, y] of edge) if (abs(x - cx) < 3) low = max(low, y);
+              const top = p.hipY + p.hipR * 0.4;
+              if (low - top < 4) return;
+              c.globalAlpha = rear;
+              k.line(
+                Array.from({ length: 9 }, (_, i): Pt => {
+                  const t = i / 8;
+                  return [cx + sin(t * PI) * 0.6, mix(top, low - 0.5, t)];
+                }),
+                1.1,
+                calico ? ink.seam : cat.look.lead,
+                { passes: 1, wobble: 0.2 },
+              );
+              c.globalAlpha = 1;
+            }
+          : undefined,
   };
 }
 

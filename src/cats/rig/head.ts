@@ -240,22 +240,28 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   if (behind) {
     // the back of a head. nothing to see here
     if (calico) {
+      // the same patches as when she turns: one big one behind one ear, a little one low on the other side
       const r = seeded(4);
-      for (let i = 0; i < 84; i++) {
-        const x = (r() * 1.9 - 1.04) * RX * 0.82,
-          y = RY * (mix(-0.16, 1, r()) + (x / RX) ** 2 * 0.3),
-          dark = i % 5 === 4 || (x < -RX * 0.45 && y > RY * 0.5);
-        cat.lick(
-          k,
-          [
-            [x * 0.95, y - 6 - r() * 3],
-            [x, y - 1],
-            [x * 1.03 + r() * 2 - 1, y + 5],
-          ],
-          2.8 + r() * 1.6,
-          dark ? ink.base : [ink.warm, ink.deep, ink.warm, ink.soft][i % 4],
-        );
-      }
+      for (const [from, to, low, high, n] of [
+        [0.15, 0.95, -0.3, 0.75, 40],
+        [-0.85, -0.45, 0.45, 0.95, 10],
+      ])
+        for (let i = 0; i < n; i++) {
+          const t = r(),
+            x = mix(from, to, t) * RX,
+            half = ((high - low) / 2) * Math.sqrt(max(0.12, 1 - (2 * t - 1) ** 2)),
+            y = RY * ((low + high) / 2 + (r() * 2 - 1) * half);
+          cat.lick(
+            k,
+            [
+              [x * 0.97, y - 6 - r() * 3],
+              [x, y - 1],
+              [x * 1.02 + r() * 2 - 1, y + 5],
+            ],
+            2.8 + r() * 1.6,
+            i % 6 === 5 ? ink.base : [ink.warm, ink.deep, ink.warm, ink.soft][i % 4],
+          );
+        }
     } // black on top. from between her ears down to her neck it is ginger with black running through it
     else
       for (const x of [-9, -3, 3, 9])
@@ -383,21 +389,35 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     }
   }
   if (round) {
-    /* the back of her: ginger with black running through it, the same as from straight behind */ if (
-      calico
-    ) {
+    /* the back of her: black, with one big ginger patch that runs on from round her apricot eye,
+       back past that ear to her nape, and a small one low on the other side. brindled: ginger with
+       black running through it, and lopsided, the way a calico is */ if (calico) {
+      // one solid patch, made of a few overlapping ones so that it turns away bit by bit, with black
+      // and deep ginger running through it the way the hair lies
+      for (const [lon, lat, a, b, turn] of [
+        [-70, 4, 22, 30, 0.1],
+        [-98, 10, 26, 32, 0.2],
+        [-126, 4, 26, 30, 0.3],
+        [-150, -14, 22, 24, 0.4],
+        [-170, -34, 14, 14, 0.2],
+        [156, -40, 14, 12, -0.3],
+      ])
+        spot(lon, lat, a, b, ink.warm, turn, 0.07);
+      // a few licks of deeper ginger, lying back the way the hair does, and one of black
       const r = seeded(4);
-      for (let i = 0; i < 64; i++) {
-        const lon = 180 + (r() * 2 - 1) * 62,
-          lat = mix(-62, 30, r()) - ((lon - 180) / 62) ** 2 * 14;
+      for (let i = 0; i < 7; i++) {
+        const t = (i + r() * 0.6) / 7,
+          lon = mix(-72, -150, t),
+          lat = mix(22, -18, t) + (r() * 2 - 1) * 10,
+          lean = (r() * 2 - 1) * 5;
         brush(
           [
-            [lon, lat + 13],
-            [lon + r() * 4 - 2, lat],
-            [lon + r() * 6 - 3, lat - 11],
+            [lon - lean, lat + 10],
+            [lon, lat],
+            [lon + lean * 0.6, lat - 9 - r() * 4],
           ],
-          2.6 + r() * 1.4,
-          i % 5 === 4 ? ink.base : [ink.warm, ink.deep, ink.warm, ink.soft][i % 4],
+          1.4 + r() * 1.2,
+          i === 4 ? ink.base : ink.deep,
         );
       }
     } else

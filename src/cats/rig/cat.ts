@@ -334,7 +334,7 @@ export class Cat {
           };
         return q;
       }, // at work: a sweater or a jacket over her coat, and sleeves down to her wrists
-      body = wear(drawBody(this, k)), _dbg = ((globalThis as any).__dbg = { body: body.edge, f: this.view }),
+      body = wear(drawBody(this, k)), _dbg = ((globalThis as any).__dbg = { body: body.edge, f: this.view, line: (body.skin as any)?.line, radii: (body.skin as any)?.radii, lead: (body.skin as any)?.lead, total: (body.skin as any)?.total }),
       now = c.getTransform(),
       far: Part[] = [],
       near: Part[] = [],
@@ -438,9 +438,8 @@ export class Cat {
         ...under,
         ...(own ? [tail] : []),
         ...webs,
-        ...(this.view.s > 0 ? thighs : []),
+        ...thighs, // from in front and from behind alike, they bulge out from under her
         body,
-        ...(this.view.s > 0 ? [] : thighs),
         ...(away ? [] : neck(this, body)), // from behind, her neck is under her head
       ],
       after = p.wrap < 0.5 && ((sq && behind) || away) ? [tail] : [],
