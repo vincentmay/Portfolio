@@ -416,7 +416,7 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     const r = seeded(seed);
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
-      const a = mix(lon[0], lon[1], r()) * (round ? 2 : 1),
+      const a = mix(lon[0], lon[1], r()) * (round ? 1 + clamp01((abs(yaw) - 0.9) / 1.3) : 1),
         b = mix(lat[0], lat[1], r());
       if (gone(a, b)) continue;
       const l = hypot(a, b + 24) || 1,

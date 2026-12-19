@@ -34,15 +34,9 @@ export class Cat {
   carrying = false;
   /** She turns by way of showing you her back. */
   away = false;
-  /** The same for her head, which is always a little ahead of the rest of her. Not set: it goes by her body. */
-  nape?: boolean;
+  /** The same for her head, which is always a little ahead of the rest of her: its heading, 0 right, a quarter turn towards you. Not set: it goes by her body. */
+  nape?: number;
   reversed = false;
-  /** How far round she is, for the order of her legs: the sine of the view, 1 facing you, -1 her back, and where her paws are along her before that. */
-  side = 0;
-  sqA = 0;
-  raw = { fnX: 0, ffX: 0, hnX: 0, hfX: 0, hipX: 0, chestX: 0 };
-  /** Which side of her each leg was on last time, so two that are level do not keep swapping. */
-  readonly sides: Record<string, number> = {};
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   prop?: "front" | "mid" | "under";
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -147,19 +141,26 @@ export class Cat {
     const f = abs(this.turn),
       sq = unit(p.square),
       goes = this.away && f < 0.98;
-    this.sqA = sq;
-    this.side = mix(
-      (this.away ? -1 : 1) * Math.sqrt(max(0, 1 - f * f)),
-      p.back > 0.5 ? -1 : 1,
-      sq,
-    );
-    this.raw = { fnX: p.fnX, ffX: p.ffX, hnX: p.hnX, hfX: p.hfX, hipX: p.hipX, chestX: p.chestX };
-    this.reversed = p.back > 0.5 || (goes && (this.nape ?? true)) || (!!this.nape && sq < 0.5);
+    this.reversed = p.back > 0.5;
+    const h = this.nape,
+      e =
+        this.reversed || sq > 0.5
+          ? 0
+          : h === undefined
+            ? this.away
+              ? Math.acos(f) / (PI / 2)
+              : 0
+            : sin(h) < -0.03
+              ? Math.acos(min(1, abs(cos(h)))) / (PI / 2)
+              : 0;
+    this.round = e > 0;
+    if (e > 0) {
+      const side = this.turn < 0 ? -1 : 1,
+        from = p.yaw * side,
+        y = mix(from, max(from, 0.95), min(1, e * 2.5));
+      p.yaw = (h !== undefined && cos(h) * side < 0 ? -side : side) * (y + (PI - y) * e);
+    } // round the side of her head to the back of it, as far as she has turned, the face first, and out on the other side
     p.back = max(p.back, goes ? 1 : 0);
-    if (goes && !this.reversed) {
-      const side = this.turn < 0 ? -1 : 1;
-      p.yaw = side * max(p.yaw * side, 0.95 * min(1, (1 - f) * 2.5));
-    } // she comes round the corner face first
     if (f < 0.995 && sq < 1 && p.lie < 0.1) {
       const q = mix(f, 1, sq),
         o = (this.away ? -1 : 1) * Math.sqrt(1 - f * f) * (1 - sq),

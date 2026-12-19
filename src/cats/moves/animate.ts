@@ -820,7 +820,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.phi +
     clamp((dir > 0 ? 0 : resident.phi < 0 ? -PI : PI) - resident.phi, -0.65, 0.65) *
       min(1, abs(resident.phiV) / 2);
-  cat.nape = sin(head) < -0.03 && abs(Math.cos(head)) < 0.86;
+  cat.nape = head;
   const vx = (resident.x - resident.was.x) / max(dt, 0.004) / size,
     vy = (resident.y - resident.was.y) / max(dt, 0.004) / size,
     jump = abs(resident.x - resident.was.x) + abs(resident.y - resident.was.y) > 260;

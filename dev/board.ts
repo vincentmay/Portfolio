@@ -97,7 +97,9 @@ const turntable = (act: string): Entry => ({
           c.view = undefined;
           return;
         }
-        c.view = ((performance.now() - t0) / 6000) * 2 * Math.PI;
+        const hold = (window as { hold?: number }).hold; // a fixed angle, in degrees, set from the console
+        c.view = hold === undefined ? ((performance.now() - t0) / 6000) * 2 * Math.PI : (hold * Math.PI) / 180;
+        c.cat.facing = Math.cos(c.view) < 0 ? -1 : 1; // where she looks goes by where she faces, as it does when she turns by herself
       }, 16);
   },
 });
