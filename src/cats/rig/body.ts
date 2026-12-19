@@ -1,6 +1,14 @@
 /** Her body: trunk, neck and haunches. */
 import type { Cat } from "./cat";
-import { clamp01, inside, morph, type Part, solid, tufted, wound } from "./shapes";
+import {
+  clamp01,
+  inside,
+  morph,
+  type Part,
+  solid,
+  tufted,
+  wound,
+} from "./shapes";
 import { hull, type Pencil, type Pt } from "./pencil";
 import { ease, mix } from "../motion";
 import { Skin } from "./skin";
@@ -21,10 +29,16 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
       15 *
       (1 - clamp01(p.stow * 2.5)) *
       (1 - clamp01(p.puff * 5)) *
-      (p.lie > 0.5 ? clamp01((p.lie - 0.5) * 4) : 1 - clamp01((p.square - 0.1) * 2.5));
+      (p.lie > 0.5
+        ? clamp01((p.lie - 0.5) * 4)
+        : 1 - clamp01((p.square - 0.1) * 2.5));
   if (grow < 1) return webs; // it grows and shrinks, it never comes and goes
   /** Along an outline from a point on it, for a given distance: everything on the way, and where it ends. */
-  const along = (next: (i: number) => Pt | undefined, from: Pt, far: number) => {
+  const along = (
+    next: (i: number) => Pt | undefined,
+    from: Pt,
+    far: number,
+  ) => {
     const way: Pt[] = [];
     let at = from,
       left = far;
@@ -44,7 +58,8 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
   };
   for (const side of [edge, [...edge].reverse()]) {
     let i = 1;
-    while (i < 19 && !(inside(side[i - 1], skin) && !inside(side[i], skin))) i++;
+    while (i < 19 && !(inside(side[i - 1], skin) && !inside(side[i], skin)))
+      i++;
     if (i > 18) continue;
     let a = side[i - 1],
       b = side[i];
@@ -61,7 +76,9 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
         v = skin[(q + 1) % n],
         l = hypot(v[0] - u[0], v[1] - u[1]) || 1,
         d =
-          hypot(u[0] - corner[0], u[1] - corner[1]) + hypot(v[0] - corner[0], v[1] - corner[1]) - l;
+          hypot(u[0] - corner[0], u[1] - corner[1]) +
+          hypot(v[0] - corner[0], v[1] - corner[1]) -
+          l;
       if (d < best) {
         best = d;
         near = q;
@@ -69,11 +86,23 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
     }
     const there = along((q) => side[i + q], corner, grow),
       walk = (d: number, far: number) =>
-        along((q) => skin[(((d > 0 ? near + 1 + q : near - q) % n) + n) % n], corner, far),
-      other = edge[max(0, edge.length - 1 - edge.indexOf(side[min(i + 4, side.length - 1)]))],
+        along(
+          (q) => skin[(((d > 0 ? near + 1 + q : near - q) % n) + n) % n],
+          corner,
+          far,
+        ),
+      other =
+        edge[
+          max(
+            0,
+            edge.length - 1 - edge.indexOf(side[min(i + 4, side.length - 1)]),
+          )
+        ],
       far = (d: number) => {
         const e = walk(d, 3).end;
-        return (inside(e, edge) ? 0 : 1000) + hypot(e[0] - other[0], e[1] - other[1]);
+        return (
+          (inside(e, edge) ? 0 : 1000) + hypot(e[0] - other[0], e[1] - other[1])
+        );
       };
     const here = walk(far(1) > far(-1) ? 1 : -1, grow),
       end = there.end,
@@ -89,9 +118,15 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
       m = curve[5],
       l = hypot(corner[0] - m[0], corner[1] - m[1]) || 1,
       by = (min(1, l) * 2) / l,
-      deep = ([x, y]: Pt): Pt => [x + (corner[0] - m[0]) * by, y + (corner[1] - m[1]) * by]; // and it reaches a little way into both of them, so no ink is left standing in the corner
+      deep = ([x, y]: Pt): Pt => [
+        x + (corner[0] - m[0]) * by,
+        y + (corner[1] - m[1]) * by,
+      ]; // and it reaches a little way into both of them, so no ink is left standing in the corner
     webs.push({
-      color: p.square < 0.5 && foot[0] - other[0] > foot[1] - other[1] ? cat.ink.back : body.color,
+      color:
+        p.square < 0.5 && foot[0] - other[0] > foot[1] - other[1]
+          ? cat.ink.back
+          : body.color,
       marks: body.marks,
       path: solid([
         ...curve,
@@ -108,9 +143,22 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
 export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin) {
   const { ink } = cat;
   if (cat.coat === "calico") {
-    skin.brindle(c, 0.46, 0.02, 0.36, 0.72, [ink.warm, ink.warm, ink.deep], 21, 9);
+    skin.brindle(
+      c,
+      0.46,
+      0.02,
+      0.36,
+      0.72,
+      [ink.warm, ink.warm, ink.deep],
+      21,
+      9,
+    );
     skin.hairs(c, 12, 8, ink.hint, { long: 8 });
-    skin.hairs(c, 8, 9, ink.deep, { from: [0.2, -0.5], to: [0.8, 0.5], long: 8 });
+    skin.hairs(c, 8, 9, ink.deep, {
+      from: [0.2, -0.5],
+      to: [0.8, 0.5],
+      long: 8,
+    });
   } else {
     skin.patch(c, 0.54, 0.16, 0.24, 0.34, ink.warm);
     for (const s of [0.2, 0.42, 0.64])
@@ -212,8 +260,14 @@ export function drawBody(cat: Cat, k: Pencil): Part {
           const t = i / 9,
             v = 1 - t;
           return [
-            v ** 3 * a[0] + 3 * v * v * t * b[0] + 3 * v * t * t * c[0] + t ** 3 * d[0],
-            v ** 3 * a[1] + 3 * v * v * t * b[1] + 3 * v * t * t * c[1] + t ** 3 * d[1],
+            v ** 3 * a[0] +
+              3 * v * v * t * b[0] +
+              3 * v * t * t * c[0] +
+              t ** 3 * d[0],
+            v ** 3 * a[1] +
+              3 * v * v * t * b[1] +
+              3 * v * t * t * c[1] +
+              t ** 3 * d[1],
           ];
         }),
       );
@@ -221,7 +275,8 @@ export function drawBody(cat: Cat, k: Pencil): Part {
         let y = -4;
         edge.forEach((q, i) => {
           const n = edge[i + 1];
-          if (n && min(q[0], n[0]) <= x && max(q[0], n[0]) >= x) y = min(y, q[1], n[1]);
+          if (n && min(q[0], n[0]) <= x && max(q[0], n[0]) >= x)
+            y = min(y, q[1], n[1]);
         });
         return y;
       };
@@ -254,19 +309,26 @@ export function drawBody(cat: Cat, k: Pencil): Part {
         tall = clamp01((-dy / len) * 1.6),
         arc = (3.4 - bow * 34) * walks + sits * mix(4.5, 6.5, tall),
         sway = sits * 2.5 * tall + walks * 0.4,
-        bump = (t: number, at: number, wide: number) => Math.exp(-(((t - at) / wide) ** 2)); // a back is a bridge: level, a little round, and no step ever bends it. only stretching hollows it, and only a gallop folds it
+        bump = (t: number, at: number, wide: number) =>
+          Math.exp(-(((t - at) / wide) ** 2)); // a back is a bridge: level, a little round, and no step ever bends it. only stretching hollows it, and only a gallop folds it
       const line = Array.from({ length: n + 1 }, (_, i): Pt => {
           const t = i / n,
             b = 2 * t * (1 - t),
             o = arc * sin(t * PI) + sway * sin(t * 2 * PI);
-          return [hip[0] + dx * t + up[0] * o, hip[1] + dy * t - p.arch * b + up[1] * o];
+          return [
+            hip[0] + dx * t + up[0] * o,
+            hip[1] + dy * t - p.arch * b + up[1] * o,
+          ];
         }),
         r = (t: number) => mix(p.hipR, p.chestR, t);
       const blade = max(
           ...[
             [p.fnX, p.fnY],
             [p.ffX, p.ffY],
-          ].map(([x, y]) => clamp01((chest[0] + 6 - x) / 20) * (1 - 0.9 * ease(-y / 5))),
+          ].map(
+            ([x, y]) =>
+              clamp01((chest[0] + 6 - x) / 20) * (1 - 0.9 * ease(-y / 5)),
+          ),
         ),
         high = p.arch > 24 ? 3 : 0; // the shoulder blades go up and down as she walks. it is the most catlike thing about a cat
       const top = (t: number) =>
@@ -315,7 +377,10 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     { f, s } = cat.view,
     turning = s !== 0 || f !== 1;
   let skin = (folded ? (B ?? A) : (A ?? B))!.skin,
-    edge = A && B ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11]) : (A ?? B)!.edge,
+    edge =
+      A && B
+        ? morph(A.edge, B.edge, t, [(hip[0] + chest[0]) / 2, -11])
+        : (A ?? B)!.edge,
     face: Skin | undefined;
   if (turning) {
     // turned: every upright slice of her is round across her, a little narrower than it is tall
@@ -323,7 +388,10 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
     edge = turn(edge, f, s, (x, half) => {
       const u = clamp01((x - hip[0]) / span);
-      return mix(mix(1.3, 0.85, sits), mix(1, 1.2, sits), u) * min(half, mix(p.hipR, p.chestR, u) + 2);
+      return (
+        mix(mix(1.3, 0.85, sits), mix(1, 1.2, sits), u) *
+        min(half, mix(p.hipR, p.chestR, u) + 2)
+      );
     }); // sitting, what is wide down there are her thighs, and they are drawn by themselves
     skin = new Skin(
       skin.line.map(([x, y]): Pt => [x * f, y]),
@@ -336,7 +404,10 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       top = min(...ys),
       h = max(...ys) - top,
       flip = edge.map(([u, v]): Pt => [v, u]),
-      line = [0.78, 0.5, 0.22].map((v): Pt => [(min(...xs) + max(...xs)) / 2, top + h * v]);
+      line = [0.78, 0.5, 0.22].map((v): Pt => [
+        (min(...xs) + max(...xs)) / 2,
+        top + h * v,
+      ]);
     face = new Skin(
       line,
       line.map(([, y]) => {
@@ -421,8 +492,9 @@ export function drawBody(cat: Cat, k: Pencil): Part {
           } else if (sq && calico) {
             // white down the middle, ginger showing at the sides
             const half = (t: number) =>
-              (bare ? 0.36 + 0.3 * sin(min(1, t * 1.15) * PI) : 0.42 + 0.2 * sin(t * PI)) +
-              (t > 0.85 ? 0.12 : 0);
+              (bare
+                ? 0.36 + 0.3 * sin(min(1, t * 1.15) * PI)
+                : 0.42 + 0.2 * sin(t * PI)) + (t > 0.85 ? 0.12 : 0);
             for (const side of [off * 0.5 - 1, 1 + off * 0.2]) {
               skin.brindle(
                 c,
@@ -444,7 +516,16 @@ export function drawBody(cat: Cat, k: Pencil): Part {
                 Math.sign(side) + 33,
                 3,
               );
-              skin.brindle(c, 0.9, side * 0.8, 0.08, 0.16, [ink.warm], Math.sign(side) + 35, 2);
+              skin.brindle(
+                c,
+                0.9,
+                side * 0.8,
+                0.08,
+                0.16,
+                [ink.warm],
+                Math.sign(side) + 35,
+                2,
+              );
             }
             skin.hairs(c, 26, 14, ink.hint);
             skin.zone(
@@ -502,7 +583,16 @@ export function drawBody(cat: Cat, k: Pencil): Part {
             const coat = [ink.warm, ink.deep, ink.warm, ink.soft, ink.deep];
             skin.brindle(c, 0.62, -0.42, 0.22, 0.46, coat, 41, 8);
             skin.brindle(c, 0.28, -0.62, 0.17, 0.3, coat, 42, 5);
-            skin.brindle(c, 0.86, -0.6, 0.09, 0.28, [ink.deep, ink.warm], 43, 4);
+            skin.brindle(
+              c,
+              0.86,
+              -0.6,
+              0.09,
+              0.28,
+              [ink.deep, ink.warm],
+              43,
+              4,
+            );
             skin.brindle(c, 0.4, 0.22, 0.13, 0.24, [ink.warm, ink.deep], 44, 4);
             skin.hairs(c, 44, 16, ink.hint, { long: 10 });
             skin.hairs(c, 12, 17, "#1a1613", {
@@ -578,7 +668,15 @@ export function drawBody(cat: Cat, k: Pencil): Part {
             [0.08, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].forEach(
               (s, i) =>
                 (s < 0.62 || p.haunch < 0.5) &&
-                skin.stripe(c, s, -1.15, i % 2 ? 0.44 : 0.16, 5.4, ink.dark, -0.03),
+                skin.stripe(
+                  c,
+                  s,
+                  -1.15,
+                  i % 2 ? 0.44 : 0.16,
+                  5.4,
+                  ink.dark,
+                  -0.03,
+                ),
             ); // sitting up, the ones at her chest would only poke out from under her chin
             skin.zone(
               c,
@@ -591,11 +689,15 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               10,
             );
             skin.hairs(c, 46, 16, ink.dark, { long: 9, alpha: 0.42 });
-            skin.hairs(c, 18, 17, ink.soft, { from: [0.1, -0.5], long: 8, alpha: 0.6 });
+            skin.hairs(c, 18, 17, ink.soft, {
+              from: [0.1, -0.5],
+              long: 8,
+              alpha: 0.6,
+            });
           }
         },
         v = (cat.front - 0.12) / 0.76;
-      if (v <= 0 || v >= 1) return side(v >= 1);
+      if (v <= 0 || v >= 1 || turning) return side(v >= (turning ? 0.5 : 1)); // turned for real, one coat or the other: no seam down her
       side(false); // turning towards you, the front of her comes round from the front
       let l = Infinity,
         r = -Infinity;
@@ -614,7 +716,9 @@ export function drawBody(cat: Cat, k: Pencil): Part {
       c.restore(); // or whatever she wears over it is cut off at the same line
     },
     crease:
-      p.tuck > 0.8 && p.over < 0.5 && p.neat < 0.95 ? () => mittens(cat, k, hip, chest) : undefined,
+      p.tuck > 0.8 && p.over < 0.5 && p.neat < 0.95
+        ? () => mittens(cat, k, hip, chest)
+        : undefined,
   };
 }
 
