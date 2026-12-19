@@ -7,7 +7,7 @@
  */
 import { add, cross, dot, mul, norm, sub, type Skel, type V } from "./skel";
 
-const { sin, cos, PI, atan2, abs, sign, max, min, sqrt } = Math;
+const { sin, cos, PI, atan2, abs, sign, max, min } = Math;
 const TILT = 0.14;
 const X: V = [1, 0, 0],
   U: V = [0, cos(TILT), -sin(TILT)],

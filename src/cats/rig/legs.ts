@@ -349,7 +349,7 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
     depth = turned(
       cat,
       L,
-      [0.5 * p.hipR, 0.5 * p.hipR + 2, 11, 11]
+      [0.6 * p.hipR, 0.6 * p.hipR + 1.5, 11.5, 11.5]
         .map((z, i) => (i > 1 ? mix(z, 15.5, clamp01(p.haunch)) : z)) // sitting, her feet are out by her thighs
         .map((z) => z * across),
     );
@@ -584,7 +584,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
   const depth = turned(
     cat,
     L,
-    [0.42 * p.chestR, 0.42 * p.chestR + 1, 6.4, 6.4].map((z) => z * (near ? 1 : -1)),
+    [0.5 * p.chestR, 0.5 * p.chestR + 0.5, 7, 7].map((z) => z * (near ? 1 : -1)),
   );
   const [top, , , end] = L.j,
     { skin, edge, turn, path, root: rest, belly } = drawLimb(cat, k, L.j);

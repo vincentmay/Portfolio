@@ -319,36 +319,28 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     face: Skin | undefined;
   if (turning) {
     // turned: every upright slice of her is round across her, a little narrower than it is tall
-    const span = chest[0] - hip[0] || 1;
-    const sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
+    const span = chest[0] - hip[0] || 1,
+      sits = clamp01(p.haunch) * (1 - clamp01(p.square)) * (1 - t);
     edge = turn(edge, f, s, (x, half) => {
       const u = clamp01((x - hip[0]) / span);
-      return mix(mix(0.94, 0.66, sits), 0.82, u) * min(half, mix(p.hipR, p.chestR, u) + 2);
-    }).edge; // sitting, what is wide down there are her thighs, and they are drawn by themselves
+      return mix(mix(1.08, 0.7, sits), 0.96, u) * min(half, mix(p.hipR, p.chestR, u) + 2);
+    }); // sitting, what is wide down there are her thighs, and they are drawn by themselves
     skin = new Skin(
       skin.line.map(([x, y]): Pt => [x * f, y]),
       skin.radii,
       skin.round,
     );
     // what you see of her front, or of her back: from her feet up the middle of her
-    let l = Infinity,
-      r = -Infinity,
-      top = Infinity,
-      low = -Infinity;
-    for (const [x, y] of edge) {
-      l = min(l, x);
-      r = max(r, x);
-      top = min(top, y);
-      low = max(low, y);
-    }
-    const h = low - top,
-      x = (l + r) / 2,
-      across = edge.map(([u, v]): Pt => [v, u]),
-      line = Array.from({ length: 7 }, (_, i): Pt => [x, mix(low - h * 0.22, top + h * 0.22, i / 6)]);
+    const ys = edge.map((q) => q[1]),
+      xs = edge.map((q) => q[0]),
+      top = min(...ys),
+      h = max(...ys) - top,
+      flip = edge.map(([u, v]): Pt => [v, u]),
+      line = [0.78, 0.5, 0.22].map((v): Pt => [(min(...xs) + max(...xs)) / 2, top + h * v]);
     face = new Skin(
       line,
       line.map(([, y]) => {
-        const c = column(across, y);
+        const c = column(flip, y);
         return c ? max(3, (c[1] - c[0]) / 2) : 3;
       }),
     );
