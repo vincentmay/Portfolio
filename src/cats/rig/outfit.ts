@@ -22,9 +22,18 @@ export function cloth(cat: Cat, c: CanvasRenderingContext2D, skin: Skin, arm: bo
     end = arm ? 0.62 : 0.32, // the cuff, or the hem above her hips
     from = arm ? -0.4 : end,
     to = arm ? end : 1.7;
-  skin.zone(c, from, to, () => -1.4, () => 1.4, base, 0);
+  skin.zone(
+    c,
+    from,
+    to,
+    () => -1.4,
+    () => 1.4,
+    base,
+    0,
+  );
   if (suit)
-    for (const v of [-0.7, -0.35, 0, 0.35, 0.7]) skin.streak(c, [from, v], [to, v], 0.03, "#8d97b3", 0);
+    for (const v of [-0.7, -0.35, 0, 0.35, 0.7])
+      skin.streak(c, [from, v], [to, v], 0.03, "#8d97b3", 0);
   skin.ring(c, end, suit ? 2.4 : 6, suit ? cat.look.lead : band); // a ribbed hem, or the edge of a jacket
   const side = 1 - front(cat);
   if (arm || side <= 0 || cat.pose.back > 0.5) return;
@@ -32,7 +41,16 @@ export function cloth(cat: Cat, c: CanvasRenderingContext2D, skin: Skin, arm: bo
   c.save();
   c.globalAlpha = side;
   if (suit) {
-    skin.zone(c, 0.8, 1.1, (t) => mix(0.7, -0.3, t), () => 1.4, "#f7f3ea", 0.02, 10);
+    skin.zone(
+      c,
+      0.8,
+      1.1,
+      (t) => mix(0.7, -0.3, t),
+      () => 1.4,
+      "#f7f3ea",
+      0.02,
+      10,
+    );
     skin.streak(c, [0.8, 0.7], [1.08, -0.28], 0.09, WEAR.calico[1], 0);
     skin.streak(c, [1.06, 0.02], [0.8, 0.86], 0.34, "#c94a3c", 0.04);
     skin.patch(c, 1.05, 0.05, 0.025, 0.14, "#a83a2e", 0.02);
@@ -162,17 +180,19 @@ export function glasses(cat: Cat, k: Pencil, { place, gone, yaw }: Face) {
     k.line(rim, 2.1, look.lead, { closed: true, wobble: 0.2, passes: 2 });
     if (!gone(side * (gap + a + 30), lat + 4))
       k.line(
-        [place(side * (gap + a), lat + 3), place(side * (gap + a + 16), lat + 7), place(side * 86, lat + 10)],
+        [
+          place(side * (gap + a), lat + 3),
+          place(side * (gap + a + 16), lat + 7),
+          place(side * 86, lat + 10),
+        ],
         1.6,
         look.lead,
         { passes: 1, wobble: 0.2 },
       );
   }
   if (!gone(0, lat + 9))
-    k.line(
-      [place(-gap + a, lat + 4), place(0, lat + 9), place(gap - a, lat + 4)],
-      1.8,
-      look.lead,
-      { passes: 1, wobble: 0.15 },
-    );
+    k.line([place(-gap + a, lat + 4), place(0, lat + 9), place(gap - a, lat + 4)], 1.8, look.lead, {
+      passes: 1,
+      wobble: 0.15,
+    });
 }

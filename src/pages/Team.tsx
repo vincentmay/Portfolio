@@ -79,7 +79,12 @@ export function Team() {
           ))}
         </ul>
       </div>
-      <svg viewBox="0 0 1000 435" preserveAspectRatio="xMaxYMid meet" role="img" aria-label={t.chart}>
+      <svg
+        viewBox="0 0 1000 435"
+        preserveAspectRatio="xMaxYMid meet"
+        role="img"
+        aria-label={t.chart}
+      >
         <g dangerouslySetInnerHTML={{ __html: picture }} />
       </svg>
       <div className="desks">

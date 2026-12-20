@@ -11,7 +11,15 @@ import { collar, glasses } from "./outfit";
 const { max, min, cos, sin, hypot, PI, atan2, abs } = Math;
 
 // --------------------------------------------------------------- head
-export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number, halo = false, bare = false) {
+export function drawHead(
+  cat: Cat,
+  k: Pencil,
+  x: number,
+  y: number,
+  dir: number,
+  halo = false,
+  bare = false,
+) {
   const { pose: p, look, build, coat, ink } = cat,
     [RX, RY] = build.head,
     calico = coat === "calico",
@@ -396,11 +404,10 @@ export function drawHead(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       // and deep ginger running through it the way the hair lies
       for (const [lon, lat, a, b, turn] of [
         [-70, 4, 22, 30, 0.1],
-        [-98, 10, 26, 32, 0.2],
-        [-126, 4, 26, 30, 0.3],
-        [-150, -14, 22, 24, 0.4],
-        [-170, -34, 14, 14, 0.2],
-        [156, -40, 14, 12, -0.3],
+        [-98, 10, 20, 24, 0.2],
+        [-124, 2, 15, 18, 0.3],
+        [-146, -16, 9, 11, 0.4],
+        [156, -40, 10, 9, -0.3],
       ])
         spot(lon, lat, a, b, ink.warm, turn, 0.07);
       // a few licks of deeper ginger, lying back the way the hair does, and one of black

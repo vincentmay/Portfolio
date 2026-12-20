@@ -11,8 +11,8 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export class Skin {
   protected readonly length: number;
-  protected readonly lead: number;
-  protected readonly total: number;
+  protected lead: number;
+  protected total: number;
   /** Which way the line runs at each of its points. Markings ask for it thousands of times per drawing. */
   protected readonly dx: Float64Array;
   protected readonly dy: Float64Array;
@@ -38,6 +38,17 @@ export class Skin {
       this.dx[i] = (b[0] - a[0]) / l;
       this.dy[i] = (b[1] - a[1]) / l;
     }
+  }
+
+  /** A piece of it, from one point of its line to another, in the same coordinates: what is painted on it stays where it was. Only for skins without round ends. */
+  piece(from: number, to: number) {
+    const q = new Skin(this.line.slice(from, to + 1), this.radii.slice(from, to + 1), false);
+    let before = 0;
+    for (let i = 1; i <= from; i++)
+      before += hypot(this.line[i][0] - this.line[i - 1][0], this.line[i][1] - this.line[i - 1][1]);
+    q.total = this.total;
+    q.lead = before;
+    return q;
   }
 
   /** Whether that place on her faces you. */
@@ -140,7 +151,13 @@ export class Skin {
       long = 8,
       width = 0.8,
       alpha = 0.6,
-    }: { from?: Pt; to?: Pt; long?: number; width?: number; alpha?: number } = {},
+    }: {
+      from?: Pt;
+      to?: Pt;
+      long?: number;
+      width?: number;
+      alpha?: number;
+    } = {},
   ) {
     const r = seeded(seed),
       l = long / this.total;
@@ -426,7 +443,8 @@ export class Round extends Skin {
       } else seen = true;
     }
     const lift = sin(a),
-      up = lift > 0 ? mix(this.top[i], this.top[i + 1], f) : mix(this.under[i], this.under[i + 1], f),
+      up =
+        lift > 0 ? mix(this.top[i], this.top[i + 1], f) : mix(this.under[i], this.under[i + 1], f),
       out = cos(a),
       px = x + ty * lift * up * narrow,
       py = y - tx * lift * up * narrow,

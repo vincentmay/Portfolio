@@ -4,7 +4,10 @@
  */
 import { Cat as Now } from "../src/cats/rig/cat";
 // dev/old holds the rig as it was before the turn was real (git archive, not committed): ?old=1
-const Old = import.meta.glob("./old/src/cats/rig/cat.ts", { eager: true }) as Record<string, { Cat: typeof Now }>;
+const Old = import.meta.glob("./old/src/cats/rig/cat.ts", { eager: true }) as Record<
+  string,
+  { Cat: typeof Now }
+>;
 import { poses, type Shape } from "../src/cats/rig/poses";
 import { gait } from "../src/cats/rig/gait";
 

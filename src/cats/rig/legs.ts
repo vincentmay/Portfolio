@@ -343,12 +343,24 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
   hinge(cat, near ? "hn" : "hf", L);
   shrink(L, ease(p.tuck * 2) * (1 - over));
   const across = near ? 1 : -1,
-    out = broad(cat, 0) * mix(0.6, 0.86, abs(cat.view.s)), // seen along her, her thighs are the widest of her, and her hocks come in under them
+    out = broad(cat, 0) * mix(0.6, mix(0.7, 0.86, clamp01(p.haunch)), abs(cat.view.s)), // seen along her, her thighs are the widest of her, and her hocks come in under them
     depth = turned(
       cat,
       L,
       [out, out + 1, 10, 9.5]
-        .map((z, i) => (i > 1 ? mix(z, 15.5, clamp01(p.haunch)) : z)) // sitting, her feet are out by her thighs
+        .map((z, i) =>
+          i > 1
+            ? mix(
+                mix(
+                  z,
+                  0.36 * max(p.chestR, broad(cat, 1) * 0.85) + 6.5,
+                  clamp01((cat.view.s - 0.4) / 0.4),
+                ), // from in front her hind feet show either side of her front ones, not half behind them
+                15.5,
+                clamp01(p.haunch),
+              )
+            : z,
+        ) // sitting, her feet are out by her thighs
         .map((z) => z * across),
       [mix(0.85, 0.5, clamp01(p.haunch)), mix(0.75, 0.55, clamp01(p.haunch)), 0.86, 0.95], // how thick each joint is across her, for how thick it is from the side. folded, a thigh lies flat along her
     );
@@ -378,18 +390,21 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
         return;
       }
       if (!calico) {
-        if (!sq && Math.abs(cat.view.s) < 0.5) {
-          skin.zone(
-            c,
-            -0.1,
-            0.3,
-            () => -1.3,
-            () => -0.2,
-            ink.back,
-            0.07,
-            10,
-          );
-          if (near) skin.patch(c, 0.1, 0.25, 0.09, 0.4, ink.warm);
+        if (!sq && (cat.view.s < 0 || abs(cat.view.s) < 0.5)) {
+          // from the side and from behind, her thigh carries the stripes of her back down
+          if (cat.view.s > -0.3 && cat.view.s < 0.5) {
+            skin.zone(
+              c,
+              -0.1,
+              0.3,
+              () => -1.3,
+              () => -0.2,
+              ink.back,
+              0.07,
+              10,
+            );
+            if (near) skin.patch(c, 0.1, 0.25, 0.09, 0.4, ink.warm);
+          }
           for (const s of [0.06, 0.18])
             skin.stripe(c, s, -1.15, 0.7, near ? 4.6 : 3.6, ink.dark, 0.08);
         }
@@ -454,7 +469,14 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
     flat: Pt = [side * mix(7.2, 3.5, lain), p.chestY + 5 + lain * 5]; // on her side the shoulder is on her flank, not up by her ear
   const done = (j: Limb["j"], angle: number, long: number, wide = 3.8 + fat * 0.3): Limb => {
       const e = j[3];
-      return { j, a: angle, x: e[0] + cos(angle) * 2.4, y: e[1] + sin(angle) * 2.4, long, wide };
+      return {
+        j,
+        a: angle,
+        x: e[0] + cos(angle) * 2.4,
+        y: e[1] + sin(angle) * 2.4,
+        long,
+        wide,
+      };
     },
     r = (i: number) => [7.6, 5 + fat, 3.9 + fat * 0.7, 3.7 + fat * 0.6][i];
   const stand = (): Limb => {
@@ -583,7 +605,10 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
   const depth = turned(
     cat,
     L,
-    [1, 1.05, 0.8, 0.8].map((z) => z * 0.45 * Math.max(p.chestR, broad(cat, 1) * 0.85)) /* from her shoulders, nearly straight down */.map((z) => z * (near ? 1 : -1)),
+    [1, 1.05, 0.8, 0.8]
+      .map((z) => z * 0.45 * max(p.chestR, broad(cat, 1) * 0.85)) // from her shoulders, nearly straight down
+      .map((z, i) => (i > 1 ? mix(z, 9.5, clamp01((-cat.view.s - 0.4) / 0.4)) : z)) // from behind her front feet are straight beyond her hind ones
+      .map((z) => z * (near ? 1 : -1)),
     [0.5, 0.66, 0.86, 0.95],
   );
   const [top, , , end] = L.j,
@@ -626,7 +651,8 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
       if (!up) skin.dip(c, 0.84, ink.white);
     },
     crease: () => {
-      if ((near || sq) && (up || hypot(end[0] - top[0], end[1] - top[1]) > 22))
+      if ((near || sq) && hypot(end[0] - top[0], end[1] - top[1]) > (up ? 12 : 22))
+        // (pointed straight at you there is no length of it to draw a line along)
         contour(cat, k, edge, turn, up ? 6 : 5, up ? 1 : 3, up ? 2 : 1.4);
     },
   };
@@ -642,14 +668,14 @@ export function mittens(cat: Cat, k: Pencil, hip: Pt, chest: Pt) {
     { f, s } = cat.view;
   if (abs(s) < 0.5)
     k.line(
-    Array.from({ length: 8 }, (_, i): Pt => {
-      const a = PI * (1.5 + (i / 7) * 0.62);
-      return [(hip[0] + cos(a) * r) * f, -r * 0.8 + sin(a) * r];
-    }),
-    1.2,
-    ink.seam,
-    { passes: 1, wobble: 0.15 },
-  );
+      Array.from({ length: 8 }, (_, i): Pt => {
+        const a = PI * (1.5 + (i / 7) * 0.62);
+        return [(hip[0] + cos(a) * r) * f, -r * 0.8 + sin(a) * r];
+      }),
+      1.2,
+      ink.seam,
+      { passes: 1, wobble: 0.15 },
+    );
   if (p.wrap < 0.5 && show > 0.1)
     for (const o of [-13.5, -4]) {
       const e = Array.from({ length: 13 }, (_, i): Pt => [

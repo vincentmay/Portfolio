@@ -27,7 +27,14 @@ export function circling(cat: Cat, k: Pencil, halo: boolean, dir: number) {
     R = (nose - root + long) / (2 * PI) + 1.5,
     K = max(0.0001, bend / R);
   type Dot = { x: number; y: number; z: number; r: number };
-  type Chain = { dots: Dot[]; color: string; order: number; z?: number; marks?(): void; wear?: boolean };
+  type Chain = {
+    dots: Dot[];
+    color: string;
+    order: number;
+    z?: number;
+    marks?(): void;
+    wear?: boolean;
+  };
   const at = (s: number, side: number, y: number): [number, number, number] => {
     const u = sin(K * s) / K - sin(K * s) * side,
       v = (1 - cos(K * s)) / K - bend * R + cos(K * s) * side,

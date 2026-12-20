@@ -103,15 +103,7 @@ export class Cat {
       unit = (v: number) => max(0, min(1, v)),
       up = unit((-p.hipY - 20) / 12),
       high = unit((-p.chestY - 18) / 16);
-    for (const k of [
-      "hipX",
-      "chestX",
-      "headX",
-      "fnX",
-      "ffX",
-      "hnX",
-      "hfX",
-    ] as const)
+    for (const k of ["hipX", "chestX", "headX", "fnX", "ffX", "hnX", "hfX"] as const)
       p[k] *= b.long;
     p.tail +=
       b.carry *
@@ -143,23 +135,15 @@ export class Cat {
     p.chestY -= tall * 3;
     p.headY -= tall * 3;
     p.headX -= tall * max(0, b.head[0] - 25) * 1.6; // a broad face leans back, out of the way of her own arms
-    const stands =
-      unit((14 - p.hnY) / 5) * unit((10 - p.hipY) / 5) * (1 - unit(p.lie));
+    const stands = unit((14 - p.hnY) / 5) * unit((10 - p.hipY) / 5) * (1 - unit(p.lie));
     p.hipY = mix(p.hipY, min(p.hipY - b.rise * up, 1 - p.hipR), stands);
-    p.chestY = mix(
-      p.chestY,
-      min(p.chestY - b.rise * high, 1 - p.chestR),
-      stands,
-    );
+    p.chestY = mix(p.chestY, min(p.chestY - b.rise * high, 1 - p.chestR), stands);
     p.headY -= b.rise * high * 1.1 * stands;
     if (p.spin && this.level > 0.01) {
       const a = -p.spin * this.level * (this.turn < 0 ? -1 : 1),
         c = cos(a),
         s = sin(a),
-        set = (x: number, y: number): Pt => [
-          x * c - (y + GRIP) * s,
-          x * s + (y + GRIP) * c - GRIP,
-        ];
+        set = (x: number, y: number): Pt => [x * c - (y + GRIP) * s, x * s + (y + GRIP) * c - GRIP];
       [p.fnX, p.fnY] = set(p.fnX, p.fnY);
       [p.ffX, p.ffY] = set(p.ffX, p.ffY);
     }
@@ -186,9 +170,7 @@ export class Cat {
       const side = this.turn < 0 ? -1 : 1,
         from = p.yaw * side,
         y = mix(from, max(from, 0.95), min(1, e * 2.5));
-      p.yaw =
-        (h !== undefined && cos(h) * side < 0 ? -side : side) *
-        (y + (PI - y) * e);
+      p.yaw = (h !== undefined && cos(h) * side < 0 ? -side : side) * (y + (PI - y) * e);
     } // round the side of her head to the back of it, as far as she has turned, the face first, and out on the other side
     // Turning round is a real turn: her skeleton is worked out from the side, as always, and then
     // turned. Her length gets shorter by `f`, and whatever is on her near side moves over by `s`.
@@ -204,15 +186,8 @@ export class Cat {
       this.behind = this.behind || o < 0;
       p.headX *= q;
       p.pX *= q; // her head and Fishy are on her middle line
-      const step =
-        2 * f * Math.sqrt(1 - f * f) * 6 * (1 - sq) * unit(p.fnY + 4);
-      p.fnY -= step;
-      p.hfY -= step * (1 - unit(p.haunch));
-      p.hipY += step * 0.3;
-      p.chestY += step * 0.2; // in two steps, pair by pair
     }
-    if (p.over < 0.5)
-      p.tuck *= 1 - unit((max(-p.hipY - p.hipR, -p.chestY - p.chestR) - 4) / 8); // nobody is a loaf before she is down
+    if (p.over < 0.5) p.tuck *= 1 - unit((max(-p.hipY - p.hipR, -p.chestY - p.chestR) - 4) / 8); // nobody is a loaf before she is down
     if (p.tuck > 0 && p.over < 0.5)
       for (const k of ["fnX", "ffX", "hnX", "hfX"] as const)
         p[k] = mix(p[k], p.chestX * 0.5 + p[k] * 0.3, unit(p.tuck)); // feet go under her
@@ -229,9 +204,7 @@ export class Cat {
       this.away = false;
     }
     this.pose = this.fitted();
-    k.seed(
-      1 + (Math.floor(this.time * 5) % 3) + (this.coat === "tabby" ? 5 : 0),
-    );
+    k.seed(1 + (Math.floor(this.time * 5) % 3) + (this.coat === "tabby" ? 5 : 0));
     swingTail(this);
     if (this.whirl) circling(this, k, halo, dir);
     else this.figure(k, halo);
@@ -281,19 +254,12 @@ export class Cat {
   rolled() {
     const p = this.pose,
       a = (p.lie * PI) / 2,
-      low = (x: number, y: number, r: number) =>
-        x * sin(a) + (y + 36 * p.lie) * cos(a) + r,
+      low = (x: number, y: number, r: number) => x * sin(a) + (y + 36 * p.lie) * cos(a) + r,
       paw = 2 - 10 * p.lie,
-      body = max(
-        low(p.hipX, p.hipY, p.hipR),
-        low(p.chestX, p.chestY, p.chestR),
-      );
+      body = max(low(p.hipX, p.hipY, p.hipR), low(p.chestX, p.chestY, p.chestR));
     return (
       (p.hipR * 0.06 -
-        max(
-          body,
-          min(body + 4, max(low(p.hfX, p.hfY, paw), low(p.ffX, p.ffY, paw))),
-        )) *
+        max(body, min(body + 4, max(low(p.hfX, p.hfY, paw), low(p.ffX, p.ffY, paw))))) *
       ease(p.lie * 5)
     );
   }
@@ -322,9 +288,7 @@ export class Cat {
     }
 
     const tail: Part =
-        p.stow > 0.985
-          ? ({ path: new Path2D(), color: this.ink.base } as Part)
-          : drawTail(this, k),
+        p.stow > 0.985 ? ({ path: new Path2D(), color: this.ink.base } as Part) : drawTail(this, k),
       wear = (q: Part, arm = false) => {
         const { marks, skin } = q;
         if (this.dressed && skin)
@@ -340,19 +304,14 @@ export class Cat {
       near: Part[] = [],
       front: Part[] = [];
     this.below = max(
-      ...trail(this).line.map(
-        ([x, y]) => (now.b * x * dir + now.d * y + now.f - feet.f) / feet.d,
-      ),
+      ...trail(this).line.map(([x, y]) => (now.b * x * dir + now.d * y + now.f - feet.f) / feet.d),
     );
     const lies = p.lie > 0.5,
       bare = sq && !behind && (p.over > 0.5 || p.lie > 0.3),
       hang = folded && p.over > 0.5,
       sits = p.haunch * (1 - p.square) * (1 - p.tuck),
       up = (y: number) =>
-        !behind &&
-        p.fore > 0.5 &&
-        p.fore < 2.5 &&
-        y < (p.wrap > 0.5 ? -3 : sq ? -12 : -20);
+        !behind && p.fore > 0.5 && p.fore < 2.5 && y < (p.wrap > 0.5 ? -3 : sq ? -12 : -20);
     // turned, a leg is in front of her or behind her by where it joins her
     const turned = this.view.s !== 0 && !lies,
       round = turned && abs(this.view.s) > 0.3,
@@ -360,11 +319,7 @@ export class Cat {
       thighs: Part[] = [],
       under: Part[] = [],
       by = (q: Part, list: Part[]) =>
-        !turned || (list !== near && list !== far)
-          ? list
-          : (q.depth ?? 0) > 0
-            ? near
-            : far,
+        !turned || (list !== near && list !== far) ? list : (q.depth ?? 0) > 0 ? near : far,
       chest =
         turned &&
         this.view.s > 0 &&
@@ -372,14 +327,27 @@ export class Cat {
         sits < 0.3 &&
         p.tuck < 0.5 &&
         p.chestY + p.chestR < -10, // standing, from in front: her chest is in front of her upper arms, and they come out from under it
-      arm = (q: Part, list: Part[]) =>
-        chest && list !== front ? under.push({ ...q, crease: undefined }) : by(q, list).push(q);
+      arm = (q: Part, list: Part[], x: number, y: number) =>
+        round &&
+        this.view.s < 0 &&
+        (list === front ||
+          (this.view.s < -0.5 && y < p.chestY + p.chestR && x > p.chestX + p.chestR * 0.3))
+          ? far.push(q) // with her back to you, an arm she has lifted is beyond her
+          : this.view.s > 0.5 && !lies && y < -6 && x > p.headX / max(0.3, this.view.f) + 2
+            ? front.push(q) // facing you, a paw she holds out past her nose is nearer you than her face
+            : chest && list !== front && y > p.chestY + p.chestR * 0.4
+              ? under.push({ ...q, crease: undefined })
+              : by(q, list).push(q); // and one held out at all is in front of her chest, not under it
     if ((p.tuck < 0.92 || hang) && p.blur < 0.5) {
       if (!hang || this.cover) {
         const [leg, foot] = drawHind(this, k, false),
           q = join(leg, foot);
-        if (behind_) under.push({ ...q, crease: undefined });
-        else by(q, lies ? front : far).push(q);
+        if (behind_) {
+          under.push({
+            ...q,
+            crease: abs(this.view.s) < 0.85 ? q.crease : undefined,
+          }); // and their thighs are the two halves of her rump, with no line but the fold of the one on your side
+        } else by(q, lies ? front : far).push(q);
       }
       const fa = wear(drawArm(this, k, false), true);
       arm(
@@ -393,26 +361,27 @@ export class Cat {
               : sq && !behind
                 ? near
                 : far,
+        p.ffX,
+        p.ffY,
       );
       const [leg, foot] = drawHind(this, k, true);
-      if (round && sits > 0.2)
-        thighs.push(
-          ...[haunch(this, k, sits, false), haunch(this, k, sits)].map((q) => ({
-            ...q,
-            crease: undefined,
-          })),
-          { ...join(leg, foot), crease: undefined },
-        ); // well turned, her thighs are part of the round of her, on both sides, in one outline
-      else if (sits > 0.2)
-        by(leg, near).push(
-          leg,
-          { ...haunch(this, k, sits), with: true },
-          { ...foot, with: true },
-        );
+      if (round && sits > 0.2) {
+        const both = [haunch(this, k, sits, false), haunch(this, k, sits)];
+        thighs.push(...both.map((q) => ({ ...q, crease: undefined })), {
+          ...join(leg, foot),
+          crease: undefined,
+        }); // well turned, her thighs are part of the round of her, on both sides, in one outline
+        for (const q of both) if ((q.depth ?? 0) > 0) near.push({ ...q, inside: true }); // and one on your side of her lies over her flank, as it does from the side
+      } else if (sits > 0.2)
+        by(leg, near).push(leg, { ...haunch(this, k, sits), with: true }, { ...foot, with: true });
       else {
         const q = join(leg, foot);
-        if (behind_) under.push({ ...q, crease: undefined });
-        else by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
+        if (behind_) {
+          under.push({
+            ...q,
+            crease: abs(this.view.s) < 0.85 ? q.crease : undefined,
+          }); // and their thighs are the two halves of her rump, with no line but the fold of the one on your side
+        } else by(q, lies ? front : sq || (folded && !hang) ? far : near).push(q);
       }
       const na = wear(drawArm(this, k, true), true);
       arm(
@@ -424,15 +393,18 @@ export class Cat {
             : (behind && sq) || (folded && !hang)
               ? far
               : near,
+        p.fnX,
+        p.fnY,
       );
     }
     if (turned) far.sort((a, b) => (a.depth ?? -1e3) - (b.depth ?? -1e3));
     const away = turned && this.view.s < 0 && this.front > 0.25, // her tail is on your side of her now
       curled = turned && p.wrap >= 0.5 && !!tail.near, // wrapped round her, turned: behind her, and over her only where it is in front of her
-      own = (p.wrap < 0.5 && (!sq || lies) && !away) || curled,
+      own = (p.wrap < 0.5 && (!sq || lies) && !away) || (curled && !tail.pieces),
       webs = own && !curled && p.puff < 0.2 ? web(this, body, tail) : [];
     if (sq && p.fore > 1.2 && p.fore < 1.5) front.reverse(); // arms folded over something, the far one on top
     if (sq && p.wrap < 0.5 && !behind && !lies) far.unshift(tail);
+    if (tail.pieces) far.unshift(...tail.pieces.under); // wrapped round her: what is behind her is behind all of her
     const legs = sq && !lies && p.over < 0.5 && !behind ? near.splice(0) : [];
     const group = [
         ...under,
@@ -445,9 +417,7 @@ export class Cat {
       after = p.wrap < 0.5 && ((sq && behind) || away) ? [tail] : [],
       limbs: Part[][] = [];
     for (const q of near)
-      q.with && limbs.length
-        ? limbs[limbs.length - 1].push(q)
-        : limbs.push([q]); // each leg in front of her is drawn on its own, so its line shows where it crosses her
+      q.with && limbs.length ? limbs[limbs.length - 1].push(q) : limbs.push([q]); // each leg in front of her is drawn on its own, so its line shows where it crosses her
     if (turned) limbs.sort((a, b) => (a[0].depth ?? 0) - (b[0].depth ?? 0));
 
     const flip = (f: () => void) => {
@@ -481,7 +451,7 @@ export class Cat {
           c.beginPath();
           q.edge.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
           c.stroke();
-        } else c.stroke(q.path);
+        } else if (!q.inside) c.stroke(q.path);
         if (loose && q.foot) c.stroke(q.foot);
       }
       if (!loose) {
@@ -489,7 +459,7 @@ export class Cat {
         c.globalAlpha = 0.6;
         c.lineWidth = 2.2;
         c.translate(k.r() * 1.2 - 0.2, -0.5 - k.r() * 0.6);
-        for (const q of parts) c.stroke(q.path);
+        for (const q of parts) if (!q.inside) c.stroke(q.path);
         c.restore();
       } // and once more, not quite on top of it
       if (root) c.restore();
@@ -540,16 +510,7 @@ export class Cat {
       this.cover!(c);
       c.restore();
     }
-    flip(() =>
-      glow([
-        ...(astride ? [] : far),
-        ...group,
-        ...near,
-        ...legs,
-        ...front,
-        tail,
-      ]),
-    );
+    flip(() => glow([...(astride ? [] : far), ...group, ...near, ...legs, ...front, tail]));
     if (halo) drawHead(this, k, p.headX * dir, p.headY, dir, true);
     hold("under");
     flip(() => {
@@ -588,6 +549,10 @@ export class Cat {
     flip(() => {
       const mine = p.wrap >= 0.5 && p.fore > 0.5,
         wrapped = () => {
+          if (tail.pieces) {
+            for (const q of tail.pieces.over) draw([q], false, true);
+            return;
+          }
           c.save();
           if (curled && body.edge) {
             // over her where it is in front of her, and wherever she is not; one winding for all of that
@@ -631,10 +596,7 @@ export class Cat {
   live(k: Pencil, pts: Pt[], by = 0.28): Pt[] {
     const a = k.r() * 7,
       b = k.r() * 7;
-    return pts.map(([x, y], i) => [
-      x + sin(i * 0.9 + a) * by,
-      y + cos(i * 0.8 + b) * by,
-    ]);
+    return pts.map(([x, y], i) => [x + sin(i * 0.9 + a) * by, y + cos(i * 0.8 + b) * by]);
   }
 
   /** How far each knee and elbow is off the straight line. It swings round to the other side, it never snaps over. */
@@ -688,14 +650,7 @@ export class Cat {
         [a, b, c] =
           pts.length > 2
             ? pts
-            : [
-                pts[0],
-                [
-                  (pts[0][0] + pts[1][0]) / 2,
-                  (pts[0][1] + pts[1][1]) / 2,
-                ] as Pt,
-                pts[1],
-              ];
+            : [pts[0], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] as Pt, pts[1]];
       line.push([
         v * v * a[0] + 2 * v * t * b[0] + t * t * c[0],
         v * v * a[1] + 2 * v * t * b[1] + t * t * c[1],

@@ -4,6 +4,7 @@ import { clamp01, type Part, solid, tufted } from "./shapes";
 import type { Pencil, Pt } from "./pencil";
 import { ease, mix } from "../motion";
 import { around, Skin } from "./skin";
+import { broad } from "./body";
 
 const { max, hypot, PI, atan2, min, sin, abs, cos } = Math;
 
@@ -272,12 +273,20 @@ export function trail(cat: Cat) {
       R = p.hipR * 0.95,
       mid = ((p.hipX + p.chestX) / 2) * S + R * 0.2,
       was = line.map(([x, y]): Pt => [x, y]);
-    // wrapped, it goes straight out of her rump to the back of her, then round her hip like a ring, along her side, and in in front of her paws
+    // wrapped, it leaves her rump sideways, goes round her hip, along her side, and in in front of her paws
     const dx = was.map((q) => q[0] - p.hipX);
     let back = 0;
     for (let i = 1; i <= n / 2; i++) if (dx[i] < dx[back]) back = i;
+    let beside = back;
+    while (beside < n && dx[beside] < -0.6 * R) beside++; // where it has come round to her side
+    const tight = mix(1, 0.35, clamp01(abs(S) * 1.5) * wr); // seen along her it does not go far out behind her first: it would fold over itself on the paper
     const ring = max(1, -dx[back]),
-      along = Math.sqrt(max(0, ring * ring - (0.6 * R) ** 2));
+      along = Math.sqrt(max(0, ring * ring - (0.6 * R) ** 2)),
+      spread = mix(
+        1,
+        max(1, (broad(cat, 0) * mix(0.5, 0.85, abs(S)) + p.hipR * 0.5 - w * 0.5) / max(1, along)),
+        clamp01(-S * 2),
+      ); // from behind, it goes round her haunch as far as the edge of her. From in front it comes out from under her
     let x = was[0][0],
       z = 0,
       on = 0;
@@ -288,19 +297,22 @@ export function trail(cat: Cat) {
         on = max(on, clamp01((was[i][1] + w + 4) / 4)); // from where it reaches the floor on
         const dx = was[i][0] - was[i - 1][0],
           curl = on * 1.2 * ease(clamp01((abs(z) - R * 1.05) / R)), // once clear of her haunch, what lies on the floor bends round it towards her paws
-          b = (1 - F) * mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25 + curl, on) * (1 - wr) * loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
+          b =
+            (1 - F) *
+            mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25 + curl, on) *
+            (1 - wr) *
+            loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
         x += dx * cos(b);
         z -= dx * sin(b) * side;
       }
       const round =
-          i <= back
-            ? 0
-            : dx[i] < -0.6 * R
-              ? Math.sqrt(max(0, ring * ring - dx[i] * dx[i]))
-              : mix(along, -0.3 * R, ease((t - 0.5) / 0.5)),
-        Z = z + 6 * t ** 1.5 * up * side + round * wr;
-      line[i] = [x * F - Z * S, was[i][1]];
-      ahead.push(x * S + Z * F - mid);
+          i < beside
+            ? along * sin(((PI / 2) * i) / max(1, beside))
+            : mix(along, -0.3 * R, ease((t - 0.5) / 0.5)),
+        Z = z + 6 * t ** 1.5 * up * side + round * wr * spread,
+        X = x < p.hipX ? p.hipX + (x - p.hipX) * tight : x;
+      line[i] = [X * F - Z * S, was[i][1]];
+      ahead.push(X * S + Z * F - mid);
     }
   } else if (max(abs(cat.turn), cat.away ? 0.82 : 0) < 0.995 && p.lie < 0.1) {
     const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
@@ -381,47 +393,94 @@ export function drawTail(cat: Cat, k: Pencil): Part {
     root.rect(-400, -400, 800, 800);
     root.arc(line[0][0], line[0][1], radii[0] + radii[3] + 3, 0, PI * 2);
   } // going away from you, it is over her, and grows out of her without a line round it
+  const paint = (skin: Skin) => () => {
+    const fluff = clamp01(p.puff * 0.8); // puffed up, the bands blur into the fur instead of stacking up like rings on a pole
+    if (cat.coat === "calico") {
+      c.save();
+      c.globalAlpha = 1 - fluff * 0.55;
+      // black, with ginger brindled into it in a few loose, ragged patches, the way hers is: not rings
+      for (const [s, v, rs, rv, seed, n] of [
+        [0.3, 0.05, 0.13, 0.9, 71, 6],
+        [0.58, -0.1, 0.09, 0.85, 72, 5],
+      ]) {
+        skin.patch(c, s, v, rs * 0.8 * (1 + fluff * 0.5), rv * 0.85, ink.warm, 0.18);
+        skin.brindle(c, s, v, rs * (1 + fluff * 0.5), rv, [ink.deep, ink.warm, ink.base], seed, n);
+      }
+      c.restore();
+      if (fluff)
+        skin.hairs(c, 40, 26, ink.warm, {
+          long: 12,
+          width: 1.4,
+          alpha: fluff * 0.8,
+        });
+      skin.hairs(c, 30, 24, ink.base, { long: 9, width: 1, alpha: 0.75 });
+      skin.hairs(c, 16, 25, ink.hint, { long: 9 });
+      return;
+    } // and a black tip
+    const along = cat.view.s < 0 ? clamp01(-cat.view.s * 2.5) : abs(cat.view.s); // seen along her, and from anywhere behind her, it is dark from where it leaves her, like her spine: from the side the dark comes round from underneath
+    skin.zone(
+      c,
+      mix(0.1, 0.02, along),
+      1.1,
+      (t) => (t < 0.25 ? mix(-0.2 - t * 5, -1.3, along) : -1.3),
+      () => 1.3,
+      ink.back,
+      0.05,
+    );
+    c.save();
+    c.globalAlpha = 1 - fluff * 0.5;
+    for (const s of [0.2, 0.34, 0.48]) skin.ring(c, s, 5, ink.dark, 0.4 - fluff * 0.3);
+    c.restore();
+    skin.dip(c, 0.6, ink.dark);
+    skin.streak(c, [0.8, -0.72], [1.04, -0.5], 0.42, ink.white);
+    skin.hairs(c, 26, 24, ink.dark, { long: 9, alpha: 0.45 }); // one side of the tip only. You have to know her.
+  };
+  let pieces: Part["pieces"];
+  if (ahead && p.wrap >= 0.5) {
+    // wrapped round her while she is turned, it is in front of her in one place and behind her in
+    // another, and on the paper those can be the same place. So it is drawn in pieces.
+    pieces = { under: [], over: [] };
+    const piece = (from: number, to: number): Part => {
+      // round after round along it, so that a bend seen edge on is still a tail and not a bow
+      const path = new Path2D();
+      for (let i = from * 4; i <= to * 4; i++) {
+        const a = min(n - 1, i >> 2),
+          t = i / 4 - a,
+          x = mix(line[a][0], line[a + 1][0], t),
+          y = mix(line[a][1], line[a + 1][1], t),
+          r = mix(radii[a], radii[a + 1], t);
+        path.moveTo(x + r, y);
+        path.arc(x, y, r, 0, PI * 2);
+      }
+      let grows: Path2D | undefined;
+      if (!from) {
+        grows = new Path2D();
+        grows.rect(-400, -400, 800, 800);
+        grows.arc(line[0][0], line[0][1], radii[0] + radii[3] + 3, 0, PI * 2);
+      } // no line where it leaves her
+      return {
+        path,
+        root: grows,
+        color: ink.base,
+        marks: paint(skin.piece(from, to)),
+      };
+    };
+    for (let a = 0; a <= n;) {
+      const over = ahead[a] > 0;
+      let b = a;
+      while (b < n && ahead[b + 1] > 0 === over) b++;
+      if (over) pieces.over.push(piece(a && b === a ? a - 1 : a, a || b > a ? b : 1));
+      else pieces.under.push(piece(max(0, a - 3), min(n, b + 3))); // far enough under the next piece that no end of it shows
+      a = b + 1;
+    }
+  }
   return {
     near,
     root,
+    pieces,
     path: solid(drawn),
     edge: drawn.slice(cut, drawn.length - cut),
     color: ink.base,
-    marks: () => {
-      const fluff = clamp01(p.puff * 0.8); // puffed up, the bands blur into the fur instead of stacking up like rings on a pole
-      if (cat.coat === "calico") {
-        c.save();
-        c.globalAlpha = 1 - fluff * 0.55;
-        // black, with ginger brindled into it in a few loose, ragged patches, the way hers is: not rings
-        for (const [s, v, rs, rv, seed, n] of [
-          [0.3, 0.05, 0.13, 0.9, 71, 6],
-          [0.58, -0.1, 0.09, 0.85, 72, 5],
-        ]) {
-          skin.patch(c, s, v, rs * 0.8 * (1 + fluff * 0.5), rv * 0.85, ink.warm, 0.18);
-          skin.brindle(c, s, v, rs * (1 + fluff * 0.5), rv, [ink.deep, ink.warm, ink.base], seed, n);
-        }
-        c.restore();
-        if (fluff) skin.hairs(c, 40, 26, ink.warm, { long: 12, width: 1.4, alpha: fluff * 0.8 });
-        skin.hairs(c, 30, 24, ink.base, { long: 9, width: 1, alpha: 0.75 });
-        skin.hairs(c, 16, 25, ink.hint, { long: 9 });
-        return;
-      } // and a black tip
-      skin.zone(
-        c,
-        0.1,
-        1.1,
-        (t) => (t < 0.25 ? -0.2 - t * 5 : -1.3),
-        () => 1.3,
-        ink.back,
-        0.05,
-      );
-      c.save();
-      c.globalAlpha = 1 - fluff * 0.5;
-      for (const s of [0.2, 0.34, 0.48]) skin.ring(c, s, 5, ink.dark, 0.4 - fluff * 0.3);
-      c.restore();
-      skin.dip(c, 0.6, ink.dark);
-      skin.streak(c, [0.8, -0.72], [1.04, -0.5], 0.42, ink.white);
-      skin.hairs(c, 26, 24, ink.dark, { long: 9, alpha: 0.45 }); // one side of the tip only. You have to know her.
-    },
+    marks: paint(skin),
   };
 }

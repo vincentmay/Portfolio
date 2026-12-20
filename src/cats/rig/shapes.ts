@@ -29,8 +29,12 @@ export type Part = {
   /** Drawn in one piece with the part before it: a thigh with its leg. */
   with?: boolean;
   /** How near you it is while she is turned, where it joins her: more is nearer, 0 is her middle. */
-  depth?: number;  /** Turned, where it is nearer you than she is: drawn over her there, and behind her everywhere else. */
+  depth?: number; /** Turned, where it is nearer you than she is: drawn over her there, and behind her everywhere else. */
   near?: Path2D;
+  /** Already inside her outline: it gets no line of its own. */
+  inside?: boolean;
+  /** A tail wrapped round her while she is turned, in pieces: what is behind her, and what is on your side of her. */
+  pieces?: { under: Part[]; over: Part[] };
 };
 
 /** Four joints with their thickness, and where the paw is and how it lies. */
@@ -91,7 +95,13 @@ export const inside = ([x, y]: Pt, pts: Pt[]) => {
   return c;
 };
 
-export type Spot = { lon: number; lat: number; a: number; b: number; turn?: number };
+export type Spot = {
+  lon: number;
+  lat: number;
+  a: number;
+  b: number;
+  turn?: number;
+};
 
 /** Something between two outlines, seen from a point inside both. */
 export function morph(a: Pt[], b: Pt[], t: number, [x, y]: Pt): Pt[] {
