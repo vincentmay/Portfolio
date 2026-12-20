@@ -139,6 +139,16 @@ export function web(cat: Cat, body: Part, tail: Part): Part[] {
   return webs;
 }
 
+/**
+ * How far she reaches out to either side, at her hips (0) or her chest (1). From behind or in front
+ * a cat is about as wide as her head; a slim one too, she is only slim from the side.
+ */
+export function broad(cat: Cat, at: 0 | 1) {
+  const p = cat.pose,
+    head = cat.build.head[0];
+  return at ? Math.max(p.chestR * 0.9, head * 0.8) : Math.max(p.hipR * 1.02, head * 0.85);
+}
+
 /** The fur on a folded thigh. */
 export function trousers(cat: Cat, c: CanvasRenderingContext2D, skin: Skin, wide = 1) {
   const { ink } = cat;
@@ -194,7 +204,7 @@ export function thigh(
 export function haunch(cat: Cat, k: Pencil, sits: number, near = true): Part {
   const { pose: p, ink } = cat,
     r = p.hipR * 0.76 * mix(0.94, 1, sits),
-    z = p.hipR * mix(0.6, 0.95, Math.abs(cat.view.s)) * (near ? 1 : -1), // seen along her, they are what makes her a pear
+    z = broad(cat, 0) * mix(0.5, 0.85, Math.abs(cat.view.s)) * (near ? 1 : -1), // seen along her, they are what makes her a pear
     { f, s } = cat.view,
     wide = Math.sqrt(f * f + (0.62 * s) ** 2), // a folded thigh is a flattish thing along her side
     [x, y] = cat.at(p.hipX + 2.5 * sits, mix(p.hipY + 2, -r * 0.94, sits), z),
@@ -241,9 +251,7 @@ export function drawBody(cat: Cat, k: Pencil): Part {
     folded = p.tuck > 0.5,
     behind = cat.behind;
   /** How far she reaches out to either side, from her hips (0) to her chest (1). */
-  // from behind or in front, a cat is about as wide as her head. a slim one is too: she is only slim from the side
-  const head = cat.build.head[0],
-    across = (t: number) => mix(max(p.hipR * 1.02, head * 0.85), max(p.chestR * 0.9, head * 0.8), t);
+  const across = (t: number) => mix(broad(cat, 0), broad(cat, 1), t);
   const loaf = () => {
       // flat underneath, nothing sticking out
       const l = hip[0] - p.hipR,
@@ -469,9 +477,10 @@ export function drawBody(cat: Cat, k: Pencil): Part {
   const bare = p.over > 0.5 || p.lie > 0,
     under = clamp01(p.haunch) * 0.35 + clamp01((p.arch - 12) / 12) * 0.35; // the belly shows
 
-  const end = turning ? clamp01((abs(s) - 0.7) / 0.25) : 0, // how much you look along her
+  const end = turning ? clamp01(s > 0 ? (s - 0.85) / 0.12 : (-s - 0.7) / 0.25) : 0, // how much you look along her
+    // (from in front, her flank shows a long way round before it is her chest you see)
     look = turning ? clamp01((abs(s) - 0.5) / 0.3) : 0, // and how much of her round ends you see
-    bib = s > 0 ? end : 0,
+    bib = turning && s > 0 ? clamp01((s - 0.5) / 0.4) : 0, // from in front, her bib comes up to her chin
     // standing, from behind: her rump is the backs of her two thighs, side by side under her tail
     rear = s < 0 && !folded && p.haunch < 0.5 && p.lie < 0.1 && p.arch < 24 ? clamp01((abs(s) - 0.75) / 0.2) : 0,
     cx = cat.at(p.hipX - p.hipR, 0)[0],
@@ -716,7 +725,12 @@ export function drawBody(cat: Cat, k: Pencil): Part {
               mix(-0.02, 0.12, end), // to where her tail comes out of her
               0.98,
               () => mix(-1.3, -1, end),
-              (t) => mix(-0.92 + 0.26 * sin(t * PI), -0.985, end), // seen along her it is one dark line down her spine
+              (t) =>
+                mix(
+                  mix(-0.92 + 0.26 * sin(t * PI), -0.985, end), // seen along her it is one dark line down her spine
+                  mix(-1.3, -1, end),
+                  s < 0 ? look * (1 - clamp01(t / 0.2)) : 0, // and from behind it starts in a point, not a cut
+                ),
               ink.back,
               mix(0.07, 0.008, end),
               22,

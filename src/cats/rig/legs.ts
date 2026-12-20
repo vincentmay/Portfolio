@@ -4,7 +4,7 @@ import { type Pencil, poly, type Pt } from "./pencil";
 import { ease, mix } from "../motion";
 import { around, Skin } from "./skin";
 import { clamp01, type Limb, meld, type Part, rad, shrink, solid } from "./shapes";
-import { thigh, trousers } from "./body";
+import { broad, thigh, trousers } from "./body";
 
 const { atan2, PI, cos, sin, max, hypot, min, abs } = Math;
 
@@ -343,7 +343,7 @@ export function drawHind(cat: Cat, k: Pencil, near: boolean): [Part, Part] {
   hinge(cat, near ? "hn" : "hf", L);
   shrink(L, ease(p.tuck * 2) * (1 - over));
   const across = near ? 1 : -1,
-    out = p.hipR * mix(0.62, 0.9, abs(cat.view.s)), // seen along her, her thighs are the widest of her, and her hocks come in under them
+    out = broad(cat, 0) * mix(0.6, 0.86, abs(cat.view.s)), // seen along her, her thighs are the widest of her, and her hocks come in under them
     depth = turned(
       cat,
       L,
@@ -583,7 +583,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
   const depth = turned(
     cat,
     L,
-    [0.45 * p.chestR, 0.45 * p.chestR + 0.5, 5.8, 5.8].map((z) => z * (near ? 1 : -1)),
+    [1, 1.05, 0.8, 0.8].map((z) => z * 0.45 * Math.max(p.chestR, broad(cat, 1) * 0.85)) /* from her shoulders, nearly straight down */.map((z) => z * (near ? 1 : -1)),
     [0.5, 0.66, 0.86, 0.95],
   );
   const [top, , , end] = L.j,
@@ -611,7 +611,7 @@ export function drawArm(cat: Cat, k: Pencil, near: boolean): Part {
         skin.hairs(c, 9, near ? 5 : 7, ink.dark, { long: 6, alpha: 0.4 });
         return;
       }
-      if (near || sq)
+      if ((near || sq) && abs(cat.view.s) < 0.6)
         skin.brindle(
           c,
           0.26,

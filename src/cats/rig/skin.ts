@@ -82,8 +82,6 @@ export class Skin {
    */
   protected fill(c: CanvasRenderingContext2D, pts: Pt[], color: string) {
     c.fillStyle = color;
-    const H = (globalThis as any).__hue; // TEMP DEBUG
-    if (H) c.fillStyle = `hsl(${(H.n++ * 67) % 360} 80% 50% / 0.8)`;
     c.fill(poly(pts.map(([s, v]) => this.at(s, v))));
   }
 
@@ -305,7 +303,7 @@ export class Round extends Skin {
 
   protected override capped(s: number) {
     const walked = s * this.all - this.cap;
-    return abs(this.s) > 0.4 && (walked < 0 || walked > this.length);
+    return abs(this.s) > 0.4 && (walked < 0.12 * this.length || walked > 0.94 * this.length);
   }
 
   protected override end(a: Pt, b: Pt, q: number) {
@@ -325,8 +323,8 @@ export class Round extends Skin {
         this.place(mix(a[0], b[0], j / k), mix(a[1], b[1], j / k)),
       ),
     );
-    const path = new Path2D();
-    let any = false;
+    // the pieces in front, and the ones partly behind each of her round ends
+    const paths = new Map<number, Path2D>();
     for (let i = 0; i + 1 < grid.length; i++)
       for (let j = 0; j < k; j++) {
         const q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]];
@@ -338,19 +336,45 @@ export class Round extends Skin {
           area += x0 * y1 - x1 * y0;
         }
         if (area < 0) q.reverse(); // all one way round, so that the pieces add up and never cancel
+        const key = q.reduce((m, p) => max(m, p[2]), -1);
+        let path = paths.get(key);
+        if (!path) paths.set(key, (path = new Path2D()));
         path.moveTo(...q[0][0]);
         for (let e = 1; e < 4; e++) path.lineTo(...q[e][0]);
         path.closePath();
-        any = true;
       }
-    if (!any) return;
+    if (!paths.size) return;
     c.fillStyle = color;
-    const H = (globalThis as any).__hue; // TEMP DEBUG
-    if (H) { c.fillStyle = `hsl(${(H.n * 67) % 360} 80% 50% / 0.8)`; H.log.push(`${H.n++} hue${(H.n - 1) * 67 % 360} ${new Error().stack!.split("\n")[3].trim().replace(/.*body.ts[^:]*:/, "body:")} s=${pts[0][0].toFixed(2)},${pts[pts.length >> 1][0].toFixed(2)} v=${pts[0][1].toFixed(2)}`); }
-    c.fill(path);
+    for (const [e, path] of paths) {
+      if (e < 0) {
+        c.fill(path);
+        continue;
+      }
+      // what is behind her rump is cut off by its edge, not squashed onto it
+      const [cx, cy, ax, ay] = this.end_(e),
+        out = new Path2D();
+      out.rect(cx - 400, cy - 400, 800, 800);
+      out.ellipse(cx, cy, ax, ay, 0, 0, PI * 2);
+      c.save();
+      c.clip(out, "evenodd");
+      c.fill(path);
+      c.restore();
+    }
   }
 
-  private place(s: number, v: number): [Pt, boolean] {
+  /** One of her round ends as you see it: its middle and how far it reaches across and up. */
+  private end_(e: number): [number, number, number, number] {
+    const [ex, ey] = this.line[e];
+    return [
+      ex * this.f,
+      ey,
+      hypot(this.radii[e] * this.f, this.wide[e] * this.s),
+      (this.top[e] + this.under[e]) / 2,
+    ];
+  }
+
+  /** Where a place on her fur is drawn, whether it faces you, and which round end of her hides it (-1: none). */
+  private place(s: number, v: number): [Pt, boolean, number] {
     const { line, radii, length, wide } = this,
       last = line.length - 1,
       walked = s * this.all - this.cap;
@@ -410,23 +434,23 @@ export class Round extends Skin {
     let X = px * this.f - pz * this.s,
       Y = py;
     // her round ends hide what is behind them: her rump, from behind, hides her belly
+    let hid = -1;
     for (const e of [0, last]) {
       if ((e === 0 && walked < 0) || (e === last && walked > length)) continue;
-      const [ex, ey] = line[e],
-        far = (px - ex) * this.s + pz * this.f;
+      const far = (px - line[e][0]) * this.s + pz * this.f;
       if (far >= -0.5) continue;
-      const ax = hypot(radii[e] * this.f, wide[e] * this.s),
-        ay = (this.top[e] + this.under[e]) / 2,
-        dx = X - ex * this.f,
-        dy = Y - ey,
-        q = (dx / ax) ** 2 + (dy / ay) ** 2;
+      const [cx, cy, ax, ay] = this.end_(e),
+        q = ((X - cx) / ax) ** 2 + ((Y - cy) / ay) ** 2;
       if (q >= 1) continue;
-      const k = 1 / sqrt(max(q, 1e-6));
-      X = ex * this.f + dx * k;
-      Y = ey + dy * k;
       seen = false;
+      hid = e;
+      if (q > 0.5) {
+        // just behind its edge: on the edge, so a marking runs out along it rather than stopping dead
+        X = cx + (X - cx) / Math.sqrt(q);
+        Y = cy + (Y - cy) / Math.sqrt(q);
+      }
     }
-    return [[X, Y], seen];
+    return [[X, Y], seen, hid];
   }
 }
 

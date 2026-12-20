@@ -68,20 +68,7 @@ for (const name of rows) {
     c.lineTo(W / 2, 0);
     c.stroke();
     c.scale(S, S);
-    if (q.has("hue")) (globalThis as any).__hue = { n: 0, log: [] };
     cat.draw(c);
-    const d = (globalThis as any).__dbg;
-    if (q.has("dbg") && d?.body) {
-      c.save();
-      if (cat.turn < 0) c.scale(-1, 1);
-      c.strokeStyle = "red";
-      c.lineWidth = 0.6;
-      c.beginPath();
-      d.body.forEach(([x, y]: number[], i: number) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
-      c.closePath();
-      c.stroke();
-      c.restore();
-    }
   }
 }
 (window as unknown as { ready: boolean }).ready = true;

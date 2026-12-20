@@ -287,7 +287,8 @@ export function trail(cat: Cat) {
       if (i) {
         on = max(on, clamp01((was[i][1] + w + 4) / 4)); // from where it reaches the floor on
         const dx = was[i][0] - was[i - 1][0],
-          b = (1 - F) * mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25, on) * (1 - wr) * loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
+          curl = on * 1.2 * ease(clamp01((abs(z) - R * 1.05) / R)), // once clear of her haunch, what lies on the floor bends round it towards her paws
+          b = (1 - F) * mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25 + curl, on) * (1 - wr) * loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
         x += dx * cos(b);
         z -= dx * sin(b) * side;
       }
@@ -391,18 +392,14 @@ export function drawTail(cat: Cat, k: Pencil): Part {
       if (cat.coat === "calico") {
         c.save();
         c.globalAlpha = 1 - fluff * 0.55;
-        for (const [s, width, warm] of [
-          [0.16, 2.6, 0],
-          [0.24, 5.4, 1],
-          [0.32, 2.6, 0],
-          [0.41, 6, 1],
-          [0.49, 3, 0],
-          [0.57, 5, 1],
-          [0.66, 6, 1],
-          [0.74, 2.8, 0],
-          [0.81, 4.6, 1],
-        ])
-          skin.ring(c, s, width * (1 - fluff * 0.3), warm ? ink.warm : ink.deep, 0.4 - fluff * 0.3);
+        // black, with ginger brindled into it in a few loose, ragged patches, the way hers is: not rings
+        for (const [s, v, rs, rv, seed, n] of [
+          [0.3, 0.05, 0.13, 0.9, 71, 6],
+          [0.58, -0.1, 0.09, 0.85, 72, 5],
+        ]) {
+          skin.patch(c, s, v, rs * 0.8 * (1 + fluff * 0.5), rv * 0.85, ink.warm, 0.18);
+          skin.brindle(c, s, v, rs * (1 + fluff * 0.5), rv, [ink.deep, ink.warm, ink.base], seed, n);
+        }
         c.restore();
         if (fluff) skin.hairs(c, 40, 26, ink.warm, { long: 12, width: 1.4, alpha: fluff * 0.8 });
         skin.hairs(c, 30, 24, ink.base, { long: 9, width: 1, alpha: 0.75 });
