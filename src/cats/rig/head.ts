@@ -404,17 +404,16 @@ export function drawHead(
       // and deep ginger running through it the way the hair lies
       for (const [lon, lat, a, b, turn] of [
         [-70, 4, 22, 30, 0.1],
-        [-98, 10, 20, 24, 0.2],
-        [-124, 2, 15, 18, 0.3],
-        [-146, -16, 9, 11, 0.4],
-        [156, -40, 10, 9, -0.3],
+        [-96, 12, 15, 20, 0.2],
+        [-118, -6, 9, 11, 0.3],
+        [156, -40, 8, 7, -0.3],
       ])
         spot(lon, lat, a, b, ink.warm, turn, 0.07);
       // a few licks of deeper ginger, lying back the way the hair does, and one of black
       const r = seeded(4);
       for (let i = 0; i < 7; i++) {
         const t = (i + r() * 0.6) / 7,
-          lon = mix(-72, -150, t),
+          lon = mix(-72, -124, t),
           lat = mix(22, -18, t) + (r() * 2 - 1) * 10,
           lean = (r() * 2 - 1) * 5;
         brush(
