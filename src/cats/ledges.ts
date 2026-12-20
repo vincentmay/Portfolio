@@ -148,6 +148,9 @@ export const kindOf = (el: HTMLElement): Kind =>
         ? "project"
         : "ground");
 
+/** A drawn hill: solid earth below its grass, all the way down. */
+export const hill = (el: HTMLElement) => kindOf(el) === "ground" && slopes.has(el);
+
 /** How high a ledge is, halfway along if it is curved. */
 export const level = (el: HTMLElement) => {
   const l = ledge(el);

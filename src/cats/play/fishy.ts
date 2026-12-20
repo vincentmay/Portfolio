@@ -52,6 +52,7 @@ export function deliver(home: Household) {
 
 /** Whoever has him in her mouth puts him down in front of her paws. */
 export function putDown(home: Household, then: () => void, m = home.marla) {
+  if (!m.cat.carrying) return m.do("front", 1.4); // you took him off her on the way. She looks at you
   m.do("pick", 0.42, () => {
     release(home, m);
     m.do("sit", 0.5, then);

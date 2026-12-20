@@ -2,7 +2,7 @@
 import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { view } from "../../lib/view";
-import { dip, inView, kindOf, ledge } from "../ledges";
+import { dip, hill, inView, kindOf, ledge } from "../ledges";
 import { goTo } from "../moves/travel";
 import { calm } from "../device";
 import { dive } from "../moves/air";
@@ -75,7 +75,7 @@ export function scratchTree(home: Household, c: Resident) {
   return true;
 }
 
-/** He is out of sight. She ducks behind the ledge and comes back up with him. */
+/** He is out of sight. She ducks behind the ledge and comes back up with him, unless the ledge is a hill: nobody dives into earth. Whether she went. */
 export function lost(home: Household) {
   const m = home.marla,
     n = home.manuka,
@@ -85,10 +85,12 @@ export function lost(home: Household) {
     m.sink ||
     !m.visible ||
     m.cat.carrying ||
+    !m.perch ||
+    hill(m.perch) ||
     ["hug", "brawl", "hang"].includes(m.act)
   )
-    return;
-  if (calm.matches) return;
+    return false;
+  if (calm.matches) return false;
   if (n.mode === "ground" && n.visible && !n.busy) {
     n.face(x - n.x);
     n.do("peer", 2.4, () => {
@@ -97,6 +99,7 @@ export function lost(home: Household) {
     });
   } // she will not be going after him
   dive(m, x);
+  return true;
 }
 
 // ---------------------------------------------------------------- things worth looking at

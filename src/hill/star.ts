@@ -48,6 +48,11 @@ export class Star {
     el.type = "button";
     el.className = "star";
     el.setAttribute("aria-label", "Swing the star");
+    if (calm) {
+      // with reduced motion it does not swing, so it is no button to offer: you can still lift it, and it hangs still again
+      el.tabIndex = -1;
+      el.setAttribute("aria-hidden", "true");
+    }
     // Drawn like everything else: paper inside, two loose pencil edges and a fainter second pass, the twist hatched across, a knot at each end.
     const knot = (cy: number, rx: number, ry: number) =>
       `<path d="${loop(rx, ry)}" transform="translate(0 ${cy})" fill="var(--bone, #e7e5dc)" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/><path d="${loop(rx * 0.92, ry * 0.95, 1.3)}" transform="translate(.6 ${cy - 0.4})" fill="none" stroke="${color}" stroke-width=".9" opacity=".5"/>`;

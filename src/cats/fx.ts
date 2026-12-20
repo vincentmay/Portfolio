@@ -228,7 +228,7 @@ export class Fx {
   /** "bzz", out of somebody's belly. Or "mew". */
   bzz(x: number, y: number, size: number, text = "bzz") {
     if (this.calm()) return;
-    const dx = between(-26, 26) * size,
+    const dx = text === "bzz" ? between(-26, 26) * size : 0, // a fly wanders off; what a cat says goes straight up, never back over her face
       el = sprite(
         this.layer,
         x + dx * 0.4,
