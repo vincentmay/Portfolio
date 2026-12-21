@@ -67,8 +67,8 @@ export function drawResident(resident: Resident, dt: number) {
   resident.frame +=
     dt *
     (calm.matches
-      ? resident.mode === "ground" && resident.since > 2
-        ? 0 // a still picture once she has settled
+      ? resident.mode === "ground"
+        ? 0 // one still picture, see the loop in household.ts
         : 2
       : resident.cat.pose.blur > 0.5
         ? small

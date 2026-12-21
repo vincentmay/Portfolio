@@ -231,13 +231,21 @@ export class Household {
       this.scrolled += dt;
       this.wary -= dt;
       this.star?.update(dt);
-      if (!met && now - begun > delay) {
+      if (!met && (calm.matches || now - begun > delay)) {
         met = true;
         if (marla && !calm.matches && inView(marla)) peek(this.marla, marla, -1);
       }
       for (const c of this.cats) {
         if (!met && c === this.marla) continue;
         c.update(dt);
+        // with reduced motion nobody sees her lie down: she is lying there, and that is one picture
+        if (calm.matches && c.visible && c.mode === "ground" && c.since < 2.2) {
+          c.frame = 1;
+          for (let i = 0; i < 60; i++) {
+            c.blink = 9; // and not one with her eyes half shut
+            c.update(0.04);
+          }
+        }
         drawResident(c, dt);
       }
       this.toy.update(dt);
