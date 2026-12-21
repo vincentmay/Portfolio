@@ -69,28 +69,24 @@ type Flame = readonly [a0: number, h0: number, a1: number, h1: number, w: number
 
 /** Her right side: a ginger collar, a black shoulder, brindled ribs, a black saddle and a flame down her thigh. */
 const RIGHT: Flame[] = [
-  [0.98, 0.98, 0.9, 0.64, 0.06, 0.95, "warm"],
-  [1.02, 0.84, 0.99, 0.6, 0.05, 0.95, "warm"],
-  [0.7, 0.98, 0.62, 0.56, 0.045, 0.72, "deep"],
-  [0.57, 1, 0.5, 0.6, 0.05, 0.85, "warm"],
-  [0.44, 0.98, 0.38, 0.62, 0.042, 0.7, "deep"],
-  [0.3, 0.92, 0.3, 0.72, 0.03, 0.55, "deep"],
-  [0.08, 0.86, 0.19, 0.58, 0.066, 0.97, "warm"],
-  [0.19, 0.58, 0.46, 0.45, 0.042, 0.9, "soft"],
-  [-0.25, 0.82, -0.25, 0.5, 0.048, 0.85, "warm"],
-  [0.0, 0.42, -0.08, 0.3, 0.075, 0.97, "soft"],
+  [0.99, 0.98, 0.93, 0.62, 0.085, 0.97, "warm"],
+  [0.7, 0.92, 0.64, 0.58, 0.036, 0.72, "deep"],
+  [0.55, 0.96, 0.48, 0.58, 0.044, 0.86, "warm"],
+  [0.4, 0.9, 0.36, 0.62, 0.032, 0.66, "deep"],
+  [0.07, 0.84, 0.17, 0.6, 0.07, 0.97, "warm"],
+  [0.2, 0.55, 0.42, 0.46, 0.03, 0.85, "soft"],
+  [-0.25, 0.82, -0.25, 0.5, 0.044, 0.85, "warm"],
+  [0.0, 0.42, -0.08, 0.3, 0.07, 0.97, "soft"],
 ];
 /** Her left side is blacker: the collar again, a scorched patch on her back, and one long band that curls down in front of her thigh. */
 const LEFT: Flame[] = [
-  [1.0, 0.98, 0.98, 0.58, 0.05, 0.95, "warm"],
-  [0.87, 0.74, 0.85, 0.5, 0.022, 0.7, "soft"],
-  [0.74, 0.7, 0.71, 0.45, 0.028, 0.62, "deep"],
-  [0.58, 0.93, 0.5, 0.74, 0.085, 0.46, "deep"],
-  [0.38, 0.97, 0.36, 0.82, 0.07, 0.42, "deep"],
-  [0.6, 0.56, 0.56, 0.44, 0.032, 0.7, "deep"],
-  [-0.01, 0.88, 0.05, 0.62, 0.042, 0.97, "warm"],
-  [0.05, 0.62, 0.24, 0.45, 0.05, 0.97, "soft"],
-  [-0.26, 0.72, -0.25, 0.5, 0.032, 0.65, "deep"],
+  [1.0, 0.98, 0.97, 0.6, 0.066, 0.96, "warm"],
+  [0.84, 0.74, 0.82, 0.52, 0.02, 0.66, "deep"],
+  [0.6, 0.94, 0.5, 0.74, 0.07, 0.5, "deep"],
+  [0.38, 0.95, 0.35, 0.82, 0.045, 0.42, "deep"],
+  [0.02, 0.9, 0.09, 0.62, 0.04, 0.97, "warm"],
+  [0.09, 0.62, 0.26, 0.46, 0.042, 0.97, "soft"],
+  [-0.26, 0.7, -0.25, 0.52, 0.026, 0.65, "deep"],
 ];
 
 /** Ginger is never one colour: every hair of it is a little redder, darker or paler than the next. */
@@ -174,7 +170,7 @@ function manukaHead(lon: number, lat: number, r: Dice, fine: number): Colour {
   const n = noise(lon / 11 + 40, lat / 11 + 40) * 0.22 + noise(lon / 4, lat / 4) * 0.13 * fine + (r() - 0.5) * 0.12,
     is = (d: number) => d + n > 0,
     sure = (d: number) => d + n * 0.4 > 0;
-  if (sure(oval(lon, lat, -13, -21.5, 7.5, 8, 0.5))) return "base"; // beside her nose and not on it
+  if (sure(oval(lon, lat, -14.5, -24, 10, 11, 0.5))) return "base"; // beside her nose and not on it
   if (sure(oval(lon, lat, 33, -52, 13, 7.5, 0.3))) return "base"; // a thumbprint under her left cheek
   if (is(oval(lon, lat, 0, -52, 13, 7)) && lat < -44) return "glow"; // her chin
   if (is(oval(lon, lat, -2, -29, 33, 19)) || (lat < -36 - abs(lon) * 0.05 && abs(lon) < 100 && n > -0.25))
@@ -249,8 +245,8 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
   const haunch = hypot((a + 0.02) * 0.95, h - 0.42),
     arcs = p.part === "thigh" || (haunch < 0.36 && a < 0.2);
   if (arcs) return band(haunch * 7.4 + n * 0.22 + 0.35, 0.46) ? "dark" : ground();
-  const wide = 0.24 + clamp01((h - 0.42) / 0.5) * 0.36 + noise(a * 9, h * 5, side + 6) * 0.2;
-  if (band(a * 5.6 + (1 - h) * 0.6 + n * 0.3 + 0.1, wide)) return h > 0.7 || r() < 0.9 ? "dark" : "back";
+  const wide = 0.3 + clamp01((h - 0.42) / 0.5) * 0.36 + noise(a * 9, h * 5, side + 6) * 0.14;
+  if (band(a * 4.4 + (1 - h) * 0.5 + n * 0.22 + 0.1, wide)) return h > 0.7 || r() < 0.9 ? "dark" : "back";
   return h > 0.86 && r() < 0.5 ? "back" : ground(a > 0.8 ? 0.2 : 0);
 }
 
