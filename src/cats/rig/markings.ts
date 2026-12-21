@@ -170,19 +170,24 @@ function manukaHead(lon: number, lat: number, r: Dice, fine: number): Colour {
   const n = noise(lon / 11 + 40, lat / 11 + 40) * 0.22 + noise(lon / 4, lat / 4) * 0.13 * fine + (r() - 0.5) * 0.12,
     is = (d: number) => d + n > 0,
     sure = (d: number) => d + n * 0.4 > 0;
-  if (sure(oval(lon, lat, -14.5, -24, 10, 11, 0.5))) return "base"; // beside her nose and not on it
-  if (sure(oval(lon, lat, 33, -52, 13, 7.5, 0.3))) return "base"; // a thumbprint under her left cheek
-  if (is(oval(lon, lat, 0, -52, 13, 7)) && lat < -44) return "glow"; // her chin
-  if (is(oval(lon, lat, -2, -29, 33, 19)) || (lat < -36 - abs(lon) * 0.05 && abs(lon) < 100 && n > -0.25))
+  // the smudge: over the right half of her nose, out onto her cheek, and down to a tip at her lip
+  if (sure(max(oval(lon, lat, -9, -21.8, 8.2, 6.6, 0.45), lies(lon, lat, [-6, -24, -1.5, -28, 2.8]))) && lon < 1.5) return "base";
+  if (oval(lon, lat, -10, -22.5, 14, 11) > 0) return "white"; // nothing else is dark near it
+  if (sure(lies(lon, lat, [17, -37, 26, -32, 2.4]))) return "base"; // a dash at the corner of her mouth
+  if (sure(oval(lon, lat, 33, -54, 11, 6, 0.3))) return "base"; // a thumbprint under her left cheek
+  if (is(oval(lon, lat, 0, -50, 13, 7)) && lat < -42) return "glow"; // her chin
+  if (is(oval(lon, lat, -2, -31, 33, 18)) || (lat < -36 - abs(lon) * 0.05 && abs(lon) < 100 && n > -0.25))
     return lon < -38 && is(oval(lon, lat, -58, -31, 15, 11)) ? "base" : "white";
-  if (lon > 40 && lat < -22 && lon < 125 && is((-22 - lat) / 14)) return "white"; // up behind her left cheek
-  // down her nose: ginger on the left of it, white on the right of it, between her eyes and up into the black
-  const w = 9 - clamp01((lat - 4) / 40) * 6.5;
-  if (lat < 44 && lat > -26 && abs(lon + 1) < w + n * 14) return lon < 0.5 + n * 9 ? "white" : "soft";
-  if (lat < 58 && lat > 26 && abs(lon + 19 + lat * 0.05) < 2.8 + n * 7) return "soft";
+  if (lon > 40 && lat < -26 && lon < 125 && is((-26 - lat) / 14)) return "white"; // up behind her left cheek
+  // down her nose: it starts pale between her eyes, white towards the right one, and turns apricot on its way down
+  const w = 9.5 - clamp01((lat - 6) / 24) * 5;
+  if (lat < 27 + n * 26 && lat > -26 && abs(lon) < w + n * 12)
+    return lon < -4.5 + clamp01(lat / 22) * 6 + n * 8 ? "white" : lat > 9 + n * 20 || r() < 0.6 ? "soft" : "warm";
+  if (lat < 46 && lat > 24 && abs(lon + 17 + lat * 0.05) < 2.4 + n * 7) return "soft";
   if (is(oval(lon, lat, -59, -23, 17, 12))) return "base"; // her right cheek
   if (is(oval(lon, lat, -37, 3, 29, 27, 0.1))) {
-    if (lon < -42 && lat > 0 && r() < 0.28 * fine) return "base";
+    if (lon < -20 && lat > 13 && r() < (lat - 8) * 0.035 * fine) return "base"; // her brow is singed
+    if (lon > -24 && lat < 4 && r() < 0.6) return "soft"; // and it is palest towards her nose
     const q = r();
     return q < 0.68 ? "warm" : q < 0.88 ? "soft" : "deep";
   }
@@ -255,20 +260,20 @@ function marlaHead(lon: number, lat: number, r: Dice, fine: number): Colour {
     is = (d: number) => d + n > 0,
     x = abs(lon),
     ground = (): Colour => (r() < 0.24 ? "soft" : r() < 0.16 * fine ? "back" : "base");
-  if (is(oval(x, lat, 9, -36, 17, 12)) || (lat < -42 && x < 62 && is(0.1))) {
+  if (is(oval(x, lat, 9, -35, 18, 13.5)) || (lat < -42 && x < 62 && is(0.1))) {
     // her whisker pads are dotted
     if (fine > 0.4 && lat > -40 && x > 10 && abs(((lat + 24) % 6) + 3) < 0.9 && r() < 0.5) return "back";
     return "white";
   }
   if (lat < -40 && x < 90) return r() < 0.5 ? "soft" : "white";
-  if (lat < 9 && lat > -26 && x < 5.6 + n * 7 - clamp01((lat + 6) / 14) * 3) return r() < 0.8 ? "warm" : "deep"; // her nose is ochre
-  if (is(oval(x, lat, 12, -12, 5, 12, -0.3))) return "soft";
+  if (lat < 11 && lat > -21 && x < 4.6 + n * 5 - clamp01((lat + 6) / 16) * 2) return r() < 0.8 ? "warm" : "deep"; // her nose is ochre
+  if (is(oval(x, lat, 10.5, -11, 5.5, 13, -0.3))) return r() < 0.5 ? "glow" : "soft"; // pale on both sides of it
   // stripes on her forehead that run back into a dark cap, and on from there down her nape
   const v = lat - 24;
   if (v > -4 && x < 80) {
     const lines = [3.2 + v * 0.02, 12 + v * 0.06, 23 + v * 0.2],
-      w = 2.2 + v * 0.05;
-    for (const [i, l] of lines.entries()) if (v > [8, -4, 0][i] && abs(x - l) < w + n * 3) return "dark";
+      w = 2.5 + v * 0.05;
+    for (const [i, l] of lines.entries()) if (v > [8, -4, 0][i] && abs(x - l) < w + n * 2) return "dark";
     if (v > 40 + n * 30 && x < 60) return "dark";
   }
   if (is(oval(lon, lat, -104, -24, 8, 13, 0.4))) return "white"; // one white tuft behind her right cheek, for no reason

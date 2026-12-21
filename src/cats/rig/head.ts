@@ -237,6 +237,11 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     m = 1 + p.pads * 0.22;
   ctx.fillStyle = ink.nose;
   ctx.fill(poly(nose));
+  if (calico) {
+    // half of it is black
+    ctx.fillStyle = ink.base;
+    ctx.fill(poly([nose[0], place(0.6, -17.6 + up), place(-0.4, -25.6 + up * 0.5), nose[4]]));
+  }
   k.line(nose, 1.1, look.lead, { closed: true, passes: 1, wobble: 0.15 });
   if (p.jaw > 0.08) {
     const m = ring({ lon: 0, lat: -40 - p.jaw * 7, a: 7 + p.jaw * 5, b: 11 * p.jaw }, 18),
