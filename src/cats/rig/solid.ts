@@ -45,10 +45,8 @@ export type Skinned = {
   /** How far the ends of the coat are from the ends of the part, 0 to 1 along it. */
   from?: number;
   to?: number;
-  /** Fur standing on end: how far. */
-  puff?: number;
-  /** Where along the part, 0 to 1, the line inside her has faded in: a limb has no edge where it grows out of her. */
-  grows?: [from: number, to: number];
+  /** How much of the line inside her there is, along the part and round it, both 0 to 1: a limb has no edge where it grows out of her. */
+  grows?: (along: number, round: number) => number;
 };
 
 /** A place, the way out of her there, where that is on her coat, and line, shade, number and how much of the line inside her there is. */
@@ -119,7 +117,7 @@ export class Clay {
         data[o + 8] = line;
         data[o + 9] = shade;
         data[o + 10] = id;
-        data[o + 11] = grows ? (i / (rows - 1) - grows[0]) / (grows[1] - grows[0]) : 1;
+        data[o + 11] = grows ? grows(i / (rows - 1), j / (wide - 1)) : 1;
       }
     }
     let k = this.corners;
@@ -143,7 +141,7 @@ export class Clay {
 
   /** A skin over rings. The first and the last ring close it. */
   tube(rings: Ring[], around: number, skin: Skinned) {
-    const { patch, floor = Infinity, from = 0, to = 1, puff = 0 } = skin,
+    const { patch, floor = Infinity, from = 0, to = 1 } = skin,
       { warp } = this,
       rows = rings.length,
       wide = around + 1;
@@ -157,9 +155,8 @@ export class Clay {
         const a = (j / around) * 2 * PI - PI,
           c = cos(a),
           q = sin(a),
-          tuft = puff && c > -0.35 ? puff * ((i * 5 + j * 3) % 4 ? 0 : 1) * min(1, top / 6) : 0,
-          u = c * ((c > 0 ? top : low) + tuft),
-          v = q * (w + tuft);
+          u = c * (c > 0 ? top : low),
+          v = q * w;
         let p: V3 = [
           at[0] + up[0] * u + out[0] * v,
           at[1] + up[1] * u + out[1] * v,

@@ -168,7 +168,7 @@ export function swingTail(cat: Cat) {
 
 /** How many bones it has, and how long one is. */
 const N = 22,
-  stepOf = (cat: Cat) => 3.1 * cat.build.tail * (cat.pose.puff > 0.2 ? 0.88 : 1);
+  stepOf = (cat: Cat) => 3.1 * cat.build.tail * (1 - 0.08 * clamp01(cat.pose.puff));
 
 /**
  * The middle of it in space, from her rump to the tip, always at full length. Free, it goes where
@@ -185,7 +185,13 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
     step = stepOf(cat),
     now = cat.time,
     grounded = floor > 0.5;
-  const first = add(add(hip, aft.along, -p.hipR * 0.78), aft.up, p.hipR * mix(0.44, -0.1, rests));
+  // with her back in the air her spine leaves her hips upwards, and her tail stays where a tail is
+  const hump = clamp01(p.arch / 40),
+    first = add(
+      add(hip, unit(blend(aft.along, [1, 0, 0], hump)), -p.hipR * 0.78),
+      unit(blend(aft.up, [0, -1, 0], hump)),
+      p.hipR * mix(0.44, -0.1, rests),
+    );
   if (grounded) first[1] = min(first[1], -w);
   const tick = (late: number) => {
     const u = now * 1.35 - late,
@@ -279,14 +285,16 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
 
 /** How thick it is all along: it starts inside her, and one of them has a bottle brush and the other one a point. */
 export const girth = (cat: Cat) => {
-  const { pose: p, build } = cat;
+  const { pose: p, build } = cat,
+    // frightened, every one of them has the same bottle brush: thick from where it leaves her almost to the end
+    big = clamp01(p.puff * 1.2);
   return Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N;
     return (
       build.tailWidth *
-      (1 + build.brush * (t - 0.3)) *
+      (1 + build.brush * (t - 0.3) * (1 - big)) *
       (0.84 + 0.28 * sin(t * PI * 0.9) + 0.32 * max(0, 1 - t * 3.4) ** 2) *
-      (1 + p.puff * 0.75 * sin(min(1, t * 1.4) * PI * 0.62)) *
+      (1 - 0.35 * big * max(0, 1 - t * 9) + p.puff * ease(t / 0.22) * (1 - 0.55 * ease((t - 0.55) / 0.5))) *
       (t > 0.9 ? 1 - (t - 0.9) * 2.4 : 1)
     );
   });

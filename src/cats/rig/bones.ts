@@ -320,6 +320,8 @@ function torso(
     walks = (1 - sits) * (1 - sq) * (1 - tuck) * (1 - over) * (1 - clamp01(p.lie)),
     tall = clamp01((-d[1] / len) * 1.6),
     bow = max(0, d[1] / len - 0.3),
+    // up on her toes with her back in the air: round on top and a round arch below, not a fold
+    hump = clamp01((p.arch - 16) / 30),
     // a back is a bridge: level, a little round, and no step ever bends it. only stretching hollows it, and only a gallop folds it
     arc = (3 - bow * 34) * walks + sits * mix(4.5, 7, tall) + tuck * 5 + sq * over * 1.5,
     sway = sits * 2.5 * tall + walks * 0.4,
@@ -334,11 +336,11 @@ function torso(
   const top = (t: number) =>
       r(t) +
       walks * (0.5 + blade * 1.8) * bump(t, 0.96, 0.17) +
-      (p.arch > 24 ? 3 : 0) * sin(t * PI) -
+      hump * 6 * sin(t * PI) -
       walks * waist * 0.25 * bump(t, 0.5, 0.25),
     under = (t: number) =>
-      r(t) +
-      (sag + cat.slack[1] * walks) * sin(t * PI) * (1 - over * 0.5) -
+      r(t) * (1 - hump * 0.45 * sin(t * PI)) +
+      (sag + cat.slack[1] * walks) * sin(t * PI) * (1 - over * 0.5) * (1 - hump) -
       waist * bump(t, 0.3, 0.2) * (1 - sits * 0.7) +
       walks * 1.3 * bump(t, 0.82, 0.18),
     wide = (t: number) =>
@@ -347,7 +349,7 @@ function torso(
   const line = Array.from({ length: n + 1 }, (_, i): V3 => {
       const t = i / n,
         o = arc * sin(t * PI) + sway * sin(t * 2 * PI);
-      return add(add(add(hip, d, t), base.up, o), [0, -p.arch * 2 * t * (1 - t), 0]);
+      return add(add(add(hip, d, t), base.up, o), [0, -p.arch * 0.5 * (1 - abs(2 * t - 1) ** (2 + hump * 0.7)), 0]);
     }),
     along = line.map((_, i) => unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])));
   const ring = (i: number): Ring => {
@@ -399,7 +401,9 @@ function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number, leads: numb
   return line.map((at, i): Ring => {
     const t = i / n,
       f = frame(unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])), leads * (1 - t)),
-      r = mix(R * 0.84, max(8.4, R * 0.7), t) * (i === 0 || i === n ? 0.02 : 1);
+      // the collar of her turtleneck is rolled down once
+      roll = cat.dressed && cat.coat === "tabby" ? 2.6 * exp(-(((t - 0.6) / 0.16) ** 4)) : 0,
+      r = (mix(R * 0.84, max(8.4, R * 0.7), t) + roll) * (i === 0 || i === n ? 0.02 : 1);
     return { at, up: f.up, out: f.out, top: r, low: r * mix(1.02, 1, sq), wide: r * 0.94 };
   });
 }
