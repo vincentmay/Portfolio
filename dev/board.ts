@@ -532,30 +532,37 @@ const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!,
   frame = $<HTMLIFrameElement>("iframe"),
   now = $("#now"),
   list = $("#list");
-/** What changed since the last review, by number. Claude keeps this up to date; the review starts with these. */
-const changed: Record<number, string> = {
-  41: "The back stays firm, no bounce and no dip. The tail is joined on in one place",
-  42: "The same, running",
-  43: "The same, proud",
-  44: "The same, low",
-  24: "Hind leg folded with a real thigh",
-  25: "The same, asleep",
-  28: "Legs hang where they belong",
-  29: "The same on a picture",
-  46: "She jumps up from below and catches the edge. She no longer appears on it",
-  4: "Fishy is squeezed once, slowly. No more shivering",
-  5: "She sits down to do it",
-  7: "The head turns first, then the rest of her",
-  32: "The tail comes round in one clean line",
-  27: "The same, asleep",
-  38: "The paw never flips over",
-  52: "No wish any more afterwards",
-  64: "Her real coat from every side",
-  69: "Not every loaf gets a card for free",
-  70: "The same, better",
-  71: "No floating. The tail goes round behind her, and a scorecard comes up",
-  73: "Manuka's purr is softer",
-};
+/** What needs the real page, by name: the review goes through these. Everything else is on /dev/wall.html. */
+const onThePage = [
+  "patter (Nuki)",
+  "fly hunt",
+  "firefly",
+  "fly hunt on a word",
+  "eats the fly",
+  "claps the fly",
+  "zoomies alone",
+  "zoomies together",
+  "chase",
+  "rev",
+  "laser",
+  "push a letter over",
+  "put it back",
+  "drape on a picture",
+  "admire",
+  "hero",
+  "peek",
+  "hide",
+  "star",
+  "swing",
+  "shooting star",
+  "knock Fishy off",
+  "gift",
+  "insist",
+  "star, lazy",
+  "letter gone",
+  "purr",
+  "forget",
+];
 const key = "animation-board",
   marks: Record<string, { v?: string; note?: string }> = JSON.parse(
     localStorage.getItem(key) ?? "{}",
@@ -945,13 +952,13 @@ let queue: { next(): void; ok(): void; back(): void } | undefined;
 const reel = $("#reel");
 $("#review").onclick = () => {
   const all = groups.flatMap((g) => g[1]),
-    passed = new Set<string>(JSON.parse(localStorage.getItem("review-ok") ?? "[]")),
-    jobs = Object.keys(changed)
-      .map(Number)
-      .flatMap((n) => {
-        const e = all[n - 1];
+    passed = new Set<string>(JSON.parse(localStorage.getItem("review-page") ?? "[]")),
+    jobs = onThePage
+      .flatMap((name) => {
+        const e = all.find((q) => q.name === name)!,
+          n = all.indexOf(e) + 1;
         return (e.who === "both" ? ["manuka", "marla"] : [e.who === "pair" ? "manuka" : e.who]).map(
-          (who) => ({ e, n, who, id: `${n}:${who}:${changed[n]}` }),
+          (who) => ({ e, n, who, id: `${name}:${who}` }),
         );
       })
       .filter((j) => !passed.has(j.id));
@@ -976,7 +983,7 @@ $("#review").onclick = () => {
     reel.hidden = false;
     $("#what").textContent =
       `${j.e.name}, ${j.e.who === "pair" ? "both" : j.who === "marla" ? "Marla" : "Nuki"}`;
-    $("#why").textContent = changed[j.n];
+    $("#why").textContent = j.e.note;
     $("#left").textContent = `${i + 1} of ${jobs.length}`;
     film.length = 0;
     void play(j.e, j.n, j.who);
@@ -988,7 +995,7 @@ $("#review").onclick = () => {
     },
     ok() {
       passed.add(jobs[i].id);
-      localStorage.setItem("review-ok", JSON.stringify([...passed]));
+      localStorage.setItem("review-page", JSON.stringify([...passed]));
       i++;
       show();
     },

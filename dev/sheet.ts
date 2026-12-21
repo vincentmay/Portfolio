@@ -2,12 +2,7 @@
  * Every pose from every side, standing still: for checking the body, the legs and what is drawn
  * in front of what. Development only: /dev/sheet.html?coat=calico&poses=stand,sit&w=170&s=1.1
  */
-import { Cat as Now } from "../src/cats/rig/cat";
-// dev/old holds earlier rigs to compare with (git archive, not committed): ?old=b1 is dev/old/b1/src
-const Old = import.meta.glob("./old/**/src/cats/rig/cat.ts") as Record<
-  string,
-  () => Promise<{ Cat: typeof Now }>
->;
+import { Cat } from "../src/cats/rig/cat";
 import { poses, type Shape } from "../src/cats/rig/poses";
 import { gait } from "../src/cats/rig/gait";
 
@@ -17,8 +12,6 @@ const q = new URLSearchParams(location.search),
   W = Number(q.get("w") ?? 170),
   H = Number(q.get("h") ?? 150),
   S = Number(q.get("s") ?? 1.05),
-  old = q.get("old"),
-  Cat = old ? (await Old[old === "1" ? "./old/src/cats/rig/cat.ts" : `./old/${old}/src/cats/rig/cat.ts`]()).Cat : Now,
   angles = (q.get("a") ?? "0,30,60,90,120,150,180,210,240,270,300,330").split(",").map(Number);
 const walk = (t: number): Shape => ({ ...gait(t, 0, coat === "tabby" ? 1 : 0) });
 const all: Record<string, Shape> = {
