@@ -227,7 +227,7 @@ export function skeleton(cat: Cat): Bones {
       lick = near ? clamp01(p.lick) : 0,
       wide = trunk[n - 7].wide,
       z = wide * 0.52,
-      raised = mix(clamp01((-Y - 13) / 14) * (1 - lie), clamp01((-Y - 3) / 8), sq),
+      raised = mix(clamp01((-Y - 11) / 34) * (1 - lie), clamp01((-Y - 3) / 8), sq),
       hangs = clamp01((Y - 2) / 5) * (1 - sq),
       loose = cat.loose[near ? 0 : 1];
     let F = blend(
@@ -249,7 +249,12 @@ export function skeleton(cat: Cat): Bones {
       behind = max(0, min(1, (root[0] - F[0] - 4) / 16)) * (1 - sq),
       ahead = max(0, min(1, (F[0] - root[0] - 6) / 14)) * (1 - sq),
       // elbows fold the other way
-      elbows = (to: V3) => hinge(root, to, mul(bow.out, -1), side * -0.28);
+      elbows = (to: V3) => {
+        const folds = unit(hinge(root, to, mul(bow.out, -1), side * -0.28)),
+          back = unit(add(add(mul(bow.along, -0.6), bow.up, -0.8), bow.out, side * 0.28));
+        // with the paw up by her shoulder the arm is folded shut, and the elbow stays down and back whichever way the paw goes past
+        return blend(back, folds, clamp01((far(root, to) - 6) / 14));
+      };
     // on the ground
     const pitch = behind * 0.6 * (1 - lifted) + lifted * (1.25 - ahead * 1.1) * (1 - sq),
       down: V3 = [cos(pitch), sin(pitch), side * 0.12],
@@ -275,20 +280,18 @@ export function skeleton(cat: Cat): Bones {
         // loose: the paw goes on from the arm, and curls in towards her
         w = F;
         T = spin(unit(sub(w, bend(root, w, arm, lower, elbows(w)))), bow.out, p.wrist + loose);
-      } else if (sq > 0.5) {
-        w = F;
-        const elbow = bend(root, w, arm, lower, elbows(w)),
-          d = unit(sub(w, elbow)),
-          s = (right ? -1 : 1) * m * m,
-          t = s * p.wrist + loose;
-        // turned at the wrist, across her
-        T = unit([d[0], d[1] * cos(t) + -d[2] * sin(t), d[2] * cos(t) + d[1] * sin(t)]);
       } else {
-        T = [cos(a), sin(a), 0];
-        w = add(F, T, -5.5);
+        const elbow = bend(root, F, arm, lower, elbows(F)),
+          d = unit(sub(F, elbow)),
+          t = (right ? -1 : 1) * p.wrist + loose,
+          // facing you she turns it at the wrist, across her. from the side it is held out in front of her
+          turned: V3 = [d[0], d[1] * cos(t) + -d[2] * sin(t), d[2] * cos(t) + d[1] * sin(t)],
+          held: V3 = [cos(a), sin(a), 0];
+        T = unit(blend(held, turned, sq));
+        w = blend(add(F, held, -5.5), F, sq);
       }
       W = blend(W, w, free);
-      W = clear(W, 2.5 * free - 6 * (1 - free));
+      W = clear(W, mix(-6, 2.5, max(free, clamp01((up - 8) / 9)))); // out past her chest, not through it
       toes = unit(blend(toes, T, free));
     }
     let elbow = bend(root, W, arm, lower, elbows(W));

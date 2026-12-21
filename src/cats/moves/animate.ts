@@ -806,6 +806,11 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       e = Math.exp(-w * dt);
     resident.phi = to + (x + m) * e;
     resident.phiV = (resident.phiV - w * m) * e;
+    // facing you, neither side is further than the other: she goes straight to the one she wants
+    if (p.square > 0.6) {
+      resident.phi = to;
+      resident.phiV = 0;
+    }
   } else resident.phiV = 0; // her head goes first
   if (import.meta.env.DEV && resident.view !== undefined) {
     resident.phi = resident.view;
