@@ -10,7 +10,7 @@ import { clamp01, rad } from "./shapes";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
 import { mix } from "../motion";
 
-const { sin, cos, PI, acos, hypot, exp, max, min, abs } = Math;
+const { sin, cos, PI, acos, hypot, exp, max, min } = Math;
 
 /** How far from the middle of a face patch its edge is, in radians, and where on the patch that is. */
 const RIM = 1.66,
@@ -22,6 +22,16 @@ export function onDisc([x, y, z]: V3, back: boolean): Pt {
     l = hypot(x, y) || 1,
     r = (a / RIM) * 0.5 * EDGE;
   return [0.5 + ((back ? -x : x) / l) * r, 0.5 - (y / l) * r];
+}
+
+/** And back again, from a place on the patch to a direction. */
+export function offDisc(u: number, v: number, back: boolean): V3 {
+  const x = u - 0.5,
+    y = 0.5 - v,
+    r = hypot(x, y) || 1e-6,
+    a = (r / (0.5 * EDGE)) * RIM,
+    s = sin(a) / r;
+  return back ? [-x * s, y * s, -cos(a)] : [x * s, y * s, cos(a)];
 }
 
 export const out = (lon: number, lat: number): V3 => {
@@ -43,12 +53,10 @@ export function skin(cat: Cat, [x, y, z]: V3): V3 {
     stop = real * 0.07 * near([0, 0.17, 0.985], 0.3),
     side = p.cheek > 0.02 ? p.cheek * (7 / RX) * exp(-((acos(max(-1, min(1, x * STASH(p.side)[0] + y * STASH(p.side)[1]))) / 0.42) ** 4)) : 0,
     k = 1 + muzzle - stop + side,
-    // one of them has a small pointed face, the other one is all cheeks
-    wide = 1 - build.cheek * y,
-    high = y < 0 ? 0.95 : 1 - 0.06 * y * y;
-  return [x * RX * k * wide, y * RY * k * high, z * RX * build.deep * k];
+    wide = 1 + build.cheek * -y;
+  return [x * RX * k * wide, y * RY * k * (y < 0 ? 0.95 : 1), z * RX * build.deep * k];
 }
-const NOSE = unit([0, -0.52, 0.85]);
+const NOSE = unit([0, -0.44, 0.9]);
 const STASH = (side: number): V3 => [sin(side * 0.8), -cos(side * 0.8), 0];
 
 /** Turned the way she looks: right and up on the paper, and towards you. */
@@ -57,14 +65,6 @@ export function turned(cat: Cat, [a, b, c]: V3): V3 {
     b1 = b * cos(pitch) + c * sin(pitch),
     c1 = c * cos(pitch) - b * sin(pitch);
   return [a * cos(yaw) + c1 * sin(yaw), b1, c1 * cos(yaw) - a * sin(yaw)];
-}
-
-/** The other way round: what on her head is in this direction from its middle, on the paper. */
-export function facing(cat: Cat, [x, y, z]: V3): V3 {
-  const { yaw, pitch } = cat.looks,
-    a = x * cos(yaw) - z * sin(yaw),
-    c = x * sin(yaw) + z * cos(yaw);
-  return [a, y * cos(pitch) - c * sin(pitch), y * sin(pitch) + c * cos(pitch)];
 }
 
 /** From the paper, relative to the middle of her head, to where that is on a cat heading `phi`. */
@@ -86,7 +86,7 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
   for (const back of [false, true]) {
     const [px, py, pw, ph] = patches[back ? "nape" : "face"],
       rows = back ? 9 : 15,
-      around = 48,
+      around = 36,
       dir = (i: number, j: number): V3 => {
         const a = max(1e-3, (i / (rows - 1)) * (PI / 2 + 0.03)),
           t = (j / around) * 2 * PI;
@@ -95,13 +95,7 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
     clay.sheet(
       rows,
       around + 1,
-      (i, j) => {
-        const d = dir(i, j),
-          q = skin(cat, d),
-          // the fur on her cheeks sticks out a little
-          fluff = j % 2 && d[1] < -0.1 && d[1] > -0.66 && abs(d[2]) < 0.35 ? 1.03 : 1;
-        return put([q[0] * fluff, q[1] * fluff, q[2]]);
-      },
+      (i, j) => put(skin(cat, dir(i, j))),
       (i, j) => {
         const [u, v] = onDisc(dir(i, j), back);
         return [px + pw * u, py + ph * v];
@@ -120,13 +114,13 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       spot = (a: number, b: number, d: number): V3 => [a * side * RX, b * RY, d * RX * build.deep],
       /** The cup turns on its foot. */
       cup = (a: number, b: number, d: number) => {
-        const x = a - 0.58,
+        const x = a - 0.53,
           z = d + 0.06;
-        return spot(0.58 + x * c + z * s, b - max(0, w) * 0.05, z * c - x * s - 0.06);
+        return spot(0.53 + x * c + z * s, b - max(0, w) * 0.05, z * c - x * s - 0.06);
       },
-      inner = cup(build.ears, 0.86, 0.34),
-      outer = cup(0.96, 0.24, -0.06),
-      heel = cup(0.6, 0.58, -0.46),
+      inner = cup(0.12, 0.86, 0.34),
+      outer = cup(0.95, 0.24, -0.06),
+      heel = cup(0.56, 0.6, -0.48),
       tip = spot(
         far + lie * 0.36 + w * 0.42 + p.sway * side * 0.4,
         tall - lie * 0.8 - max(0, w) * 0.46,
@@ -135,11 +129,13 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       rows = 8,
       wide = 9,
       mid = blend(inner, outer, 0.5),
-      /** Up an edge of it. Cats' ears are leaves, not triangles, and round at the tip. */
-      edge = (a: V3, t: number): V3 =>
-        add(blend(mid, tip, t), add(a, mid, -1), (1 - t) ** 0.74 + 0.16 * sin(t * PI)),
+      /** Up an edge of it. Cats' ears are leaves, not triangles. */
+      edge = (a: V3, t: number): V3 => {
+        const q = add(blend(a, tip, t), add(a, mid, -1), 0.3 * sin(t * PI) * (1 - t * 0.4));
+        return add(q, [0, 1, 0], -0.7 * t ** 6);
+      },
       cupped = (i: number, j: number, inside: boolean): V3 => {
-        const t = 1 - (1 - i / (rows - 1)) ** 1.5 * 0.995 - 0.004,
+        const t = (i / (rows - 1)) * 0.985,
           u = j / (wide - 1),
           across = blend(edge(inner, t), edge(outer, t), u),
           deep = add(heel, mid, -1),

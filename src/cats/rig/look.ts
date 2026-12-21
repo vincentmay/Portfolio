@@ -70,15 +70,11 @@ export type Build = {
   plump: number;
   head: Pt;
   ear: Pt;
-  /** How far from the middle of her head her ears begin. */
-  ears: number;
   tail: number;
   tailWidth: number;
   limb: number;
   eye: Pt;
   gap: number;
-  /** How far her eyes are tilted, their outer corners up, in radians. */
-  slant: number;
   lid: number;
   sag: number;
   waist: number;
@@ -86,78 +82,66 @@ export type Build = {
   brush: number;
   carry: number;
   loose: number;
-  /** How far down her face her nose and mouth are, in degrees. */
-  snout: number;
   /** How far her muzzle stands out of her face, and how deep her head is from front to back. */
   muzzle: number;
   deep: number;
   /** How big her paws are. */
   paw: number;
-  /** How thick her neck is where it meets her head, as a share of her head. */
-  neck: number;
 };
 
 export const builds: Record<Coat, Build> = {
   calico: {
-    long: 1.16,
-    rise: 6.5,
-    plump: 2.6,
-    head: [23.4, 21],
-    ear: [0.98, 1.62],
-    ears: 0.22,
-    tail: 1.36,
-    tailWidth: 6,
-    limb: -0.4,
-    eye: [16.6, 19],
-    gap: 26,
-    slant: 0.12,
+    long: 1.06,
+    rise: 9.5,
+    plump: -1.6,
+    head: [24.5, 22.5],
+    ear: [0.84, 1.82],
+    tail: 1.46,
+    tailWidth: 5.3,
+    limb: -0.5,
+    eye: [17, 20.5],
+    gap: 25,
     lid: 1,
-    sag: 1.4,
-    waist: 1.2,
-    cheek: -0.09,
-    brush: 0.3,
+    sag: -0.8,
+    waist: 3.6,
+    cheek: -0.11,
+    brush: 0.34,
     carry: -0.3,
-    loose: 0.05,
-    snout: 3.5,
-    muzzle: 0.12,
-    deep: 0.95,
-    paw: 0.94,
-    neck: 0.62,
+    loose: 0.04,
+    muzzle: 0.1,
+    deep: 0.94,
+    paw: 1,
   },
   tabby: {
-    long: 1.2,
-    rise: 2.6,
-    plump: 8,
-    head: [28, 22.4],
-    ear: [1, 1.36],
-    ears: 0.36,
-    tail: 1.1,
-    tailWidth: 4.7,
-    limb: 1.2,
-    eye: [15.2, 17.4],
-    gap: 25.5,
-    slant: 0,
+    long: 1.04,
+    rise: 3,
+    plump: 6,
+    head: [29, 23.5],
+    ear: [0.93, 1.45],
+    tail: 1.12,
+    tailWidth: 6.4,
+    limb: 1.4,
+    eye: [15.5, 18.5],
+    gap: 25,
     lid: 0.94,
-    sag: 3.2,
-    waist: 0,
+    sag: 1.8,
+    waist: 1,
     cheek: 0.1,
-    brush: -0.3,
+    brush: -0.4,
     carry: 0.12,
     loose: 0.11,
-    snout: 2.5,
-    muzzle: 0.12,
-    deep: 0.94,
-    paw: 0.98,
-    neck: 0.76,
+    muzzle: 0.09,
+    deep: 0.92,
+    paw: 1,
   },
 };
 
 /** The hand that draws them: a soft pencil. */
 export const hand = {
   /** The line round her and the line inside her: how thick, how much of it goes over itself again, and how unsteady it is. */
-  line: { out: 1.35, in: 1.05, again: 0.5, rough: 1 },
+  line: { out: 1.5, in: 1.3, again: 0.55, rough: 1 },
   /** Pencil strokes in the shade under her, 0 to 1. */
-  hatch: 0,
-  /** The strokes her fur is painted with: how long and how wide, how many over one another, and how much they differ. */
-  fur: { long: 7, wide: 1.5, over: 2.8, vary: 0.1 },
+  hatch: 0.55,
+  /** The strokes her fur is painted with: how long and how wide, how many over one another, how much they differ, and how much of the fine detail in her markings they show. */
+  fur: { long: 8.5, wide: 3, over: 2.2, vary: 0.05, fine: 0.55 },
 };
