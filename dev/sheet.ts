@@ -12,6 +12,7 @@ import { poses, type Shape } from "../src/cats/rig/poses";
 import { gait } from "../src/cats/rig/gait";
 
 const q = new URLSearchParams(location.search),
+  dressed = q.has("dressed"),
   coat = (q.get("coat") ?? "calico") as "calico" | "tabby",
   W = Number(q.get("w") ?? 170),
   H = Number(q.get("h") ?? 150),
@@ -61,6 +62,7 @@ for (const name of rows) {
     const c = cv.getContext("2d")!,
       cat = new Cat(coat),
       phi = (deg * Math.PI) / 180;
+    cat.dressed = dressed;
     cat.set(all[name]);
     cat.time = 1.3;
     cat.turn = Math.cos(phi);

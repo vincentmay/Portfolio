@@ -264,7 +264,7 @@ export class Cat {
   private shot(phi: number): Omit<Shot, "cuts"> {
     return {
       clay,
-      coat: coatOf(this.coat, () => this.still()),
+      coat: coatOf(this.coat, this.dressed, () => this.still()),
       hand,
       phi,
       take: Math.floor(this.time * 5) % 3,

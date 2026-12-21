@@ -12,6 +12,7 @@ import { patches, SHEET, type Where } from "./patches";
 import type { Pt } from "./pencil";
 import { offDisc } from "./skull";
 import { Clay, type Part, STRIDE, type V3 } from "./solid";
+import { wears } from "./outfit";
 import { strand } from "./tail";
 import { seeded } from "../../lib/random";
 
@@ -20,12 +21,13 @@ const { PI, sin, cos, floor, min, max, sqrt, hypot, abs } = Math;
 /** How many pixels one of her units gets. */
 const FINE = 6;
 
-const made = new Map<Coat, HTMLCanvasElement>();
+const made = new Map<string, HTMLCanvasElement>();
 
-/** `still` is her, standing: what she is measured on. */
-export function coatOf(coat: Coat, still: () => Cat) {
-  let sheet = made.get(coat);
-  if (!sheet) made.set(coat, (sheet = paint(still())));
+/** Her fur, or her fur with her clothes on. `still` is her, standing: what she is measured on. */
+export function coatOf(coat: Coat, dressed: boolean, still: () => Cat): HTMLCanvasElement {
+  const key = coat + dressed;
+  let sheet = made.get(key);
+  if (!sheet) made.set(key, (sheet = paint(still(), dressed ? coatOf(coat, false, still) : undefined)));
   return sheet;
 }
 
@@ -62,7 +64,8 @@ const KIND: Record<Where, Spot["part"]> = {
   earIn: "ear",
 };
 
-function paint(cat: Cat) {
+/** On top of `fur` it paints what she wears. */
+function paint(cat: Cat, fur?: HTMLCanvasElement) {
   const sheet = document.createElement("canvas");
   sheet.width = SHEET[0] * FINE;
   sheet.height = SHEET[1] * FINE;
@@ -77,7 +80,8 @@ function paint(cat: Cat) {
   c.scale(FINE, FINE);
   c.lineCap = c.lineJoin = "round";
   c.fillStyle = ink.base;
-  c.fillRect(0, 0, ...SHEET);
+  if (fur) c.drawImage(fur, 0, 0, ...SHEET);
+  else c.fillRect(0, 0, ...SHEET);
 
   // she stands still for this, and is measured
   const bones = skeleton(cat),
@@ -127,6 +131,7 @@ function paint(cat: Cat) {
       r = seeded(index * 17 + 5),
       round = kind === "head",
       part = clay.parts.find((q) => q.patch === patch)!;
+    if (fur && !["trunk", "neck", "fore"].includes(kind)) continue;
     if (kind === "ear") {
       ear(c, cat, where === "earIn", [x, y, w, h]);
       continue;
@@ -199,6 +204,28 @@ function paint(cat: Cat) {
     if (round || part.disc) c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * PI);
     else c.rect(x - 1, y - 1, w + 2, h + 2);
     c.clip();
+    if (fur) {
+      // cloth has edges, and is woven: the shape of it first, and then a pencil over it
+      const at = (u: number, v: number) => (look(u, v) ? wears(coat, spot) : undefined);
+      // a little past the edges, which meet under her belly
+      for (let v = -0.8; v < h + 0.8; v += 0.4)
+        for (let u = 0; u < w; u += 0.4) {
+          const what = at((u + 0.2) / w, max(0, min(0.999, (v + 0.2) / h)));
+          if (!what) continue;
+          c.fillStyle = what;
+          c.fillRect(x + u, y + v, 0.45, 0.45);
+        }
+      for (let i = (w * h) / 5; i > 0; i--) {
+        const [u, v] = [r(), r()],
+          what = at(u, v),
+          l = 2.5 + r() * 3;
+        if (!what || at(min(0.999, u + (l * 0.8) / w), min(0.999, v + (l * 0.6) / h)) !== what) continue;
+        c.fillStyle = tone(what, (r() - 0.45) * 0.16);
+        hair([x + u * w, y + v * h], [0.8, 0.6], l, 0.55, 0);
+      }
+      c.restore();
+      continue;
+    }
     for (let v = 0; v < h; v += 2)
       for (let u = 0; u < w; u += 2) {
         if (!look((u + 1) / w, min(0.999, (v + 1) / h))) continue;
