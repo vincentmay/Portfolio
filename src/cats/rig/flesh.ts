@@ -1,11 +1,12 @@
 /** What is on her bones: her body, her neck, four legs with a paw each, and her tail, all as rings of skin. */
 import type { Bones, Leg } from "./bones";
 import type { Cat } from "./cat";
-import { patches } from "./coat";
+import { patches } from "./patches";
+import { head } from "./skull";
 import { mix } from "../motion";
 import { clamp01 } from "./shapes";
 import { girth } from "./tail";
-import { add, blend, Clay, cross, far, type Ring, square, sub, unit, type V3 } from "./solid";
+import { add, blend, type Clay, cross, far, mul, type Ring, square, sub, unit, type V3 } from "./solid";
 
 const { min, max } = Math;
 
@@ -15,6 +16,12 @@ export type Cuts = {
   near: [number, number];
   far: [number, number];
   tail: [number, number];
+  /** Her skull without her ears, her ears, and all of the above together. */
+  skull: [number, number];
+  ears: [number, number];
+  all: [number, number];
+  /** Single hairs that stick out of her. They have no line round them. */
+  hair: [number, number];
 };
 
 /** A line through a few joints, softened a little: skin does not fold at a corner. */
@@ -81,15 +88,36 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         d = far(a, b),
         out = square(f.out, axis),
         k = p.hipR;
-      clay.ball(
-        add(add(a, axis, d * 0.5 - 1), f.out, side * k * 0.06),
-        axis,
-        cross(axis, out),
-        out,
-        [d * 0.5 + k * 0.38, k * mix(0.6, 0.72, clamp01(p.haunch)), k * 0.38 + 1],
-        12,
-        16,
-        { patch: patches[l.right ? "thighR" : "thighL"], id: l.right ? 3 : 4, floor, shade },
+      // a dome on her side. its middle is the middle of the patch, so nothing on it runs together anywhere
+      const middle = add(add(a, axis, d * 0.5 - 1), f.out, side * k * 0.06),
+        size = [d * 0.5 + k * 0.38, k * mix(0.6, 0.72, clamp01(p.haunch)), k * 0.38 + 1],
+        up = cross(axis, out),
+        patch = patches[l.right ? "thighR" : "thighL"],
+        way = mul(out, side);
+      clay.sheet(
+        9,
+        25,
+        (i, j) => {
+          const u = (i / 8) * 1.75,
+            t = (j / 24) * 2 * Math.PI,
+            q = add(
+              add(add(middle, way, Math.cos(u) * size[2]), axis, Math.sin(u) * Math.cos(t) * size[0]),
+              up,
+              Math.sin(u) * Math.sin(t) * size[1],
+            );
+          return clay.warp ? clay.warp([q[0], min(q[1], floor), q[2]]) : [q[0], min(q[1], floor), q[2]];
+        },
+        (i, j) => {
+          const t = (j / 24) * 2 * Math.PI,
+            r = (i / 8) * 0.49;
+          return [
+            patch[0] + patch[2] * (0.5 + r * Math.cos(t)),
+            patch[1] + patch[3] * (0.5 - r * Math.sin(t)),
+          ];
+        },
+        way,
+        { patch, id: l.right ? 3 : 4, shade },
+        { loop: true, pole: way },
       );
     }
     const line = through(
@@ -113,23 +141,29 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       id: (l.fore ? 5 : 7) + (l.right ? 0 : 1),
       floor,
       shade,
+      dry: [0, 0.9],
     });
     const top = square(l.top, l.toes);
+    // the one that was crushed is slimmer, and runs out to a point
+    const crushed = cat.coat === "calico" && !l.fore && l.right,
+      k = build.paw;
     clay.ball(
-      add(add(e, l.toes, 2.5), top, -0.3),
+      add(add(e, l.toes, crushed ? 2.8 : 2.5), top, -0.3),
       l.toes,
       top,
       cross(top, l.toes),
-      [6.1, 3.9 + fat * 0.3, 4.9 + fat * 0.35],
+      crushed
+        ? [6.7 * k, 3.6 * k, 3.5 * k]
+        : [6.1 * k, (3.9 + fat * 0.3) * k, (4.9 + fat * 0.35) * k],
       10,
       14,
       {
         patch: patches[l.fore ? (l.right ? "pawFR" : "pawFL") : l.right ? "pawHR" : "pawHL"],
         id: (l.fore ? 9 : 11) + (l.right ? 0 : 1),
         floor,
-        shade: mix(1, shade, 0.5),
+        dry: [0.7, 1],
       },
-      3.4 + fat * 0.3,
+      (3.4 + fat * 0.3) * k,
     );
   };
   const near = Math.cos(bones.phi) >= 0,
@@ -151,8 +185,28 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       patch: patches.tail,
       id: 13,
       puff: puff * 1.2,
+      dry: [0, 1],
     });
   }
   cuts.tail = [at, start()];
+  Object.assign(cuts, head(cat, clay, bones.head, bones.phi));
+  cuts.all = [cuts.far[0], start()];
+  at = start();
+  if (cat.hand.hair) {
+    const [long, wide, lift] = cat.hand.hair;
+    for (const q of [...clay.parts]) {
+      const { patch } = q,
+        paw = q.id >= 9 && q.id <= 12;
+      if (paw || patch === patches.earIn) continue;
+      if (patch === patches.earOut) clay.hair(q, 1, [long * 0.45, wide * 0.7, lift * 0.7]);
+      else if (patch === patches.face)
+        clay.hair(q, 1, [long * 0.6, wide * 0.8, lift * 0.8], 1, (i) => (i > 7 ? 1 : 0));
+      else if (patch === patches.nape) clay.hair(q, -1, [long * 0.7, wide * 0.8, lift]);
+      else if (q.id > 2 && q.id < 9) clay.hair(q, 1, [long * (q.id < 5 ? 0.9 : 0.55), wide * 0.85, lift * 0.8]);
+      else if (q.id === 13) clay.hair(q, 1, [long * 1.15, wide, lift * 1.2], 2);
+      else clay.hair(q, -1, [long, wide, lift], 2);
+    }
+  }
+  cuts.hair = [at, start()];
   return cuts;
 }

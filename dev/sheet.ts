@@ -28,13 +28,17 @@ const all: Record<string, Shape> = {
   run: { ...gait(0.2, 1, 0.5) },
   wrapped: { ...poses.sit, wrap: 1 },
 };
+// ?wrap=6: every pose once, seen from the first angle, side by side
+const wrap = Number(q.get("wrap") ?? 0);
 const rows = (q.get("poses") ?? "stand,walk1,walk2,sit,crouch,loaf,front,groom,stretch,peer,rear")
   .split(",")
   .filter((n) => all[n]);
 const grid = document.getElementById("grid")!;
-grid.style.gridTemplateColumns = `18px repeat(${angles.length}, ${W}px)`;
-grid.append(document.createElement("div"));
-for (const a of angles) {
+grid.style.gridTemplateColumns = wrap
+  ? `repeat(${wrap}, 18px ${W}px)`
+  : `18px repeat(${angles.length}, ${W}px)`;
+if (!wrap) grid.append(document.createElement("div"));
+for (const a of wrap ? [] : angles) {
   const h = document.createElement("div");
   h.className = "h";
   h.textContent = `${a}°`;
@@ -56,6 +60,7 @@ for (const name of rows) {
     const c = cv.getContext("2d")!,
       cat = new Cat(coat),
       phi = (deg * Math.PI) / 180;
+    if (!q.has("old")) cat.style = (q.get("style") ?? "pencil") as typeof cat.style;
     cat.set(all[name]);
     cat.time = 1.3;
     cat.turn = Math.cos(phi);

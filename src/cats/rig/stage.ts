@@ -4,31 +4,39 @@
  * seen past the edge of the real one: it is there where a limb stands clear of her and runs out by
  * itself where the limb grows into her. One small WebGL canvas for all cats, copied onto theirs.
  */
+import type { Hand } from "./look";
+import { SHEET } from "./patches";
 import { type Clay, STRIDE, type V3 } from "./solid";
 
 const VERTEX = `#version 300 es
-in vec3 p,n;in vec2 t;in vec3 e;
-uniform vec4 V;uniform vec4 A;uniform vec4 B;uniform vec4 W;
-out vec2 u;out vec3 g;
+in vec3 p,n;in vec2 t;in vec4 e;
+uniform vec4 V;uniform vec4 A;uniform vec4 B;uniform vec4 W;uniform vec4 K;
+out vec2 u;out vec4 g;out vec3 f;
 vec3 see(vec3 v){float x=v.x*V.x-v.z*V.y,d=v.x*V.y+v.z*V.x;return vec3(x,v.y*V.z+d*V.w,d*V.z-v.y*V.w);}
 void main(){
 float k=W.y+e.z*2.4;
 vec3 q=see(p),m=see(n);
 vec2 s=t*vec2(71.,83.);
-q.xy+=.24*vec2(sin(s.x+s.y*.6+k*7.),cos(s.y+s.x*.7+k*5.));
-float w=W.x*e.x*(1.+.3*sin(s.x*.55+k*3.)*cos(s.y*.5+k));
+q.xy+=K.w*.24*vec2(sin(s.x+s.y*.6+k*7.),cos(s.y+s.x*.7+k*5.));
+float w=W.x*e.x*(1.+.3*K.w*sin(s.x*.55+k*3.)*cos(s.y*.5+k));
 if(W.x>0.)q.xy+=m.xy*w+W.zw;
 q.z+=W.x>0.?m.z*w:0.;
 vec2 o=vec2(A.x*q.x+A.z*q.y+B.x,A.y*q.x+A.w*q.y+B.y);
 gl_Position=vec4(o.x/B.z*2.-1.,1.-o.y/B.w*2.,-q.z/400.,1.);
-u=t;g=vec3(e.y,s.x*2.3+s.y*2.9+k*9.,0.);}`,
+u=t;f=m;g=vec4(e.y,s.x*2.3+s.y*2.9+k*9.,e.w,0.);}`,
   FRAGMENT = `#version 300 es
 precision highp float;
-in vec2 u;in vec3 g;uniform sampler2D T;uniform vec4 C;uniform vec4 S;out vec4 o;
-void main(){vec3 c=texture(T,u).rgb*g.x;
-if(C.a==0.){o=vec4(c,1.);return;}
-float d=S.a*(1.-smoothstep(.2,.34,dot(c,vec3(.3,.59,.11))));
-float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):.9+.1*sin(g.y));
+in vec2 u;in vec4 g;in vec3 f;uniform sampler2D T;uniform vec4 C;uniform vec4 S;uniform vec4 K;out vec4 o;
+float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float N(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(H(i),H(i+vec2(1,0)),q.x),mix(H(i+vec2(0,1)),H(i+1.),q.x),q.y);}
+void main(){vec3 c=texture(T,u).rgb*g.x;float l=dot(c,vec3(.3,.59,.11));vec2 h=u*vec2(${SHEET.join(".,")}.);
+if(C.a==0.){
+if(K.x>0.){float d=smoothstep(.42,1.,.5-.5*dot(normalize(f),vec3(-.32,-.82,.47)));
+c*=1.-K.x*.34*smoothstep(1.-d*1.5,1.25-d*1.5,.5+.5*sin((h.x*.85+h.y*1.2)*2.3+N(h*.45)*5.));}
+if(K.y>0.)c+=K.y*.2*(1.-smoothstep(.3,.7,l))*step(H(floor(h*4.)),g.z*g.z*(.35+.9*N(h*.5)));
+o=vec4(c,1.);return;}
+float d=S.a*(1.-smoothstep(K.z,K.z+.14,l));
+float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):min(1.,.9+.1*sin(g.y)*K.w));
 o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 
 export type RGB = [number, number, number];
@@ -37,12 +45,17 @@ export type RGB = [number, number, number];
 export const rgb = (hex: string): RGB =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
 
+/** Some corners of the clay, one after another. */
+export type Cut = readonly [from: number, to: number];
+
 export type Shot = {
   clay: Clay;
   /** Which corners of it: all of it, or some of its parts. */
-  from: number;
-  to: number;
+  cuts: Cut[];
+  /** And the hairs that stick out of her: no line goes round those. */
+  hair?: Cut;
   coat: HTMLCanvasElement;
+  hand: Hand;
   /** Her heading, and how far above her you are. */
   phi: number;
   above?: number;
@@ -54,7 +67,7 @@ export type Shot = {
   /** A paper-coloured edge all round, and nothing else. */
   halo?: RGB;
   /** What is already on the paper: only what is nearer than these is drawn. Corners of the same clay. */
-  behind?: [from: number, to: number];
+  behind?: Cut;
 };
 
 class Stage {
@@ -99,11 +112,11 @@ class Stage {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
       throw new Error(gl.getProgramInfoLog(program) ?? "no program");
     gl.useProgram(program);
-    for (const name of ["V", "A", "B", "W", "C", "S"])
+    for (const name of ["V", "A", "B", "W", "C", "S", "K"])
       this.at[name] = gl.getUniformLocation(program, name);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    [3, 3, 2, 3].reduce((o, size, i) => {
+    [3, 3, 2, 4].reduce((o, size, i) => {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, STRIDE * 4, o * 4);
       return o + size;
@@ -128,8 +141,8 @@ class Stage {
   /** Draws it onto `ctx`, wherever that is turned and moved to at the moment. */
   draw(ctx: CanvasRenderingContext2D, shot: Shot) {
     const gl = this.open();
-    if (!gl || gl.isContextLost() || shot.to <= shot.from) return;
-    const { clay, phi, above = 0, take, halo, behind } = shot,
+    if (!gl || gl.isContextLost()) return;
+    const { clay, phi, above = 0, take, halo, behind, hand, cuts, hair } = shot,
       { data, index } = clay,
       m = ctx.getTransform(),
       [c, s, ca, sa] = [Math.cos(phi), Math.sin(phi), Math.cos(above), Math.sin(above)],
@@ -138,17 +151,18 @@ class Stage {
       y0 = 1e9,
       x1 = -1e9,
       y1 = -1e9;
-    for (let i = shot.from; i < shot.to; i++) {
-      const o = index[i] * STRIDE,
-        x = data[o] * c - data[o + 2] * s,
-        y = data[o + 1] * ca + (data[o] * s + data[o + 2] * c) * sa,
-        X = m.a * x + m.c * y + m.e,
-        Y = m.b * x + m.d * y + m.f;
-      if (X < x0) x0 = X;
-      if (X > x1) x1 = X;
-      if (Y < y0) y0 = Y;
-      if (Y > y1) y1 = Y;
-    }
+    for (const [from, to] of hair ? [...cuts, hair] : cuts)
+      for (let i = from; i < to; i++) {
+        const o = index[i] * STRIDE,
+          x = data[o] * c - data[o + 2] * s,
+          y = data[o + 1] * ca + (data[o] * s + data[o + 2] * c) * sa,
+          X = m.a * x + m.c * y + m.e,
+          Y = m.b * x + m.d * y + m.f;
+        if (X < x0) x0 = X;
+        if (X > x1) x1 = X;
+        if (Y < y0) y0 = Y;
+        if (Y > y1) y1 = Y;
+      }
     const edge = (halo ? 7 : 4) * scale + 1;
     x0 = Math.max(0, Math.floor(x0 - edge));
     y0 = Math.max(0, Math.floor(y0 - edge));
@@ -171,13 +185,16 @@ class Stage {
     gl.uniform4f(at.V, c, s, ca, sa);
     gl.uniform4f(at.A, m.a, m.b, m.c, m.d);
     gl.uniform4f(at.B, m.e - x0, m.f - y0, w, h);
-    const go = (from: number, to: number) =>
-        gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2),
+    const { out, in: inside, again, rough } = hand.line,
+      ink = hand.eyes === "flat";
+    gl.uniform4f(at.K, hand.hatch, hand.dry, ink ? 0.62 : 0.2, rough);
+    const go = ([from, to]: Cut) =>
+        to > from && gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2),
       line = (width: number, take: number, dx: number, dy: number, ink: RGB, alpha: number, seam: number) => {
         gl.uniform4f(at.W, width, take, dx, dy);
         gl.uniform4f(at.C, ...ink, alpha);
         gl.uniform4f(at.S, ...shot.seam, seam);
-        go(shot.from, shot.to);
+        cuts.forEach(go);
       };
     if (halo) {
       gl.disable(gl.STENCIL_TEST);
@@ -193,7 +210,7 @@ class Stage {
         gl.colorMask(false, false, false, false);
         gl.uniform4f(at.W, 0, take, 0, 0);
         gl.cullFace(BACK(gl));
-        go(...behind);
+        go(behind);
         gl.colorMask(true, true, true, true);
       }
       // her fur first. wherever it is, a line is a line inside her
@@ -201,16 +218,21 @@ class Stage {
       gl.cullFace(BACK(gl));
       gl.uniform4f(at.W, 0, take, 0, 0);
       gl.uniform4f(at.C, 0, 0, 0, 0);
-      go(shot.from, shot.to);
+      cuts.forEach(go);
+      if (hair) {
+        gl.disable(gl.CULL_FACE);
+        go(hair);
+        gl.enable(gl.CULL_FACE);
+      }
       gl.enable(gl.BLEND);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
       gl.cullFace(FRONT(gl));
       gl.depthMask(false);
       gl.stencilFunc(gl.EQUAL, FREE, 3);
-      line(1.55, take, 0, 0, shot.lead, 1, 0);
-      line(1.95, take + 1.7, 0.25, -0.3, shot.lead, 0.8, 0); // and once more here and there, not quite on top of it
+      line(out, take, 0, 0, shot.lead, 1, 0);
+      if (again) line(out * 1.2, take + 1.7, 0.25, -0.3, shot.lead, again, 0); // and once more here and there, not quite on top of it
       gl.stencilFunc(gl.EQUAL, FREE | FUR, 3);
-      line(1.35, take, 0, 0, shot.lead, 0.95, 1);
+      line(inside, take, 0, 0, shot.lead, 0.95, 1);
       gl.depthMask(true);
     }
     ctx.save();

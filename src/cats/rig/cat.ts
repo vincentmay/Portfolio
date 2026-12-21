@@ -6,20 +6,22 @@
  * wobbly line, flat fur, and their own markings: those are what make it them.
  * Units: a standing cat is about 100 tall. y = 0 is the ground, up is negative.
  */
-import { type Pose, rest, type Shape } from "./poses";
+import { type Pose, poses, rest, type Shape } from "./poses";
 import { Pencil, poly, type Pt, sleeve } from "./pencil";
-import { builds, type Coat, inks, theme, type Theme } from "./look";
+import { buildOf, type Coat, hands, inkOf, type Style, theme, type Theme } from "./look";
 import { ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
 import { type Bones, skeleton } from "./bones";
 import { flesh } from "./flesh";
-import { coatOf, patches } from "./coat";
-import { rgb, seen, type Shot, stage } from "./stage";
+import { coatOf } from "./coat";
+import { patches } from "./patches";
+import { head } from "./skull";
+import { type Cut, rgb, seen, type Shot, stage } from "./stage";
 import { blend, Clay, cross, type V3 } from "./solid";
 import { fish, FISH } from "../fishy";
 import { drawBubble, wheels } from "./extras";
-import { drawHead } from "./head";
+import { drawFace } from "./head";
 import { paw } from "./legs";
 
 const { max, min, sin, abs, cos, PI } = Math;
@@ -86,6 +88,9 @@ export class Cat {
   emote?: { kind: Emote; age: number };
   /** At work: a black turtleneck and glasses for Marla, a pinstripe jacket and a red tie for Manuka. */
   dressed = false;
+  /** How they are drawn, unless somebody says otherwise. */
+  static style: Style = "pencil";
+  style: Style = Cat.style;
   constructor(
     readonly coat: Coat,
     public look: Theme = theme,
@@ -95,10 +100,29 @@ export class Cat {
     return this;
   }
   get build() {
-    return builds[this.coat];
+    return buildOf(this.coat, this.style);
   }
   get ink() {
-    return inks[this.coat];
+    return inkOf(this.coat, this.style);
+  }
+  get hand() {
+    return hands[this.style];
+  }
+  /** Which way her face is turned, on the paper: 0 is towards you, more than 0 to the right. */
+  get looks() {
+    const { yaw, pitch } = this.pose;
+    if (this.reversed) return { yaw: PI - yaw, pitch };
+    return { yaw: this.round ? yaw : max(-1.15, min(1.15, yaw)), pitch };
+  }
+  /** One like her, standing still, to be measured. */
+  private still() {
+    const cat = new Cat(this.coat, this.look);
+    cat.style = this.style;
+    cat.set(poses.stand);
+    cat.pose = cat.fitted();
+    cat.time = 0;
+    swingTail(cat);
+    return cat;
   }
 
   private fitted(): Pose {
@@ -188,8 +212,6 @@ export class Cat {
       this.view = { f: q, s: o };
       this.front = max(sq, 1 - Math.asin(f) / (PI / 2));
       this.behind = this.behind || o < 0;
-      p.headX *= q;
-      p.pX *= q; // her head and Fishy are on her middle line
     }
     if (p.over < 0.5) p.tuck *= 1 - unit((max(-p.hipY - p.hipR, -p.chestY - p.chestR) - 4) / 8); // nobody is a loaf before she is down
     if (p.tuck > 0 && p.over < 0.5)
@@ -223,7 +245,30 @@ export class Cat {
     const k = new Pencil(ctx, this.look.paper);
     k.seed(3);
     ctx.lineJoin = ctx.lineCap = "round";
-    drawHead(this, k, 0, 0, 1);
+    this.bust(k, 0, 0, 1);
+  }
+
+  /** Her head and nothing else. */
+  bust(k: Pencil, x: number, y: number, dir: number) {
+    const phi = PI / 2;
+    head(this, clay.clear(), [0, y, -x], phi);
+    stage().draw(k.c, { ...this.shot(phi), cuts: [[0, clay.corners]] });
+    drawFace(this, k, x, y, dir);
+  }
+
+  /** Everything about a drawing of her that is always the same. */
+  private shot(phi: number): Omit<Shot, "cuts"> {
+    const { line } = this.hand,
+      lead = line.lead ?? this.look.lead;
+    return {
+      clay,
+      coat: coatOf(this.coat, this.style, () => this.still()),
+      hand: this.hand,
+      phi,
+      take: this.style === "ink" ? 0 : Math.floor(this.time * 5) % 3,
+      lead: rgb(lead),
+      seam: rgb(line.seam?.[this.coat] ?? (this.coat === "calico" ? this.ink.seam : lead)),
+    };
   }
 
   /** Two paws holding on to an edge at y = 0, for looking over it. */
@@ -287,7 +332,6 @@ export class Cat {
       c.translate(-x, -y);
     }
     const bones = skeleton(this),
-      [RX, RY] = this.build.head,
       whirl = this.whirl,
       round = whirl && this.circling(bones, dir),
       { phi } = bones,
@@ -297,25 +341,10 @@ export class Cat {
     clay.clear().warp = round?.warp;
     const cuts = flesh(this, bones, tail, clay, floor),
       [hx, hy] = seen(bones.head, phi, above),
-      all = clay.corners,
-      shoot = (from: number, to: number, more: Partial<Shot> = {}) =>
-        stage().draw(c, {
-          clay,
-          from,
-          to,
-          coat: coatOf(this.coat),
-          phi,
-          above,
-          take: Math.floor(this.time * 5) % 3,
-          lead: rgb(this.look.lead),
-          seam: rgb(this.coat === "calico" ? this.ink.seam : this.look.lead),
-          ...more,
-        }),
-      head = (halo = false) => {
-        this.feet = feet;
-        drawHead(this, k, hx, hy, dir, halo);
-        this.feet = undefined;
-      };
+      { all, hair } = cuts,
+      shot = this.shot(phi),
+      shoot = (cuts: Cut[], more: Partial<Shot> = {}) =>
+        stage().draw(c, { ...shot, cuts, above, hair, ...more });
     if (round) c.translate(0, round.down);
     // the end of her tail, and how far it hangs down below her feet
     const now = c.getTransform(),
@@ -339,38 +368,40 @@ export class Cat {
       },
       across: V3 = [cos(phi), 0, -sin(phi)];
     clay.warp = undefined;
-    // what her body can be in front of: her head, and him
-    clay.ball(bones.head, across, [0, -1, 0], cross([0, -1, 0], across), [RX * 1.03, RY * 1.02, RX * 0.9], 12, 18, {
-      patch: patches.neck,
-      id: 0,
-    });
+    // what her body can be in front of: her face, and him
+    let held: Cut | undefined;
     if (this.prop === "front") {
       const [u, v] = [cos(p.pA) * dir, sin(p.pA)],
         along: V3 = [across[0] * u, v, across[2] * u],
-        out: V3 = [sin(phi), 0, cos(phi)];
+        out: V3 = [sin(phi), 0, cos(phi)],
+        from = clay.corners;
       clay.ball(bones.prop, along, cross(along, out), out, [FISH * 0.52, FISH * 0.27, 1], 8, 14, {
         patch: patches.neck,
         id: 0,
       });
+      held = [from, clay.corners];
     }
-    if (halo) {
-      shoot(0, all, { halo: rgb(this.look.paper) });
-      head(true);
-    }
+    if (halo) shoot([all], { halo: rgb(this.look.paper) });
     if (this.prop === "under") hold();
     if (this.cover || this.prop === "mid") {
-      shoot(...cuts.far);
+      shoot([cuts.far], { hair: undefined });
       if (this.cover) {
         c.save();
         this.cover(c);
         c.restore();
       } else hold();
-      shoot(cuts.far[1], all);
-    } else shoot(0, all);
+      shoot([[cuts.far[1], all[1]]]);
+    } else shoot([all]);
     if (p.blur > 0.5) wheels(this, k, phi);
-    head();
-    if (this.prop === "front") hold();
-    shoot(0, all, { behind: [all, clay.corners] });
+    this.feet = feet;
+    drawFace(this, k, hx, hy, dir, above);
+    this.feet = undefined;
+    const rest: Cut[] = [[all[0], cuts.skull[0]], cuts.ears];
+    shoot(rest, { behind: cuts.skull });
+    if (held) {
+      hold();
+      shoot([all], { behind: held });
+    }
     if (p.hum > 0.4) {
       const [x] = seen(bones.hip, phi);
       for (const s of [-1, 1])
@@ -464,7 +495,7 @@ export class Cat {
 
   /** Where her mouth is, in space, with her head at `head`. */
   lips(head: V3, phi = Math.acos(max(-1, min(1, this.turn))) * (this.away ? -1 : 1)): V3 {
-    const { yaw, pitch } = this.pose,
+    const { yaw, pitch } = this.looks,
       [RX, RY] = this.build.head,
       b = -0.56,
       d = 0.83,

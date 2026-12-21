@@ -20,7 +20,8 @@
  *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
  *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
  */
-import { theme, type Theme } from "./rig/look";
+import { hands, type Style, theme, type Theme } from "./rig/look";
+import { Cat } from "./rig/cat";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./impact";
@@ -102,6 +103,9 @@ export class Household {
     options.host.append(this.layer);
     this.perches = [...options.host.querySelectorAll<HTMLElement>("[data-perch]")];
     this.office = [...options.host.querySelectorAll<HTMLElement>("[data-dress]")];
+    // until one of the three ways to draw them is chosen: ?look=fur, pencil or ink on the dev server
+    const style = import.meta.env.DEV && new URLSearchParams(location.search).get("look");
+    if (style && style in hands) Cat.style = style as Style;
     const size = this.scale;
     this.marla = new Resident(this, "Marla", "tabby", size);
     this.manuka = new Resident(this, "Manuka", "calico", size);

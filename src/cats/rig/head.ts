@@ -1,55 +1,33 @@
-/** Her head and her face. */
+/** Her face. The head it is on is in skull.ts. */
 import type { Cat } from "./cat";
 import { type Pencil, poly, type Pt } from "./pencil";
 import { clamp01, rad, type Spot } from "./shapes";
+import { out, skin, turned } from "./skull";
 import { mix } from "../motion";
-import { seeded } from "../../lib/random";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
-import { collar, glasses } from "./outfit";
+import { glasses } from "./outfit";
 
-const { max, min, cos, sin, hypot, PI, atan2, abs } = Math;
+const { max, min, cos, sin, hypot, PI, abs } = Math;
 
-// --------------------------------------------------------------- head
-export function drawHead(
-  cat: Cat,
-  k: Pencil,
-  x: number,
-  y: number,
-  dir: number,
-  halo = false,
-  bare = false,
-) {
+// --------------------------------------------------------------- her face
+/** Her face, on a head whose middle is at (x, y): eyes, nose, mouth, whiskers, and whatever is in her mouth. Seen from `above`, in radians. */
+export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number, above = 0) {
   const { pose: p, look, build, coat, ink } = cat,
-    [RX, RY] = build.head,
     calico = coat === "calico",
-    ctx = k.c;
-  const round = cat.round,
-    yaw = round ? p.yaw : max(-1.05, min(1.05, p.yaw)),
-    rear = round && cos(yaw) < 0,
-    [cy, sy] = [cos(yaw), sin(yaw)],
-    [cp, sp] = [cos(p.pitch), sin(p.pitch)];
-  const turn = (a: number, b: number, c: number) => {
-    const y1 = b * cp + c * sp,
-      z1 = c * cp - b * sp;
-    return [a * cy + z1 * sy, y1, z1 * cy - a * sy];
-  };
+    ctx = k.c,
+    { yaw } = cat.looks,
+    [ca, sa] = [cos(above), sin(above)];
+  /** Where a place on her head is on the paper. Past the edge of her face it stays on the edge, unless it stands out from her (`r`). */
   const place = (lon: number, lat: number, r = 1): Pt => {
-    // turn() written out, without the arrays: this runs thousands of times per drawing
-    const la = lat * rad,
-      lo = lon * rad,
-      x = sin(lo) * cos(la) * r,
-      y = sin(la) * r,
-      z = cos(lo) * cos(la) * r,
-      z1 = z * cp - y * sp;
-    let a = x * cy + z1 * sy,
-      b = y * cp + z * sp;
-    if (z1 * cy - x * sy < 0 && r === 1) {
-      const l = hypot(a, b) || 1;
-      a /= l;
-      b /= l;
+    const v = out(lon, lat),
+      t = turned(cat, v);
+    let q = turned(cat, skin(cat, v));
+    if (t[2] < 0 && r === 1) {
+      const l = hypot(t[0], t[1]) || 1;
+      q = [(t[0] / l) * build.head[0], (t[1] / l) * build.head[1], 0];
     }
-    return [a * RX, -b * RY];
+    return [q[0] * r, -q[1] * r * ca + q[2] * r * sa];
   };
   const ring = (m: Spot, n = 22, jag = 0): Pt[] => {
     const c = cos(m.turn ?? 0),
@@ -64,412 +42,15 @@ export function drawHead(
     }
     return out;
   };
-  const gone = (lon: number, lat: number) =>
-    round &&
-    turn(sin(lon * rad) * cos(lat * rad), sin(lat * rad), cos(lon * rad) * cos(lat * rad))[2] <
-      0.04; // round the other side of her head
-  const spot = (
-      lon: number,
-      lat: number,
-      a: number,
-      b: number,
-      color: string,
-      turn = 0,
-      jag = 0.09,
-    ) => {
-      if (gone(lon, lat)) return;
-      ctx.fillStyle = color;
-      ctx.fill(poly(ring({ lon, lat, a, b, turn }, 28, jag)));
-    },
-    brush = (pts: Pt[], w: number, color: string) =>
-      pts.some(([a, b]) => gone(a, b))
-        ? undefined
-        : cat.lick(
-            k,
-            pts.map(([a, b]) => place(a, b)),
-            w,
-            color,
-          );
+  /** Round the other side of her head. */
+  const gone = (lon: number, lat: number) => turned(cat, out(lon, lat))[2] < 0.04;
+  if (cos(yaw) < -0.3) return;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.roll);
-  if (cat.dressed && !halo && !bare) collar(cat, k, RX, RY, yaw); // a head on its own, in a brawl, has no collar to wear
-
-  // Ears are cups on the side of the head that open forwards and outwards. Turn her head and
-  // the near one shows its inside in front of the skull, the far one slips behind it.
-  const ear = (side: number, front: boolean) => {
-    const back = side < 0 ? p.earL : p.earR,
-      w = side < 0 ? p.swL : p.swR,
-      cw = cos(w * 0.75),
-      sw = sin(w * 0.75),
-      [out, tall] = build.ear,
-      at = (a: Pt, b: Pt, v: number): Pt => [mix(a[0], b[0], v), mix(a[1], b[1], v)],
-      put = (a: number, b: number, c: number): Pt => {
-        const [u, v] = turn(a * side, b, c);
-        return [u * RX, -v * RY];
-      },
-      cup = (a: number, b: number, c: number) => {
-        const x = a - 0.53,
-          z = c + 0.06;
-        return put(0.53 + x * cw + z * sw, b - max(0, w) * 0.05, z * cw - x * sw - 0.06);
-      }; // the cup turns on its foot
-    const inner = cup(0.1, 0.9, 0.42),
-      outer = cup(0.93, 0.3, -0.1),
-      heel = cup(0.56, 0.66, -0.5),
-      tip = put(
-        out + back * 0.36 + w * 0.42 + p.sway * side * 0.4,
-        tall - back * 0.8 - max(0, w) * 0.46,
-        -0.06 - back * 0.5 - w * 0.1,
-      );
-    /** From a to b with a belly: cats' ears are leaves, not triangles. */
-    const curve = (a: Pt, b: Pt, belly: number, lean = 0.4): Pt[] => {
-      const m = at(a, b, lean),
-        l = hypot(b[0] - a[0], b[1] - a[1]) || 1,
-        q: Pt = [m[0] + ((b[1] - a[1]) / l) * belly, m[1] - ((b[0] - a[0]) / l) * belly];
-      return Array.from({ length: 8 }, (_, i): Pt => {
-        const t = i / 7,
-          v = 1 - t;
-        return [
-          v * v * a[0] + 2 * v * t * q[0] + t * t * b[0],
-          v * v * a[1] + 2 * v * t * q[1] + t * t * b[1],
-        ];
-      });
-    };
-    // Her ear stands on whichever two of its three corners are outermost as seen from the tip.
-    // When her head bobs, two corners can trade places; hand over between them gradually, or
-    // the foot of the ear jumps between frames and the ear seems to flick behind her head.
-    const slope = (q: Pt) => atan2(q[0] - tip[0], q[1] - tip[1]),
-      outermost = (s: number): Pt => {
-        const [a, b] = [inner, outer, heel].sort((u, v) => (slope(v) - slope(u)) * s);
-        return at(b, a, clamp01(0.5 + ((slope(a) - slope(b)) * s) / 0.4));
-      },
-      [l, r] = [outermost(-1), outermost(1)],
-      wide = hypot(r[0] - l[0], r[1] - l[1]),
-      fat = wide * -0.17,
-      foot = at(l, r, 0.5),
-      top = at(tip, foot, 0.05),
-      edge = [
-        ...curve(l, at(tip, l, 0.07), -fat).slice(0, 7),
-        at(tip, l, 0.07),
-        [top[0], top[1] - 1] as Pt,
-        at(tip, r, 0.07),
-        ...curve(at(tip, r, 0.07), r, -fat, 0.6).slice(1),
-      ];
-    const path = poly(
-      front
-        ? [...edge, ...curve(r, l, wide * -0.14, 0.5).slice(1, 7)]
-        : [at(l, [0, 0], 0.4), ...edge, at(r, [0, 0], 0.4)],
-    );
-    if (halo) return k.fill(path, 6.4);
-    const open =
-        side *
-        ((tip[0] - inner[0]) * (outer[1] - inner[1]) - (tip[1] - inner[1]) * (outer[0] - inner[0])),
-      fur = calico ? ink.base : ink.back;
-    cat.fur(k, path, fur);
-    if (open > 90 && !cat.reversed && !rear) {
-      // the inside stays inside: it starts above the fur at the foot of the ear and follows its edges
-      const [a, b] = side > 0 ? [inner, outer] : [outer, inner],
-        low = front ? 0.2 : 0.1,
-        p = at(at(a, b, 0.2), tip, low),
-        q = at(at(a, b, 0.82), tip, low),
-        head = at(tip, at(a, b, 0.5), 0.2),
-        w = hypot(q[0] - p[0], q[1] - p[1]);
-      const inside = poly([
-        ...(side > 0
-          ? [...curve(p, head, w * 0.15), ...curve(head, q, w * 0.15, 0.6)]
-          : [...curve(p, head, -w * 0.15), ...curve(head, q, -w * 0.15, 0.6)]),
-      ]);
-      ctx.save();
-      ctx.clip(path);
-      ctx.fillStyle = ink.ear;
-      ctx.fill(inside);
-      ctx.clip(inside);
-      k.shade(
-        inside,
-        [min(p[0], q[0], head[0]), head[1], w * 1.4, abs(p[1] - head[1]) + w * 0.4],
-        -1.2,
-        2.6,
-        0.8,
-        ink.deep,
-        0.4,
-      );
-      ctx.restore();
-      if (open > 240)
-        for (const [u, v, h, color] of [
-          [0.16, 0.3, 0.44, calico ? ink.glow : ink.white],
-          [0.34, 0.42, 0.34, calico ? ink.glow : ink.white],
-          [0.58, 0.55, 0.3, fur],
-          [0.8, 0.68, 0.34, fur],
-        ] as const) {
-          const s = side > 0 ? u : 1 - u,
-            e = side > 0 ? v : 1 - v;
-          cat.lick(
-            k,
-            [
-              at(at(a, b, s), tip, 0.05),
-              at(at(a, b, (s + e) / 2), tip, h * 0.6),
-              at(at(a, b, e), tip, h),
-            ],
-            2.3,
-            color,
-          );
-        } // tufts
-    }
-    k.line(edge, 1.5, look.lead, { wobble: 0.3 });
-  };
-  const behind = cat.reversed,
-    near = behind || rear ? 0 : yaw < -0.22 ? 1 : yaw > 0.22 ? -1 : 0;
-  if ((!behind && !rear) || halo)
-    for (const side of [-1, 1]) if (side !== near || halo) ear(side, false);
-  const skull: Pt[] = Array.from({ length: 48 }, (_, i) => {
-      const t = (i / 48) * PI * 2,
-        s = sin(t),
-        c = cos(t),
-        fluff = s > 0.1 && s < 0.66 && i % 2 ? 1.05 : 1,
-        // a round swelling low in one cheek, under the eye and clear of the ear
-        full =
-          p.cheek > 0.02
-            ? 1 +
-              p.cheek *
-                (7 / RX) *
-                Math.exp(-((((t > PI * 1.5 ? t - PI * 2 : t) - PI / 2 + p.side * 0.8) / 0.42) ** 4))
-            : 1;
-      return [c * RX * (1 + build.cheek * s) * fluff * full, s * RY * (s > 0 ? 0.95 : 1) * full];
-    }),
-    path = poly(skull);
-  if (halo) {
-    k.fill(path, 6.4);
-    ctx.restore();
-    return;
-  }
-  cat.fur(k, path, ink.base);
-  ctx.save();
-  ctx.clip(path);
-  if (behind) {
-    // the back of a head. nothing to see here
-    if (calico) {
-      // the same patches as when she turns: one big one behind one ear, a little one low on the other side
-      const r = seeded(4);
-      for (const [from, to, low, high, n] of [
-        [0.15, 0.95, -0.3, 0.75, 40],
-        [-0.85, -0.45, 0.45, 0.95, 10],
-      ])
-        for (let i = 0; i < n; i++) {
-          const t = r(),
-            x = mix(from, to, t) * RX,
-            half = ((high - low) / 2) * Math.sqrt(max(0.12, 1 - (2 * t - 1) ** 2)),
-            y = RY * ((low + high) / 2 + (r() * 2 - 1) * half);
-          cat.lick(
-            k,
-            [
-              [x * 0.97, y - 6 - r() * 3],
-              [x, y - 1],
-              [x * 1.02 + r() * 2 - 1, y + 5],
-            ],
-            2.8 + r() * 1.6,
-            i % 6 === 5 ? ink.base : [ink.warm, ink.deep, ink.warm, ink.soft][i % 4],
-          );
-        }
-    } // black on top. from between her ears down to her neck it is ginger with black running through it
-    else
-      for (const x of [-9, -3, 3, 9])
-        cat.lick(
-          k,
-          [
-            [x * 0.8, -RY * 0.9],
-            [x, -RY * 0.2],
-            [x * 1.3, RY * 0.5],
-          ],
-          3.4,
-          ink.dark,
-        );
-    ctx.beginPath();
-    const r = seeded(9);
-    for (let i = 0; i < 26; i++) {
-      const a = (r() - 0.5) * RX * 1.6,
-        q = (r() - 0.6) * RY * 1.4;
-      ctx.moveTo(a, q);
-      ctx.lineTo(a * 1.06, q + 5 + r() * 4);
-    }
-    ctx.strokeStyle = calico ? ink.hint : ink.dark;
-    ctx.lineWidth = 0.8;
-    ctx.globalAlpha = 0.5;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.restore();
-    k.line(skull, calico ? 1 : 1.6, look.lead, { closed: true, wobble: 0.45, passes: 2 });
-    for (const side of [-1, 1]) ear(side, true);
-    ctx.restore();
-    return;
-  }
-  if (calico) {
-    // black cap, apricot round one eye, a pale stripe down the nose, white chin
-    spot(0, -56, 58, 30 + p.pads * 3, ink.white);
-    spot(26, -22 + p.pads, 20 + p.pads * 2, 13 + p.pads * 2, ink.white, 0.5);
-    spot(-20, -26, 20, 10, ink.white, -0.4);
-    spot(-35, 4, 25, 30, ink.warm, 0.12);
-    spot(-58, -22, 13, 15, ink.base);
-    spot(-44, 36, 14, 8, ink.base, 0.5);
-    spot(-1, 10, 4.5, 33, ink.glow, 0.05);
-    spot(1, -14, 7, 11, ink.glow);
-    brush(
-      [
-        [16, 52],
-        [15, 36],
-        [20, 24],
-      ],
-      3.2,
-      ink.warm,
-    );
-    brush(
-      [
-        [-12, 62],
-        [-15, 46],
-        [-12, 34],
-      ],
-      3,
-      ink.warm,
-    );
-    brush(
-      [
-        [58, 0],
-        [54, -12],
-        [44, -24],
-      ],
-      3,
-      ink.warm,
-    );
-    spot(28, -58, 10, 7, ink.warm);
-    spot(0, -24, 10, 9, ink.white, 0, 0.04);
-    spot(-19, -22, 7, 7.5, ink.base, 0.35, 0.05); // the smudge, beside her nose and not on it
-  } else {
-    spot(0, 62, 70, 26, ink.back);
-    spot(-42, -18, 17, 11, ink.soft, 0.3);
-    spot(42, -18, 17, 11, ink.soft, -0.3);
-    spot(0, -2, 8, 22, ink.warm);
-    spot(0, -55, 46, 24, ink.white);
-    for (const s of [-12, 12])
-      spot(
-        s * (1 + p.pads * 0.12),
-        -33,
-        13 * (1 + p.pads * 0.22),
-        9 * (1 + p.pads * 0.3),
-        ink.white,
-      );
-    for (const s of [-1, 1]) {
-      brush(
-        [
-          [s * 6, 78],
-          [s * 5, 52],
-          [s * 9, 26],
-        ],
-        4,
-        ink.dark,
-      );
-      brush(
-        [
-          [s * 17, 72],
-          [s * 19, 50],
-          [s * 27, 34],
-        ],
-        4,
-        ink.dark,
-      );
-      brush(
-        [
-          [s * 40, 2],
-          [s * 58, -2],
-          [s * 80, 8],
-        ],
-        3.6,
-        ink.dark,
-      );
-      brush(
-        [
-          [s * 44, -18],
-          [s * 60, -20],
-          [s * 78, -10],
-        ],
-        3.2,
-        ink.dark,
-      );
-      spot(s * 25, 18, 15, 5, ink.soft, s * -0.12);
-    }
-  }
-  if (round) {
-    /* the back of her: black, with one big ginger patch that runs on from round her apricot eye,
-       back past that ear to her nape, and a small one low on the other side. brindled: ginger with
-       black running through it, and lopsided, the way a calico is */ if (calico) {
-      // one solid patch, made of a few overlapping ones so that it turns away bit by bit, with black
-      // and deep ginger running through it the way the hair lies
-      for (const [lon, lat, a, b, turn] of [
-        [-70, 4, 22, 30, 0.1],
-        [-96, 12, 15, 20, 0.2],
-        [-118, -6, 9, 11, 0.3],
-        [156, -40, 8, 7, -0.3],
-      ])
-        spot(lon, lat, a, b, ink.warm, turn, 0.07);
-      // a few licks of deeper ginger, lying back the way the hair does, and one of black
-      const r = seeded(4);
-      for (let i = 0; i < 7; i++) {
-        const t = (i + r() * 0.6) / 7,
-          lon = mix(-72, -124, t),
-          lat = mix(22, -18, t) + (r() * 2 - 1) * 10,
-          lean = (r() * 2 - 1) * 5;
-        brush(
-          [
-            [lon - lean, lat + 10],
-            [lon, lat],
-            [lon + lean * 0.6, lat - 9 - r() * 4],
-          ],
-          1.4 + r() * 1.2,
-          i === 4 ? ink.base : ink.deep,
-        );
-      }
-    } else
-      for (const lon of [120, 145, 168, -168, -145, -120])
-        brush(
-          [
-            [lon, 62],
-            [lon, 30],
-            [lon, -18],
-          ],
-          3.6,
-          ink.dark,
-        );
-  }
-  const comb = (n: number, seed: number, color: string, lon: Pt, lat: Pt, alpha: number) => {
-    const r = seeded(seed);
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = mix(lon[0], lon[1], r()) * (round ? 1 + clamp01((abs(yaw) - 0.9) / 1.3) : 1),
-        b = mix(lat[0], lat[1], r());
-      if (gone(a, b)) continue;
-      const l = hypot(a, b + 24) || 1,
-        q = 7 + r() * 8;
-      ctx.moveTo(...place(a, b));
-      ctx.lineTo(...place(a + (a / l) * q, b + ((b + 24) / l) * q));
-    }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 0.8;
-    ctx.globalAlpha = alpha;
-    ctx.stroke();
-    ctx.globalAlpha = 1;
-  }; // away from the nose, the way it grows
-  comb(26, 3, calico ? ink.hint : ink.dark, [-88, 88], [14, 76], calico ? 0.65 : 0.4);
-  if (calico) {
-    comb(13, 5, ink.deep, [-54, -18], [-14, 32], 0.8);
-    comb(8, 6, ink.soft, [-30, 30], [-62, -40], 0.8);
-  } else comb(10, 5, ink.dark, [-70, 70], [-30, 6], 0.3);
-  ctx.restore();
-  if (calico) k.line(skull.slice(2, 23), 1.5, ink.seam, { wobble: 0.2, passes: 1 });
-  k.line(skull, calico ? 1 : 1.6, look.lead, { closed: true, wobble: 0.45, passes: 2 });
-  if (near) ear(near, true);
-  if (rear) for (const side of [-1, 1]) ear(side, true);
-
   // Eyes. Lids only ever come down evenly, so nobody looks cross.
   for (const side of [-1, 1]) {
-    if (round && cos(yaw + side * build.gap * rad) < 0.16) continue;
+    if (cos(yaw + side * build.gap * rad) < 0.16) continue;
     const peeking = p.one > 0.3 && side === (yaw >= 0 ? 1 : -1),
       lon = side * build.gap,
       lat = 1,
@@ -483,15 +64,25 @@ export function drawHead(
       ),
       onDark = calico && side > 0,
       lid = onDark ? ink.glow : look.lead;
+    const eyes = cat.hand.eyes;
     if (open > 0.16) {
       const a = build.eye[0] * big,
         b = build.eye[1] * big,
         tall = b * mix(0.4, 1, open),
-        e = ring({ lon, lat, a, b: tall }, 22),
+        // a real one is an almond: its outer corner is higher, its inner corner runs down towards her nose
+        e = ring({ lon, lat, a, b: tall }, 26).map((q, i): Pt => {
+          if (eyes !== "real") return q;
+          const u = cos((i / 26) * PI * 2) * side,
+            v = sin((i / 26) * PI * 2);
+          return place(
+            lon + u * a * side * (u < 0 ? 1.12 : 1.02),
+            lat + v * tall * (1 - 0.16 * u * u) + u * tall * 0.2 - (u < -0.8 ? (-u - 0.8) * tall * 0.7 : 0),
+          );
+        }),
         q = poly(e);
-      if (onDark) {
+      if (onDark && eyes === "round") {
         ctx.strokeStyle = ink.glow;
-        ctx.lineWidth = 2.8;
+        ctx.lineWidth = 2.4;
         ctx.stroke(q);
       }
       if (hot > 0.05) {
@@ -502,6 +93,18 @@ export function drawHead(
       } // it glows through the fur
       ctx.fillStyle = p.wide > 0.5 ? look.paper : ink.eye;
       ctx.fill(q);
+      if (eyes === "real" && p.wide < 0.5) {
+        // paler round the pupil, darker towards the edge and under her lid
+        const [x, y] = place(lon, lat),
+          [, top] = place(lon, lat + tall),
+          far = Math.abs(top - y) * 1.15,
+          g = ctx.createRadialGradient(x, y + far * 0.18, far * 0.2, x, y, far);
+        g.addColorStop(0, "#fbf7d866");
+        g.addColorStop(0.55, "#fbf7d800");
+        g.addColorStop(1, "#4b5a2c88");
+        ctx.fillStyle = g;
+        ctx.fill(q);
+      }
       if (hot > 0.05) {
         ctx.globalAlpha = hot;
         ctx.fillStyle = LASER;
@@ -589,7 +192,11 @@ export function drawHead(
         k.line(cut.slice(2), 2.2, look.lead, { passes: 1, wobble: 0.15 });
       }
       ctx.restore();
-      k.line(e, 1.4, look.lead, { closed: true, wobble: 0.2 });
+      if (eyes === "round") k.line(e, 1.4, look.lead, { closed: true, wobble: 0.2 });
+      else if (eyes === "real") {
+        k.line(e, 1, look.lead, { closed: true, wobble: 0.15 });
+        k.line(side > 0 ? e.slice(0, 15) : [...e.slice(0, 15)].reverse(), 1.7, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
+      }
     } else {
       const up = p.happy > 0.5 ? 1 : -1;
       k.line(
@@ -606,33 +213,41 @@ export function drawHead(
       );
     }
   }
-  if (cat.dressed && !calico && !(round && cos(yaw) < 0.12)) glasses(cat, k, { place, gone, yaw });
+  if (cat.dressed && !calico && cos(yaw) > 0.12) glasses(cat, k, { place, gone, yaw });
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
+  const fine = cat.hand.eyes === "real",
+    many = fine ? 5 : 3;
   for (const s of [-1, 1])
     if (cos(yaw + s * 0.6) > 0.04)
-      for (const [i, l] of [-20, -27, -34].entries()) {
-        const f = p.fan,
+      for (let n = 0; n < many; n++) {
+        const i = (n / (many - 1)) * 2,
+          l = -20 - i * 7,
+          f = p.fan,
           shut = max(0, -f),
-          a = place(s * (34 + p.pads * 3), l),
-          b = place(
+          root = place(s * (30 + (n % 2) * 6 + p.pads * 3), l),
+          tip = place(
             s * (70 - f * (f > 0 ? 12 : 34)) + p.sway * 46,
             l + 6 - i * 7 * (1 + f * 0.55) + max(0, f) * 14 - p.droop * 15,
-            (calico ? 1.85 : 1.5) * (1 - shut * 0.24),
+            (calico ? 1.95 : fine ? 1.8 : 1.5) * (fine ? 1.12 - (n % 2) * 0.16 : 1) * (1 - shut * 0.24),
           ),
           w: Pt[] = [
-            a,
-            [(a[0] + b[0]) / 2 - s * shut * 2, (a[1] + b[1]) / 2 - 3 - max(0, f) * 2 - p.droop * 2],
-            b,
-          ];
-        k.line(w, calico ? 1.9 : 0.9, look.lead, {
+            root,
+            [
+              (root[0] + tip[0]) / 2 - s * shut * 2,
+              (root[1] + tip[1]) / 2 - 3 - max(0, f) * 2 - p.droop * 2,
+            ],
+            tip,
+          ],
+          pale = calico || fine;
+        k.line(w, pale ? (fine ? 1.1 : 1.5) : 0.9, look.lead, {
           passes: 1,
-          alpha: calico ? 0.42 : 0.6,
+          alpha: pale ? (fine ? 0.4 : 0.45) : 0.6,
           wobble: 0.2,
         });
-        if (calico) k.line(w, 1, "#fffdf6", { passes: 1, alpha: 1, wobble: 0.2 });
+        if (pale) k.line(w, fine ? 0.6 : 0.8, "#fffdf6", { passes: 1, alpha: 1, wobble: 0.2 });
       }
 
-  if (round && cos(yaw) < 0.12) {
+  if (cos(yaw) < 0.12) {
     ctx.restore();
     return;
   }

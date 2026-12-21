@@ -4,7 +4,6 @@ import { box, Pencil, poly, type Pt } from "./pencil";
 import { paw } from "./legs";
 import { fish, FISH } from "../fishy";
 import { rest } from "./poses";
-import { drawHead } from "./head";
 
 const { min, sin, abs, PI, cos } = Math;
 
@@ -70,7 +69,7 @@ export function drawBrawl(cat: Cat, ctx: CanvasRenderingContext2D, t: number) {
       earL: 0.5,
       earR: 0.5,
     };
-    drawHead(cat, k, 0, 0, side, false, true);
+    cat.bust(k, 0, 0, side);
     c.restore();
   }
   const n = 11,
