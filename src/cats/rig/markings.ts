@@ -276,7 +276,7 @@ function marlaHead(lon: number, lat: number, r: Dice, fine: number): Colour {
     for (const [i, l] of lines.entries()) if (v > [8, -4, 0][i] && abs(x - l) < w + n * 2) return "dark";
     if (v > 40 + n * 30 && x < 60) return "dark";
   }
-  if (is(oval(lon, lat, -104, -24, 8, 13, 0.4))) return "white"; // one white tuft behind her right cheek, for no reason
+  if (is(oval(lon, lat, -104, -28, 4, 8, 0.4))) return "glow"; // one pale tuft behind her right cheek, for no reason
   if (x > 100) {
     if (x > 166 + n * 20) return "dark";
     const f = ((x + lat * 0.25) / 17) % 1;
