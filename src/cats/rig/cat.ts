@@ -65,6 +65,7 @@ export class Cat {
   ox = 0;
   oy = 0;
   flickIn = 2;
+  /** What is loose on her: how far her tie has swung forwards, in radians, and how far her belly hangs down. */
   slack: Pt = [0, 0];
   slackV: Pt = [0, 0];
   /** How much her front paws stay level with the ground while the rest of her is tipped over, 0 to 1. */
@@ -253,7 +254,7 @@ export class Cat {
       phi,
       take: Math.floor(this.time * 5) % 3,
       lead: rgb(this.look.lead),
-      seam: rgb(this.coat === "calico" ? this.ink.seam : this.look.lead),
+      seam: rgb(this.coat === "calico" ? this.ink.seam : this.dressed ? "#6f6862" : this.look.lead),
     };
   }
 

@@ -36,4 +36,7 @@ export const patches = {
   earIn: cut(182, 146, 24, 26),
 } as const;
 
+/** What her tie is cut from, on the coat with her clothes. */
+export const ribbon = cut(75, 66, 26, 20);
+
 export type Where = keyof typeof patches;

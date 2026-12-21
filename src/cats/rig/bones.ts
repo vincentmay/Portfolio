@@ -426,9 +426,7 @@ function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number, leads: numb
   return line.map((at, i): Ring => {
     const t = i / n,
       f = frame(unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])), leads * (1 - t)),
-      // the collar of her turtleneck is rolled down once
-      roll = cat.dressed && cat.coat === "tabby" ? 2.6 * exp(-(((t - 0.6) / 0.16) ** 4)) : 0,
-      r = (mix(R * 0.84, max(8.4, R * 0.7), t) + roll) * (i === 0 || i === n ? 0.02 : 1);
+      r = mix(R * 0.84, max(8.4, R * 0.7), t) * (i === 0 || i === n ? 0.02 : 1);
     return { at, up: f.up, out: f.out, top: r, low: r * mix(1.02, 1, sq), wide: r * 0.94 };
   });
 }

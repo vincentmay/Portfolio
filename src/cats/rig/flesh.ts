@@ -4,6 +4,7 @@ import type { Cat } from "./cat";
 import { patches } from "./patches";
 import { head } from "./skull";
 import { clamp01, mix } from "../motion";
+import { hangTie, putOn } from "./outfit";
 import { girth } from "./tail";
 import {
   add,
@@ -235,13 +236,16 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
           ],
       5,
     );
-    clay.tube(closed(wrapped(line, front)), 12, {
-      patch: patches[l.fore ? (l.right ? "foreR" : "foreL") : l.right ? "hindR" : "hindL"],
-      id: (l.fore ? 5 : 7) + (l.right ? 0 : 1),
-      floor,
-      shade,
-      grows: (t) => (t - 0.12) / 0.3,
-    });
+    const rings = closed(wrapped(line, front)),
+      skin = {
+        patch: patches[l.fore ? (l.right ? "foreR" : "foreL") : l.right ? "hindR" : "hindL"],
+        id: (l.fore ? 5 : 7) + (l.right ? 0 : 1),
+        floor,
+        shade,
+        grows: (t: number) => (t - 0.12) / 0.3,
+      };
+    clay.tube(rings, 12, skin);
+    if (l.fore) putOn(cat, clay, "fore", rings, 12, skin);
     const top = square(l.top, l.toes);
     // the one that was crushed is slimmer, and runs out to a point
     const crushed = cat.coat === "calico" && !l.fore && l.right,
@@ -278,8 +282,12 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
     grows: bristles ? (_, round) => abs(round - 0.5) * 8 - 1 : undefined,
   });
   clay.tube(bones.neck, 16, { patch: patches.neck, id: 2 });
+  putOn(cat, clay, "trunk", bones.trunk, 24, { patch: patches.trunk, id: 1, floor });
+  putOn(cat, clay, "neck", bones.neck, 16, { patch: patches.neck, id: 2 });
+  hangTie(cat, clay, bones, floor);
   if (bristles)
-    bristle(clay, bones.trunk.slice(4, -5), view, {
+    // not through her clothes
+    bristle(clay, bones.trunk.slice(4, cat.dressed ? 10 : -5), view, {
       patch: patches.trunk,
       id: 1,
       long: bristles * 0.72,
