@@ -170,6 +170,7 @@ export const poses = {
     hook: -4,
     tuck: 1,
     open: 0.8,
+    wrap: 1,
   },
   sleep: {
     hipX: -20,

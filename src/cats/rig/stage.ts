@@ -9,14 +9,14 @@ import { SHEET } from "./patches";
 import { type Clay, STRIDE, type V3 } from "./solid";
 
 const VERTEX = `#version 300 es
-in vec3 p,n;in vec2 t;in vec4 e;
+in vec3 p,n;in vec2 t;in vec4 e;in float r;
 uniform vec4 V;uniform vec4 A;uniform vec4 B;uniform vec4 W;uniform vec4 K;
 out vec2 u;out vec4 g;out vec3 f;
 vec3 see(vec3 v){float x=v.x*V.x-v.z*V.y,d=v.x*V.y+v.z*V.x;return vec3(x,v.y*V.z+d*V.w,d*V.z-v.y*V.w);}
 void main(){
 float k=W.y+e.z*2.4;
 vec3 q=see(p),m=see(n);
-vec2 s=t*vec2(71.,83.);
+vec2 s=vec2(t.x,r)*vec2(71.,83.);
 q.xy+=K.w*.24*vec2(sin(s.x+s.y*.6+k*7.),cos(s.y+s.x*.7+k*5.));
 float w=W.x*e.x*(1.+.3*K.w*sin(s.x*.55+k*3.)*cos(s.y*.5+k));
 if(W.x>0.)q.xy+=m.xy*w+W.zw;
@@ -104,7 +104,7 @@ class Stage {
       gl.compileShader(s);
       gl.attachShader(program, s);
     }
-    ["p", "n", "t", "e"].forEach((name, i) => gl.bindAttribLocation(program, i, name));
+    ["p", "n", "t", "e", "r"].forEach((name, i) => gl.bindAttribLocation(program, i, name));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
       throw new Error(gl.getProgramInfoLog(program) ?? "no program");
@@ -113,7 +113,7 @@ class Stage {
       this.at[name] = gl.getUniformLocation(program, name);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    [3, 3, 2, 4].reduce((o, size, i) => {
+    [3, 3, 2, 4, 1].reduce((o, size, i) => {
       gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(i, size, gl.FLOAT, false, STRIDE * 4, o * 4);
       return o + size;

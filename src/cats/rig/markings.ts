@@ -137,7 +137,7 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
   // when she sits it looks like a zipper, or a tie
   if (p.part === "trunk" && a > 0.42 && (up < -0.3 || p.front > 0.3)) {
     const down = a > 0.98 ? clamp01((0.66 - h) / 0.28) * 0.4 : 0.4 + (0.98 - a),
-      half = 0.18 * min(1, down * 6) * min(1, (0.98 - down) * 3.4);
+      half = 0.18 * min(1, down * 6) * min(1, (0.86 - down) * 2.4);
     if (z < half + n * 0.02) return "base";
   }
   const own = p.part === "neck" || a > 0.94;

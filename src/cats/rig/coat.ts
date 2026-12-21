@@ -123,6 +123,14 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
     c.fill();
   };
 
+  /** The two long edges of a patch meet under her belly: past either one, the other side goes on. */
+  const joined = (x: number, y: number, w: number, h: number) => {
+    for (const [from, to] of [
+      [y + h - 1, y - 1],
+      [y, y + h],
+    ])
+      c.drawImage(sheet, x * FINE, from * FINE, w * FINE, FINE, x, to, w, 1);
+  };
   for (const [index, where] of (Object.keys(patches) as Where[]).entries()) {
     const patch = patches[where],
       [x, y, w, h] = [patch[0] * SHEET[0], patch[1] * SHEET[1], patch[2] * SHEET[0], patch[3] * SHEET[1]],
@@ -207,10 +215,9 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
     if (fur) {
       // cloth has edges, and is woven: the shape of it first, and then a pencil over it
       const at = (u: number, v: number) => (look(u, v) ? wears(coat, spot) : undefined);
-      // a little past the edges, which meet under her belly
-      for (let v = -0.8; v < h + 0.8; v += 0.4)
+      for (let v = 0; v < h; v += 0.4)
         for (let u = 0; u < w; u += 0.4) {
-          const what = at((u + 0.2) / w, max(0, min(0.999, (v + 0.2) / h)));
+          const what = at((u + 0.2) / w, min(0.999, (v + 0.2) / h));
           if (!what) continue;
           c.fillStyle = what;
           c.fillRect(x + u, y + v, 0.45, 0.45);
@@ -224,6 +231,7 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
         hair([x + u * w, y + v * h], [0.8, 0.6], l, 0.55, 0);
       }
       c.restore();
+      joined(x, y, w, h);
       continue;
     }
     for (let v = 0; v < h; v += 2)
@@ -266,6 +274,7 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
       );
     }
     c.restore();
+    if (!round && !part.disc) joined(x, y, w, h);
     if (kind === "paw") toes(c, cat, where, [x, y, w, h]);
   }
   return sheet;

@@ -800,7 +800,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
             : resident.phi < -0.1
               ? -PI
               : PI,
-      w = resident.mode !== "ground" ? 22 : resident.act === "run" ? 24 : marla ? 7.5 : 9.5,
+      w = resident.mode !== "ground" ? 22 : resident.act === "run" ? 20 : marla ? 6 : 7.4,
       x = resident.phi - to,
       m = (resident.phiV + w * x) * dt,
       e = Math.exp(-w * dt);
@@ -811,6 +811,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.phi = resident.view;
     resident.phiV = 0;
   }
+  cat.wheel = { heading: resident.phi, speed: resident.mode === "ground" ? resident.phiV : 0 };
   cat.turn = Math.cos(resident.phi);
   if (abs(cat.turn) > 0.999) cat.turn = sign(cat.turn);
   cat.away = sin(resident.phi) < -0.03;

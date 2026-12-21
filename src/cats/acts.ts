@@ -251,7 +251,7 @@ export const rates: Partial<Record<keyof Pose, number>> = {
   lock: 14,
   awe: 16,
   lie: 8.5,
-  square: 13,
+  square: 5,
   haunch: 12,
   tuck: 10,
   over: 13,

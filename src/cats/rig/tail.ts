@@ -257,7 +257,9 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
       k = wraps > 0.002 ? ease(wraps * 1.9 - t * 0.9) : 0,
       d = k ? unit(blend(free(i), round[i], k)) : free(i),
       from = line[i];
-    let q = add(from, d, step);
+    // round her, it comes down from her rump and lies on the ground
+    const falls = k && grounded ? (-w * 0.85 - from[1]) * 0.09 * k : 0;
+    let q = add(from, falls ? unit([d[0], d[1] + falls, d[2]]) : d, step);
     if (grounded && q[1] > -w) {
       // it lies on the ground, at full length
       const y = -w - from[1],

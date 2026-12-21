@@ -49,8 +49,8 @@ export type Skinned = {
   grows?: (along: number, round: number) => number;
 };
 
-/** A place, the way out of her there, where that is on her coat, and line, shade, number and how much of the line inside her there is. */
-export const STRIDE = 12;
+/** A place, the way out of her there, where that is on her coat, line, shade, number, how much of the line inside her there is, and how the hand shakes there. */
+export const STRIDE = 13;
 
 /** A piece of her skin in the clay: rows of corners, one after another. */
 /** `disc`: the rows are rings round the middle of the patch, not lines across it. */
@@ -85,6 +85,7 @@ export class Clay {
     uv: (i: number, j: number) => readonly [number, number],
     { patch, line = 1, shade = 1, id, grows }: Skinned,
     flip = false,
+    shakes?: (j: number) => number,
   ) {
     const { data, index } = this,
       first = this.n / STRIDE;
@@ -118,6 +119,7 @@ export class Clay {
         data[o + 9] = shade;
         data[o + 10] = id;
         data[o + 11] = grows ? grows(i / (rows - 1), j / (wide - 1)) : 1;
+        data[o + 12] = shakes ? shakes(j) : v;
       }
     }
     let k = this.corners;
@@ -177,6 +179,12 @@ export class Clay {
       (i) => rings[i].at,
       (i, j) => [px + pw * (from + (to - from) * (walked[i] / (long || 1))), py + (ph * j) / around],
       skin,
+      false,
+      // where the skin meets itself both sides shake the same way, or there is a crack
+      (j) => {
+        const a = (j / around) * 2 * PI;
+        return py + ph * (0.5 + 0.34 * sin(a) + 0.16 * cos(2 * a));
+      },
     );
   }
 

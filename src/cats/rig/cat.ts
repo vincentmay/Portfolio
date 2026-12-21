@@ -321,7 +321,7 @@ export class Cat {
       tail = round?.tail ?? strand(this, bones);
     const [gx, gy] = seen(bones.prop, phi);
     this.grip = [gx, gy];
-    clay.clear().warp = round?.warp;
+    clay.clear().warp = round?.warp ?? this.curve(bones);
     const cuts = flesh(this, bones, tail, clay, floor),
       [hx, hy] = seen(bones.head, phi, above),
       { all } = cuts,
@@ -404,6 +404,23 @@ export class Cat {
     c.restore();
   }
 
+  /** While she turns round she is not a plank: her shoulders go first, and her hips come after them. */
+  private curve(bones: Bones) {
+    const p = this.pose,
+      most = (1 - max(...[p.square, p.lie, p.tuck, p.over].map((v) => max(0, min(1, v))))) * 0.02,
+      K = max(-1, min(1, this.wheel.speed / 7)) * most;
+    if (abs(K) < 1e-3) return;
+    const warp = ([x, y, z]: V3): V3 => {
+      // past either end of her it goes straight on
+      const q = max(-26, min(34, x)),
+        [s, c] = [sin(K * q), cos(K * q)],
+        on = x - q;
+      return [s / K - s * z + c * on, y, (1 - c) / K + c * z + s * on];
+    };
+    bones.head = warp(bones.head);
+    return warp;
+  }
+
   /**
    * Going round after her own tail: her spine, bent along a circle on the ground and looked at
    * slightly from above, so the ring she turns on shows. The rest of her comes along with it.
@@ -451,6 +468,8 @@ export class Cat {
     return { warp, tail, above, down: -bend * 12 * sin(above) };
   }
 
+  /** Turning round where she stands: her heading, and how fast that changes. */
+  wheel = { heading: 0, speed: 0 };
   /** Going round in a circle: how far she is bent into it, and which way she is heading. 0 is right, a quarter turn is towards you. */
   whirl?: { bend: number; phi: number };
   round = false;

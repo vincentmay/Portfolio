@@ -154,6 +154,21 @@ export function skeleton(cat: Cat): Bones {
     const q = add(add(a, near.up, u * t), near.out, v * t);
     return [q[0], over ? q[1] : min(q[1], lowest), q[2]];
   };
+  // turning round on the spot she steps round, one pair of feet and then the other: a foot stays where it is until it is its turn
+  const { heading, speed } = cat.wheel,
+    way = Math.sign(speed),
+    turns = clamp01(abs(speed) / 2.2) * (1 - max(sq, sits, tuck, lie, over)),
+    round4 = (F: V3, late: number): V3 => {
+      if (turns < 0.01) return F;
+      const c = (way * heading * 4) / (2 * PI) + late,
+        u = c - Math.floor(c),
+        a = way * turns * 0.42 * (u < 0.6 ? 1 - u / 0.3 : (u - 0.8) / 0.2);
+      return [
+        F[0] * cos(a) - F[2] * sin(a),
+        F[1] - (u < 0.6 ? 0 : sin(((u - 0.6) / 0.4) * PI) * 5 * turns),
+        F[2] * cos(a) + F[0] * sin(a),
+      ];
+    };
   const legs: Leg[] = [];
   for (const near of [false, true]) {
     const right = near === m > 0,
@@ -174,7 +189,7 @@ export function skeleton(cat: Cat): Bones {
       root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * mix(0.52, 0.42, sits)),
       z = mix(mix(wide * 0.62, wide * 0.8, sits), wide * 0.9, tuck),
       F = blend(
-        lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side),
+        round4(lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side), right ? 0.6 : 0.1),
         rolling(hip, rolls, X, Y, z * side),
         clamp01(p.lie * 6),
       ),
@@ -216,7 +231,7 @@ export function skeleton(cat: Cat): Bones {
       hangs = clamp01((Y - 2) / 5) * (1 - sq),
       loose = cat.loose[near ? 0 : 1];
     let F = blend(
-      lift(X, Y, deep(mix(12, 20, raised), 13, 5), z * m * side),
+      round4(lift(X, Y, deep(mix(12, 20, raised), 13, 5), z * m * side), right ? 0 : 0.5),
       rolling(chest, leads, X, Y, z * side),
       clamp01(p.lie * 6),
     );
@@ -341,7 +356,9 @@ function torso(
     under = (t: number) =>
       r(t) * (1 - hump * 0.45 * sin(t * PI)) +
       (sag + cat.slack[1] * walks) * sin(t * PI) * (1 - over * 0.5) * (1 - hump) -
-      waist * bump(t, 0.3, 0.2) * (1 - sits * 0.7) +
+      waist * bump(t, 0.3, 0.2) * (1 - sits * 0.7) -
+      // sitting up, her belly folds in instead of through itself
+      sits * tall * 5.5 * bump(t, 0.5, 0.24) +
       walks * 1.3 * bump(t, 0.82, 0.18),
     wide = (t: number) =>
       r(t) * mix(mix(0.9, 0.98, max(sits, tuck)), mix(0.88, 0.98, sits), clamp01(t * 1.3 - 0.2)) -
