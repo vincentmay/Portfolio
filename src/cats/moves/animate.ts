@@ -545,29 +545,22 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   const lies = q.lie > 0.5,
     hasty = resident.act === "big" || resident.zoomies > 0;
   if (resident.mode === "ground" && (lies || p.lie > 0.02)) {
-    // over onto her side, and up again: by way of sitting down, and everything on her is where it has to be for how far over she is
-    const u = ease(p.lie),
-      up: Pose = {
-        ...rest,
-        ...poses.front,
-        hipY: -19,
-        chestY: -33,
-        headY: -57,
-        ...(resident.act === "kick"
-          ? { fnX: 12, fnY: -18, ffX: 13, ffY: -24, pX: 5, pY: -27, pA: -0.4 }
-          : {}),
-      },
-      low: Shape = lies ? q : poses.flop;
-    for (const k of limbs) q[k] = mix(up[k], low[k]!, u);
-    const half = 4 * u * (1 - u);
-    q.hfX -= 11 * half;
-    q.hfY -= 6 * half;
-    if (resident.act === "kick")
-      for (const k of ["pX", "pY", "pA"] as const) q[k] = mix(up[k], q[k], u); // he is already in her arms
-    q.roll = (lies ? q.roll : poses.flop.roll * dir) * u;
-    q.over = u;
-    q.square = 1;
-    q.haunch = q.tuck = q.wrap = 0;
+    // down on her elbows, over one shoulder, and up again the same way: everything on her is where it has to be for how far over she is
+    const full = lies ? q.lie : poses.flop.lie,
+      over = clamp(p.lie / full, 0, 1),
+      low: Shape = lies ? q : poses.flop,
+      /** Her head is the last to go down, and her legs come off the ground once her weight is off them. */
+      head = ease((over - 0.25) / 0.75),
+      legs = ease((over - 0.12) / 0.7);
+    for (const k of limbs)
+      q[k] = mix(poses.couch[k], low[k]!, k.startsWith("head") ? head : k[0] === "f" || k[0] === "h" && k[1] !== "i" ? legs : ease(over));
+    q.hipR = mix(poses.couch.hipR, low.hipR ?? rest.hipR, over);
+    q.chestR = mix(poses.couch.chestR, low.chestR ?? rest.chestR, over);
+    q.roll = (lies ? q.roll : poses.flop.roll * dir) * head;
+    q.haunch = 1 - over;
+    q.square = q.over = q.tuck = q.wrap = 0;
+    // her shoulder goes first, and her hips follow. up again it is the same
+    q.twist = (lies && !resident.flat ? 0.5 : lies ? 0 : -0.45) * sin(PI * over);
     if (lies && !resident.flat) {
       q.happy = 0;
       q.open = resident.act === "nap" ? 0.5 : 1;
@@ -576,8 +569,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       q.fore = 0;
       q.lie = -0.05;
     }
-    if (lies && p.lie < 0.05 && !(resident.since > 0.46 && p.square > 0.9 && p.hipY > -22))
-      q.lie = -0.08 * ease((resident.since - 0.2) / 0.2); // a little the other way first
+    if (lies && p.lie < 0.02 && !(resident.since > 0.42 && p.square < 0.12 && p.chestY > -19 && p.hipY > -20)) q.lie = 0; // not before she is down
   } else if (resident.asleep && resident.since < 1.1)
     q.open = 0.6 * (1 - ease((resident.since - 0.6) / 0.5)); // not before she is down
   if (resident.since === 0) {
@@ -706,7 +698,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       (key === "square" || (late[key] && !key.startsWith("head")))
     )
       r *= 0.3; // the body hears about it last
-    if (over && limbSet.has(key)) r = 24;
+    if (over && (limbSet.has(key) || key === "twist")) r = 24;
     const turn = load > 0 && !over ? turns[key] : undefined;
     if (turn) {
       const t = resident.since / heavy - turn[resident.going];
@@ -723,12 +715,13 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
         resident.flat = false;
         r = hasty ? 14 : 2.4 / heavy; // up off her side takes a moment
         if (p.lie > 0.02 && p.lie + resident.pace2.lie * dt < 0.04) resident.since = 0;
-      } else if (!resident.flat) {
+      } else if (resident.flat) r = 4;
+      else {
         resident.pace2.lie += (marla ? 4 + 28 * max(0, p.lie) : 5.5 + 36 * max(0, p.lie)) * dt;
         p.lie += resident.pace2.lie * dt;
         if (p.lie > 1) {
-          p.lie = 1;
-          resident.pace2.lie = -1.5;
+          // there she is, and a little further
+          resident.pace2.lie = 1.2;
           resident.flat = true;
           resident.thud = 0;
           resident.heft = 1;

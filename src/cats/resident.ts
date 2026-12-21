@@ -20,7 +20,7 @@ import { climbUp, cling, doze, drop, emerge, passBy, peek, place, scramble, stro
 import { animate } from "./moves/animate";
 import { choosePerch, perchAhead } from "./mind/places";
 
-const { sign, min, hypot, sin, max, random, abs, PI } = Math;
+const { sign, min, hypot, sin, max, random, abs } = Math;
 
 /** A feint is an emerge for its first second: to the reader, they are the same way in. */
 const family = (way: string) => (way === "feint" ? "emerge" : way);
@@ -852,12 +852,8 @@ export class Resident {
     const p = this.cat.pose,
       d = this.cat.facing,
       s = this.size;
-    if (p.lie < 0.5) return { x: this.x + p.pX * d * s, y: this.y + p.pY * s, a: p.pA * d };
-    return {
-      x: this.x - (p.pY + 36) * d * s,
-      y: this.y + (p.pX - p.hipR * 0.94) * s,
-      a: (p.pA + PI / 2) * d,
-    };
+    const [x, y] = p.lie > 0.02 ? this.cat.grip : [p.pX * d, p.pY];
+    return { x: this.x + x * s, y: this.y + y * s, a: p.pA * d };
   }
   /** It was there the whole time. It moves. It must be caught. */
   tailPlay() {

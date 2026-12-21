@@ -319,23 +319,20 @@ export function perform(resident: Resident, q: Pose) {
         b = leg(0.5),
         sway = sin(t * 2.3);
       resident.grasp = "front";
-      q.pX = -34 - (a + b) * 1.5 + bite * 2;
-      q.pY = -27 - (a - b) * 1.2 - bite * 3;
-      q.pA = -1.35 - (a - b) * 0.1 + sway * 0.05;
-      q.fnX = -26 + bite * 2;
-      q.fnY = -46 - bite * 2;
-      q.ffX = -39 + bite * 2;
-      q.ffY = -45 - bite * 2;
-      q.bow = 0.1;
-      q.wrist = 0;
-      q.hnX = -23 - a * 4 + cock * 3;
-      q.hnY = -3 - a * 15 + cock * 6;
-      q.hfX = -33 - b * 5 + cock * 4;
-      q.hfY = -1 - b * 15 + cock * 6;
-      q.hipY += (a + b) * 1.5 - cock * 2;
-      q.lie = 1 + sway * 0.02 + (a - b) * 0.01;
-      q.headX -= bite * 4;
-      q.headY += bite * 3;
+      // along her, and out of her belly: whichever way round she lies, that is where he and her feet are
+      q.pX += (a + b) * 1.5 + bite * 3;
+      q.pY += (a - b) * 1.2 - bite * 2;
+      q.pA += (a - b) * 0.1 + sway * 0.05;
+      q.fnX += bite * 3;
+      q.ffX += bite * 3;
+      q.hnX += a * 9 - cock * 4;
+      q.hnY += a * 5 - cock * 7;
+      q.hfX += b * 9 - cock * 4;
+      q.hfY += b * 5 - cock * 7;
+      q.hipX += cock * 2;
+      q.lie += sway * 0.04 + (a - b) * 0.03;
+      q.headX -= bite * 5;
+      q.headY += bite * 2;
       q.roll -= bite * 0.2 * dir;
       q.gazeX = -0.6 * dir;
       q.gazeY = 0.6;
@@ -669,20 +666,22 @@ export function perform(resident: Resident, q: Pose) {
           : ease((t - from) / 0.5) * (1 - ease((t - from - 1.7 - resident.dice(2) * 1.1) / 0.7)),
         k = sin((t - from) * (3.1 + resident.dice(3))) * w,
         slow = sin(t * 1.3) * (nap ? 0.5 : 1);
-      q.lie += k * 0.05;
-      q.hipX += k * 2;
-      q.chestX -= k * 2.5;
-      q.headX += k * 4;
-      q.roll -= k * 0.22 * dir;
-      q.fnX += slow * 1.2 - w * (5 + k * 5);
-      q.fnY += w * 8;
-      q.ffX -= slow + max(0, k) * 10;
-      q.ffY += w * 7;
-      q.ffY -= max(0, k) * 5;
-      q.hnX += slow * 1.2 - w - max(0, -k) * 2.5;
-      q.hnY -= w * (2 + k * 3);
-      q.hfX -= max(0, k) * 3;
-      q.hfY -= w * (1 - k * 3);
+      // round onto her back, paws in the air and curled up, a wriggle, and over onto her side again
+      q.lie += w * 0.46 + k * 0.07;
+      q.twist += k * 0.12;
+      q.hipX += k * 1.5;
+      q.chestX -= k * 1.5;
+      q.headX += k * 2;
+      q.roll += (w * 0.3 - k * 0.16) * dir;
+      q.fnX = mix(q.fnX + slow * 0.8, 3 + k * 2.5, w);
+      q.fnY = mix(q.fnY, 4 + k * 2, w);
+      q.ffX = mix(q.ffX - slow, 10 + k * 2.5, w);
+      q.ffY = mix(q.ffY, 1 - k * 3, w);
+      q.wrist = mix(q.wrist, 1.5, w);
+      q.hnX = mix(q.hnX + slow * 0.8, -28 - k * 2, w);
+      q.hnY = mix(q.hnY, 4 - k * 2.5, w);
+      q.hfX = mix(q.hfX, -15 + k * 2, w);
+      q.hfY = mix(q.hfY, 1 + k * 2.5, w);
       q.wave = 0.3;
       if (nap) {
         q.happy = q.open = 0;

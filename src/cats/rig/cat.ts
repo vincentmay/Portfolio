@@ -221,6 +221,8 @@ export class Cat {
         p[k] = mix(p[k], p.chestX * 0.5 + p[k] * 0.3, unit(p.tuck)); // feet go under her
     return p;
   }
+  /** Where whatever she holds was in the last picture of her, from her feet. */
+  grip: Pt = [0, 0];
   /** `halo` is a paper-coloured edge, for dark backgrounds. */
   draw(ctx: CanvasRenderingContext2D, halo = true) {
     const raw = this.pose,
@@ -317,6 +319,8 @@ export class Cat {
       above = round?.above ?? 0,
       floor = p.over < 0.5 ? -0.3 : Infinity,
       tail = round?.tail ?? strand(this, bones);
+    const [gx, gy] = seen(bones.prop, phi);
+    this.grip = [gx, gy];
     clay.clear().warp = round?.warp;
     const cuts = flesh(this, bones, tail, clay, floor),
       [hx, hy] = seen(bones.head, phi, above),
