@@ -2,7 +2,6 @@
 export type V3 = [x: number, y: number, z: number];
 
 const { hypot, cos, sin, PI, sqrt, max, min, abs } = Math;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 export const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -48,21 +47,16 @@ export type Skinned = {
   to?: number;
   /** Fur standing on end: how far. */
   puff?: number;
-  /** How worn it is along the part, from one end to the other: ink runs dry towards the end of a stroke. */
-  dry?: [from: number, to: number];
+  /** Where along the part, 0 to 1, the line inside her has faded in: a limb has no edge where it grows out of her. */
+  grows?: [from: number, to: number];
 };
 
-/** A place, the way out of her there, where that is on her coat, and line, shade, number and dryness. */
+/** A place, the way out of her there, where that is on her coat, and line, shade, number and how much of the line inside her there is. */
 export const STRIDE = 12;
 
 /** A piece of her skin in the clay: rows of corners, one after another. */
 /** `disc`: the rows are rings round the middle of the patch, not lines across it. */
 export type Part = { patch: Patch; id: number; first: number; rows: number; wide: number; disc?: boolean };
-
-const wobble = (n: number) => {
-  const v = Math.sin(n * 127.1) * 43758.5453;
-  return v - Math.floor(v);
-};
 
 /** Triangles for one drawing of her. The same arrays are filled again every time. */
 export class Clay {
@@ -91,7 +85,7 @@ export class Clay {
     ends: [V3 | undefined, V3 | undefined],
     middle: (i: number) => V3,
     uv: (i: number, j: number) => readonly [number, number],
-    { patch, line = 1, shade = 1, id, dry = [0, 0] }: Skinned,
+    { patch, line = 1, shade = 1, id, grows }: Skinned,
     flip = false,
   ) {
     const { data, index } = this,
@@ -125,7 +119,7 @@ export class Clay {
         data[o + 8] = line;
         data[o + 9] = shade;
         data[o + 10] = id;
-        data[o + 11] = dry[0] + (dry[1] - dry[0]) * (i / (rows - 1));
+        data[o + 11] = grows ? (i / (rows - 1) - grows[0]) / (grows[1] - grows[0]) : 1;
       }
     }
     let k = this.corners;
@@ -239,61 +233,5 @@ export class Clay {
     const c = pts[0];
     this.knit(pts, rows, wide, loop, [pole, undefined], () => add(c, out, -20), uv, skin, way < 0);
     this.parts[this.parts.length - 1].disc = loop;
-  }
-
-  /**
-   * Hair that sticks out of the skin of a part, one little triangle each, always in the same
-   * places. `way` is 1 if it lies towards the last row, -1 if towards the first.
-   */
-  hair(
-    part: Part,
-    way: number,
-    [long, wide, lift]: V3,
-    every = 1,
-    keep: (i: number, j: number) => number = () => 1,
-  ) {
-    const { data, index } = this,
-      { first, rows, wide: across } = part,
-      get = (i: number, j: number, o: number): V3 => {
-        const q = (first + i * across + j) * STRIDE + o;
-        return [data[q], data[q + 1], data[q + 2]];
-      };
-    let n = this.n / STRIDE,
-      k = this.corners;
-    for (let i = 1; i < rows - 1; i++)
-      for (let j = 0; j + 1 < across; j++)
-        for (let e = 0; e < every; e++) {
-          const seed = i * 57.3 + j * 13.7 + e * 5.1,
-            big = keep(i, j) * (0.6 + 0.8 * wobble(seed));
-          if (big < 0.05) continue;
-          const v = wobble(seed + 1),
-            p = blend(get(i, j, 0), get(i, j + 1, 0), v),
-            m = get(i, j, 3),
-            to = i + way,
-            d = unit(sub(blend(get(to, j, 0), get(to, j + 1, 0), v), p)),
-            s = cross(d, m),
-            lean = (wobble(seed + 2) - 0.5) * 0.7,
-            tip = add(add(add(p, d, long * big), m, long * big * lift), s, long * lean),
-            q = (first + i * across + j) * STRIDE;
-          if (n + 3 > 16000 || k + 3 > 42000) return;
-          for (const [at, dark] of [
-            [add(p, s, wide * 0.5), 1],
-            [add(p, s, -wide * 0.5), 1],
-            [tip, 0.94 + 0.2 * wobble(seed + 3)],
-          ] as [V3, number][]) {
-            const o = n * STRIDE;
-            data.set(at, o);
-            data.set(m, o + 3);
-            data[o + 6] = data[q + 6];
-            data[o + 7] = mix(data[q + 7], data[q + STRIDE + 7], v);
-            data[o + 8] = 0;
-            data[o + 9] = data[q + 9] * dark;
-            data[o + 10] = data[q + 10];
-            data[o + 11] = data[q + 11];
-            index[k++] = n++;
-          }
-        }
-    this.n = n * STRIDE;
-    this.corners = k;
   }
 }

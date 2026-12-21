@@ -29,6 +29,8 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     }
     return [q[0] * r, -q[1] * r * ca + q[2] * r * sa];
   };
+  /** The same for her nose and her mouth: how far down they are is hers alone. */
+  const snout = (lon: number, lat: number, r = 1) => place(lon, lat - build.snout, r);
   const ring = (m: Spot, n = 22, jag = 0): Pt[] => {
     const c = cos(m.turn ?? 0),
       s = sin(m.turn ?? 0),
@@ -64,20 +66,17 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       ),
       onDark = calico && side > 0,
       lid = onDark ? ink.glow : look.lead;
-    const eyes = cat.hand.eyes;
     if (open > 0.16) {
       const a = build.eye[0] * big,
         b = build.eye[1] * big,
         tall = b * mix(0.4, 1, open),
         // a real one is an almond: its outer corner is higher, its inner corner runs down towards her nose
-        e = ring({ lon, lat, a, b: tall }, 26).map((q, i): Pt => {
-          if (eyes === "flat") return q;
+        e = ring({ lon, lat, a, b: tall }, 26).map((_, i): Pt => {
           const u = cos((i / 26) * PI * 2) * side,
-            v = sin((i / 26) * PI * 2),
-            how = eyes === "real" ? 1 : 0.6;
+            v = sin((i / 26) * PI * 2);
           return place(
-            lon + u * a * side * (u < 0 ? 1 + 0.12 * how : 1.02),
-            lat + v * tall * (1 - 0.16 * how * u * u) + u * tall * 0.2 * how - (u < -0.8 ? (-u - 0.8) * tall * 0.7 * how : 0),
+            lon + u * a * side * (u < 0 ? 1.09 : 1.02),
+            lat + v * tall * (1 - 0.12 * u * u) + u * tall * 0.17 - max(0, -u - 0.8) * tall * 0.6,
           );
         }),
         q = poly(e);
@@ -89,18 +88,6 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       } // it glows through the fur
       ctx.fillStyle = p.wide > 0.5 ? look.paper : ink.eye;
       ctx.fill(q);
-      if (eyes === "real" && p.wide < 0.5) {
-        // paler round the pupil, darker towards the edge and under her lid
-        const [x, y] = place(lon, lat),
-          [, top] = place(lon, lat + tall),
-          far = Math.abs(top - y) * 1.15,
-          g = ctx.createRadialGradient(x, y + far * 0.18, far * 0.2, x, y, far);
-        g.addColorStop(0, "#fbf7d866");
-        g.addColorStop(0.55, "#fbf7d800");
-        g.addColorStop(1, "#4b5a2c88");
-        ctx.fillStyle = g;
-        ctx.fill(q);
-      }
       if (hot > 0.05) {
         ctx.globalAlpha = hot;
         ctx.fillStyle = LASER;
@@ -122,8 +109,8 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
             {
               lon: gx,
               lat: gy,
-              a: a * 0.8 * u * (1 - slit * 0.55),
-              b: b * 0.92 * mix(u, 0.8, slit),
+              a: a * 0.76 * u * (1 - slit * 0.55),
+              b: b * 0.86 * mix(u, 0.8, slit),
             },
             18,
           ),
@@ -188,11 +175,8 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         k.line(cut.slice(2), 2.2, look.lead, { passes: 1, wobble: 0.15 });
       }
       ctx.restore();
-      if (eyes !== "flat") {
-        const bold = eyes === "round" ? 1.3 : 1;
-        k.line(e, bold, look.lead, { closed: true, wobble: 0.15 });
-        k.line(side > 0 ? e.slice(0, 15) : [...e.slice(0, 15)].reverse(), bold * 1.8, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
-      }
+      k.line(e, 0.85, look.lead, { closed: true, wobble: 0.12 });
+      k.line(e.slice(0, 14), 1.7, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
     } else {
       const up = p.happy > 0.5 ? 1 : -1;
       k.line(
@@ -211,20 +195,19 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   }
   if (cat.dressed && !calico && cos(yaw) > 0.12) glasses(cat, k, { place, gone, yaw });
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
-  const fine = cat.hand.eyes === "real",
-    many = fine ? 5 : 3;
+  const many = 4;
   for (const s of [-1, 1])
     if (cos(yaw + s * 0.6) > 0.04)
       for (let n = 0; n < many; n++) {
-        const i = (n / (many - 1)) * 2,
-          l = -20 - i * 7,
+        const i = (n / (many - 1)) * 2.1,
+          l = -23 - i * 7 - build.snout * 0.6,
           f = p.fan,
           shut = max(0, -f),
-          root = place(s * (30 + (n % 2) * 6 + p.pads * 3), l),
+          root = snout(s * (24 + (n % 2) * 6 + p.pads * 3), -23 - i * 5),
           tip = place(
             s * (70 - f * (f > 0 ? 12 : 34)) + p.sway * 46,
-            l + 6 - i * 7 * (1 + f * 0.55) + max(0, f) * 14 - p.droop * 15,
-            (calico ? 1.95 : fine ? 1.8 : 1.5) * (fine ? 1.12 - (n % 2) * 0.16 : 1) * (1 - shut * 0.24),
+            l + 8 - i * 7 * (1 + f * 0.55) + max(0, f) * 14 - p.droop * 15,
+            (calico ? 1.95 : 1.55) * (1.1 - (n % 2) * 0.16) * (1 - shut * 0.24),
           ),
           w: Pt[] = [
             root,
@@ -233,51 +216,46 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
               (root[1] + tip[1]) / 2 - 3 - max(0, f) * 2 - p.droop * 2,
             ],
             tip,
-          ],
-          pale = calico || fine;
-        k.line(w, pale ? (fine ? 1.1 : 1.5) : 0.9, look.lead, {
-          passes: 1,
-          alpha: pale ? (fine ? 0.4 : 0.45) : 0.6,
-          wobble: 0.2,
-        });
-        if (pale) k.line(w, fine ? 0.6 : 0.8, "#fffdf6", { passes: 1, alpha: 1, wobble: 0.2 });
+          ];
+        k.line(w, 1.15, look.lead, { passes: 1, alpha: 0.5, wobble: 0.2 });
+        k.line(w, 0.6, "#fffdf6", { passes: 1, alpha: 1, wobble: 0.2 });
       }
 
   if (cos(yaw) < 0.12) {
     ctx.restore();
     return;
   }
-  if (cat.carrying) drawMouthful(cat, k, place, dir);
+  if (cat.carrying) drawMouthful(cat, k, snout, dir);
   // Nose, and a mouth that turns up at the ends
   const up = p.nose * 2.2,
     nose = [
-      place(-6 - up * 0.4, -18.6 + up),
-      place(0, -17.4 + up * 0.6),
-      place(6 + up * 0.4, -18.6 + up),
-      place(1.8, -25.6 + up * 0.5),
-      place(-1.8, -25.6 + up * 0.5),
+      snout(-6 - up * 0.4, -18.6 + up),
+      snout(0, -17.4 + up * 0.6),
+      snout(6 + up * 0.4, -18.6 + up),
+      snout(1.8, -25.6 + up * 0.5),
+      snout(-1.8, -25.6 + up * 0.5),
     ],
     m = 1 + p.pads * 0.22;
   ctx.fillStyle = ink.nose;
   ctx.fill(poly(nose));
   k.line(nose, 1.1, look.lead, { closed: true, passes: 1, wobble: 0.15 });
   if (p.jaw > 0.08) {
-    const m = ring({ lon: 0, lat: -40 - p.jaw * 7, a: 7 + p.jaw * 5, b: 11 * p.jaw }, 18),
+    const m = ring({ lon: 0, lat: -40 - build.snout - p.jaw * 7, a: 7 + p.jaw * 5, b: 11 * p.jaw }, 18),
       q = poly(m);
     ctx.fillStyle = "#5b2a28";
     ctx.fill(q);
     ctx.save();
     ctx.clip(q);
     ctx.fillStyle = look.blush;
-    ctx.fill(poly(ring({ lon: 0, lat: -49 - p.jaw * 9, a: 8, b: 7 * p.jaw })));
+    ctx.fill(poly(ring({ lon: 0, lat: -49 - build.snout - p.jaw * 9, a: 8, b: 7 * p.jaw })));
     if (p.puff > 0.5 && p.jaw > 0.4) {
       ctx.fillStyle = ink.white;
       for (const s of [-1, 1])
         ctx.fill(
           poly([
-            place(s * 8.5, -32 - p.jaw * 3),
-            place(s * 3, -32 - p.jaw * 3),
-            place(s * 5.8, -44 - p.jaw * 5),
+            snout(s * 8.5, -32 - p.jaw * 3),
+            snout(s * 3, -32 - p.jaw * 3),
+            snout(s * 5.8, -44 - p.jaw * 5),
           ]),
         );
     }
@@ -289,47 +267,47 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         o = p.lap * 11,
         y = -35 + abs(p.lap) * 5,
         e = [
-          place(o - 4, y),
-          place(o * 1.3 - 4.4, y - l * 0.7),
-          place(o * 1.4, y - 1 - l),
-          place(o * 1.3 + 4.4, y - l * 0.7),
-          place(o + 4, y),
+          snout(o - 4, y),
+          snout(o * 1.3 - 4.4, y - l * 0.7),
+          snout(o * 1.4, y - 1 - l),
+          snout(o * 1.3 + 4.4, y - l * 0.7),
+          snout(o + 4, y),
         ];
       ctx.fillStyle = look.blush;
       ctx.fill(poly(e));
       k.line(e, 1, look.lead, { passes: 1, wobble: 0.15 });
     } // comes out from under the lip and goes back in
     if (p.wink > 0.4) {
-      k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
+      k.line([snout(0, -25), snout(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
       k.line(
-        [place(-10, -33), place(-3, -36), place(5, -35), place(13, -29), place(16, -24)],
+        [snout(-10, -33), snout(-3, -36), snout(5, -35), snout(13, -29), snout(16, -24)],
         1.6,
         look.lead,
         { wobble: 0.2 },
       );
-      k.line([place(14, -22), place(18, -25)], 1.2, look.lead, { passes: 1, wobble: 0.1 });
+      k.line([snout(14, -22), snout(18, -25)], 1.2, look.lead, { passes: 1, wobble: 0.1 });
       ctx.restore();
       return;
     } // she has a plan
     if (p.lock > 0.5) {
-      k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
-      k.line([place(-8, -35), place(0, -33), place(8, -35)], 1.5, look.lead, { wobble: 0.15 });
+      k.line([snout(0, -25), snout(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
+      k.line([snout(-8, -35), snout(0, -33), snout(8, -35)], 1.5, look.lead, { wobble: 0.15 });
       ctx.restore();
       return;
     }
     if (p.sly > 0.4 || p.fan < -0.22) {
-      k.line([place(0, -25), place(0, -33)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
-      k.line([place(-9, -36), place(0, -33.5), place(9, -35.5)], 1.4, look.lead, { wobble: 0.2 });
+      k.line([snout(0, -25), snout(0, -33)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
+      k.line([snout(-9, -36), snout(0, -33.5), snout(9, -35.5)], 1.4, look.lead, { wobble: 0.2 });
       ctx.restore();
       return;
     } // not amused
-    k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
+    k.line([snout(0, -25), snout(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
     k.line(
       [
-        place(0, -32),
-        place(4.5 * m, -37 * m + 37 * (m - 1) * 0.8),
-        place(9.5 * m, -36),
-        place(14 * m, -30.5),
+        snout(0, -32),
+        snout(4.5 * m, -37 * m + 37 * (m - 1) * 0.8),
+        snout(9.5 * m, -36),
+        snout(14 * m, -30.5),
       ],
       1.3,
       look.lead,
@@ -337,10 +315,10 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     );
     k.line(
       [
-        place(0, -32),
-        place(-4.5 * m, -37 * m + 37 * (m - 1) * 0.8),
-        place(-9.5 * m, -36),
-        place(-14 * m, -30.5),
+        snout(0, -32),
+        snout(-4.5 * m, -37 * m + 37 * (m - 1) * 0.8),
+        snout(-9.5 * m, -36),
+        snout(-14 * m, -30.5),
       ],
       1.3,
       look.lead,

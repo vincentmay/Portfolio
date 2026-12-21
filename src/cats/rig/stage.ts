@@ -4,7 +4,7 @@
  * seen past the edge of the real one: it is there where a limb stands clear of her and runs out by
  * itself where the limb grows into her. One small WebGL canvas for all cats, copied onto theirs.
  */
-import type { Hand } from "./look";
+import type { hand } from "./look";
 import { SHEET } from "./patches";
 import { type Clay, STRIDE, type V3 } from "./solid";
 
@@ -33,11 +33,10 @@ void main(){vec3 c=texture(T,u).rgb*g.x;float l=dot(c,vec3(.3,.59,.11));vec2 h=u
 if(C.a==0.){
 if(K.x>0.){float d=smoothstep(.42,1.,.5-.5*dot(normalize(f),vec3(-.32,-.82,.47)));
 c*=1.-K.x*.34*smoothstep(1.-d*1.5,1.25-d*1.5,.5+.5*sin((h.x*.85+h.y*1.2)*2.3+N(h*.45)*5.));}
-if(K.y>0.)c+=K.y*.2*(1.-smoothstep(.3,.7,l))*step(H(floor(h*4.)),g.z*g.z*(.35+.9*N(h*.5)));
 o=vec4(c,1.);return;}
-float d=S.a*(1.-smoothstep(K.z,K.z+.14,l));
+float d=S.a*(1.-smoothstep(.2,.34,l));
 float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):min(1.,.9+.1*sin(g.y)*K.w));
-o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
+a*=mix(1.,smoothstep(0.,1.,g.z),S.a);o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 
 export type RGB = [number, number, number];
 
@@ -52,10 +51,8 @@ export type Shot = {
   clay: Clay;
   /** Which corners of it: all of it, or some of its parts. */
   cuts: Cut[];
-  /** And the hairs that stick out of her: no line goes round those. */
-  hair?: Cut;
   coat: HTMLCanvasElement;
-  hand: Hand;
+  hand: typeof hand;
   /** Her heading, and how far above her you are. */
   phi: number;
   above?: number;
@@ -142,7 +139,7 @@ class Stage {
   draw(ctx: CanvasRenderingContext2D, shot: Shot) {
     const gl = this.open();
     if (!gl || gl.isContextLost()) return;
-    const { clay, phi, above = 0, take, halo, behind, hand, cuts, hair } = shot,
+    const { clay, phi, above = 0, take, halo, behind, hand, cuts } = shot,
       { data, index } = clay,
       // read once: every look at a DOMMatrix is a call into the browser
       { a: ma, b: mb, c: mc, d: md, e: me, f: mf } = ctx.getTransform(),
@@ -152,7 +149,7 @@ class Stage {
       y0 = 1e9,
       x1 = -1e9,
       y1 = -1e9;
-    for (const [from, to] of hair ? [...cuts, hair] : cuts)
+    for (const [from, to] of cuts)
       for (let i = from; i < to; i++) {
         const o = index[i] * STRIDE,
           x = data[o] * c - data[o + 2] * s,
@@ -186,9 +183,8 @@ class Stage {
     gl.uniform4f(at.V, c, s, ca, sa);
     gl.uniform4f(at.A, ma, mb, mc, md);
     gl.uniform4f(at.B, me - x0, mf - y0, w, h);
-    const { out, in: inside, again, rough } = hand.line,
-      ink = hand.eyes === "flat";
-    gl.uniform4f(at.K, hand.hatch, hand.dry, ink ? 0.62 : 0.2, rough);
+    const { out, in: inside, again, rough } = hand.line;
+    gl.uniform4f(at.K, hand.hatch, 0, 0, rough);
     const go = ([from, to]: Cut) =>
         to > from && gl.drawElements(gl.TRIANGLES, to - from, gl.UNSIGNED_SHORT, from * 2),
       line = (width: number, take: number, dx: number, dy: number, ink: RGB, alpha: number, seam: number) => {
@@ -220,18 +216,13 @@ class Stage {
       gl.uniform4f(at.W, 0, take, 0, 0);
       gl.uniform4f(at.C, 0, 0, 0, 0);
       cuts.forEach(go);
-      if (hair) {
-        gl.disable(gl.CULL_FACE);
-        go(hair);
-        gl.enable(gl.CULL_FACE);
-      }
       gl.enable(gl.BLEND);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
       gl.cullFace(FRONT(gl));
       gl.depthMask(false);
       gl.stencilFunc(gl.EQUAL, FREE, 3);
       line(out, take, 0, 0, shot.lead, 1, 0);
-      if (again) line(out * 1.2, take + 1.7, 0.25, -0.3, shot.lead, again, 0); // and once more here and there, not quite on top of it
+      line(out * 1.2, take + 1.7, 0.25, -0.3, shot.lead, again, 0); // and once more here and there, not quite on top of it
       gl.stencilFunc(gl.EQUAL, FREE | FUR, 3);
       line(inside, take, 0, 0, shot.lead, 0.95, 1);
       gl.depthMask(true);

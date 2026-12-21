@@ -60,7 +60,6 @@ for (const name of rows) {
     const c = cv.getContext("2d")!,
       cat = new Cat(coat),
       phi = (deg * Math.PI) / 180;
-    if (!q.has("old")) cat.style = (q.get("style") ?? "pencil") as typeof cat.style;
     cat.set(all[name]);
     cat.time = 1.3;
     cat.turn = Math.cos(phi);
@@ -69,7 +68,7 @@ for (const name of rows) {
     cat.facing = Math.cos(phi) < 0 ? -1 : 1;
     cat.nape = phi;
     c.scale(dpr, dpr);
-    c.translate(W / 2, H - 14);
+    c.translate(W / 2 - Number(q.get("dx") ?? 0), H - 14 + Number(q.get("dy") ?? 0));
     c.strokeStyle = "#0002";
     c.beginPath();
     c.moveTo(-W / 2, 0);

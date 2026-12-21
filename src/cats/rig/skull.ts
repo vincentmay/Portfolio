@@ -54,11 +54,11 @@ export function skin(cat: Cat, [x, y, z]: V3): V3 {
     side = p.cheek > 0.02 ? p.cheek * (7 / RX) * exp(-((acos(max(-1, min(1, x * STASH(p.side)[0] + y * STASH(p.side)[1]))) / 0.42) ** 4)) : 0,
     k = 1 + muzzle - stop + side,
     // broadest at her cheeks, a little below her eyes, narrower at her chin, and flat between her ears
-    wide = 1 + build.cheek * exp(-(((y + 0.28) / 0.42) ** 2)) - 0.13 * max(0, -y - 0.45),
-    high = y < 0 ? 0.95 : 1 - 0.09 * y * y;
+    wide = 1 + build.cheek * exp(-(((y + 0.36) / 0.44) ** 2)),
+    high = y < 0 ? 1.02 : 1 - 0.13 * y * y;
   return [x * RX * k * wide, y * RY * k * high, z * RX * build.deep * k];
 }
-const NOSE = unit([0, -0.44, 0.9]);
+const NOSE = unit([0, -0.52, 0.85]);
 const STASH = (side: number): V3 => [sin(side * 0.8), -cos(side * 0.8), 0];
 
 /** Turned the way she looks: right and up on the paper, and towards you. */
@@ -116,13 +116,13 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       spot = (a: number, b: number, d: number): V3 => [a * side * RX, b * RY, d * RX * build.deep],
       /** The cup turns on its foot. */
       cup = (a: number, b: number, d: number) => {
-        const x = a - 0.53,
+        const x = a - 0.66,
           z = d + 0.06;
-        return spot(0.53 + x * c + z * s, b - max(0, w) * 0.05, z * c - x * s - 0.06);
+        return spot(0.66 + x * c + z * s, b - max(0, w) * 0.05, z * c - x * s - 0.06);
       },
-      inner = cup(0.12, 0.86, 0.34),
-      outer = cup(0.95, 0.24, -0.06),
-      heel = cup(0.56, 0.6, -0.48),
+      inner = cup(0.33, 0.8, 0.3),
+      outer = cup(1.02, 0.2, -0.06),
+      heel = cup(0.7, 0.55, -0.44),
       tip = spot(
         far + lie * 0.36 + w * 0.42 + p.sway * side * 0.4,
         tall - lie * 0.8 - max(0, w) * 0.46,
@@ -155,7 +155,7 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
           py + ph * (0.96 - (0.92 * i) / (rows - 1)),
         ],
         way(inside ? [-back[0], -back[1], -back[2]] : back),
-        { patch, id: side < 0 ? 15 : 16, dry: [0, 0.55] },
+        { patch, id: side < 0 ? 15 : 16 },
       );
     }
   }

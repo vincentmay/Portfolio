@@ -20,8 +20,6 @@ export type Cuts = {
   skull: [number, number];
   ears: [number, number];
   all: [number, number];
-  /** Single hairs that stick out of her. They have no line round them. */
-  hair: [number, number];
 };
 
 /** A line through a few joints, softened a little: skin does not fold at a corner. */
@@ -142,7 +140,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       id: (l.fore ? 5 : 7) + (l.right ? 0 : 1),
       floor,
       shade,
-      dry: [0, 0.9],
+      grows: [0.12, 0.42],
     });
     const top = square(l.top, l.toes);
     // the one that was crushed is slimmer, and runs out to a point
@@ -162,7 +160,6 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         patch: patches[l.fore ? (l.right ? "pawFR" : "pawFL") : l.right ? "pawHR" : "pawHL"],
         id: (l.fore ? 9 : 11) + (l.right ? 0 : 1),
         floor,
-        dry: [0.7, 1],
       },
       (3.4 + fat * 0.3) * k,
     );
@@ -186,28 +183,10 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       patch: patches.tail,
       id: 13,
       puff: puff * 1.2,
-      dry: [0, 1],
     });
   }
   cuts.tail = [at, start()];
   Object.assign(cuts, head(cat, clay, bones.head, bones.phi));
   cuts.all = [cuts.far[0], start()];
-  at = start();
-  if (cat.hand.hair) {
-    const [long, wide, lift] = cat.hand.hair;
-    for (const q of [...clay.parts]) {
-      const { patch } = q,
-        paw = q.id >= 9 && q.id <= 12;
-      if (paw || patch === patches.earIn) continue;
-      if (patch === patches.earOut) clay.hair(q, 1, [long * 0.45, wide * 0.7, lift * 0.7]);
-      else if (patch === patches.face)
-        clay.hair(q, 1, [long * 0.6, wide * 0.8, lift * 0.8], 1, (i) => (i > 7 ? 1 : 0));
-      else if (patch === patches.nape) clay.hair(q, -1, [long * 0.7, wide * 0.8, lift]);
-      else if (q.id > 2 && q.id < 9) clay.hair(q, 1, [long * (q.id < 5 ? 0.9 : 0.55), wide * 0.85, lift * 0.8]);
-      else if (q.id === 13) clay.hair(q, 1, [long * 1.15, wide, lift * 1.2], 2);
-      else clay.hair(q, -1, [long, wide, lift], 2);
-    }
-  }
-  cuts.hair = [at, start()];
   return cuts;
 }

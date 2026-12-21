@@ -6,7 +6,7 @@
 import type { Cat } from "./cat";
 import { skeleton } from "./bones";
 import { flesh } from "./flesh";
-import type { Coat, Ink, Style } from "./look";
+import { type Coat, hand, type Ink } from "./look";
 import { lonLat, manuka, marla, type Spot, spotOf } from "./markings";
 import { patches, SHEET, type Where } from "./patches";
 import type { Pt } from "./pencil";
@@ -20,13 +20,12 @@ const { PI, sin, cos, floor, min, max, sqrt, hypot, abs } = Math;
 /** How many pixels one of her units gets. */
 const FINE = 6;
 
-const made = new Map<string, HTMLCanvasElement>();
+const made = new Map<Coat, HTMLCanvasElement>();
 
 /** `still` is her, standing: what she is measured on. */
-export function coatOf(coat: Coat, style: Style, still: () => Cat) {
-  const key = coat + style;
-  let sheet = made.get(key);
-  if (!sheet) made.set(key, (sheet = paint(still())));
+export function coatOf(coat: Coat, still: () => Cat) {
+  let sheet = made.get(coat);
+  if (!sheet) made.set(coat, (sheet = paint(still())));
   return sheet;
 }
 
@@ -68,10 +67,10 @@ function paint(cat: Cat) {
   sheet.width = SHEET[0] * FINE;
   sheet.height = SHEET[1] * FINE;
   const c = sheet.getContext("2d")!,
-    { ink, coat, hand, style } = cat,
-    { over, vary, fine } = hand.fur,
+    { ink, coat } = cat,
+    { over, vary } = hand.fur,
     // stripes run across the hair, and long strokes would wash them out
-    short = coat === "tabby" ? (style === "fur" ? 0.8 : 0.58) : 1,
+    short = coat === "tabby" ? 0.58 : 1,
     long = hand.fur.long * short,
     wide = hand.fur.wide * short ** 0.5,
     marks = coat === "calico" ? manuka : marla;
@@ -98,7 +97,6 @@ function paint(cat: Cat) {
   const shades = new Map<string, string[]>(),
     colour = (name: string, r: () => number) => {
       const hex = name[0] === "#" ? name : ink[name as keyof Ink];
-      if (!vary) return hex;
       let all = shades.get(hex);
       if (!all)
         shades.set(
@@ -203,18 +201,16 @@ function paint(cat: Cat) {
     for (let v = 0; v < h; v += 2)
       for (let u = 0; u < w; u += 2) {
         if (!look((u + 1) / w, min(0.999, (v + 1) / h))) continue;
-        c.fillStyle = colour(marks(spot, () => 0.5, 0), () => 0.5);
+        c.fillStyle = colour(marks(spot, () => 0.5), () => 0.5);
         c.fillRect(x + u, y + v, 2.1, 2.1);
       }
     // hair nearer her nose lies over the hair behind it, so that is painted first
-    const small = kind === "paw" ? 0.6 : round ? 0.62 : kind === "fore" || kind === "hind" ? 0.75 : 1,
+    const small = kind === "paw" ? 0.6 : where === "face" ? 0.36 : round ? 0.62 : kind === "fore" || kind === "hind" ? 0.75 : 1,
       n = Math.round((w * h * over) / (long * wide * small * small * 0.5)),
       all = Array.from({ length: n }, (_, i): [number, number, number] => {
         const u = (i + r()) / n,
           v = r();
-        return round
-          ? [u, v, 0]
-          : [u, v, u];
+        return [u, v, u];
       });
     if (round) {
       const back = where === "nape";
@@ -228,13 +224,15 @@ function paint(cat: Cat) {
     for (const [u, v] of all) {
       const d = look(u, v);
       if (!d) continue;
-      c.fillStyle = colour(marks(spot, r, fine), r);
+      c.fillStyle = colour(marks(spot, r), r);
       const tilt = (r() - 0.5) * 0.5,
-        [a, b] = [cos(tilt), sin(tilt)];
+        [a, b] = [cos(tilt), sin(tilt)],
+        l = long * small * (0.65 + r() * 0.7);
+      // the middle of it is what has that colour, or everything on her would be half a hair further back
       hair(
-        [x + u * w, y + v * h],
+        [x + u * w - d[0] * l * 0.45, y + v * h - d[1] * l * 0.45],
         [d[0] * a - d[1] * b, d[0] * b + d[1] * a],
-        long * small * (0.65 + r() * 0.7),
+        l,
         wide * small * (0.7 + r() * 0.6),
         (r() - 0.5) * long * 0.2,
       );
@@ -249,7 +247,7 @@ const NOSE: V3 = [0, -0.3, 0.954];
 
 /** Three gaps between four toes, and what is under them. Manuka's back right foot was crushed once: it has two toes left. */
 function toes(c: CanvasRenderingContext2D, cat: Cat, where: Where, [x, y, w, h]: number[]) {
-  const { ink, look, style } = cat,
+  const { ink, look } = cat,
     calico = cat.coat === "calico",
     crushed = calico && where === "pawHR";
   c.save();
@@ -282,8 +280,8 @@ function toes(c: CanvasRenderingContext2D, cat: Cat, where: Where, [x, y, w, h]:
     c.globalAlpha = 1;
   }
   if (calico && where === "pawFL") blot(0.84, -0.2, 0.2, 0.1, ink.base); // the outer toe
-  c.strokeStyle = style === "ink" && !calico ? "#f1eee6" : look.lead;
-  c.lineWidth = style === "fur" ? 0.55 : 0.85;
+  c.strokeStyle = look.lead;
+  c.lineWidth = 0.85;
   for (const z of crushed ? [0.05] : [-0.52, 0, 0.52]) {
     c.beginPath();
     for (const p of gap(z)) c.lineTo(...p);
@@ -308,19 +306,17 @@ function toes(c: CanvasRenderingContext2D, cat: Cat, where: Where, [x, y, w, h]:
 
 /** An ear, spread out: its tip at the top, the side nearer the middle of her head on the left. */
 function ear(c: CanvasRenderingContext2D, cat: Cat, inside: boolean, [x, y, w, h]: number[]) {
-  const { ink, coat, hand, style } = cat,
+  const { ink } = cat,
     r = seeded(inside ? 91 : 92),
-    calico = coat === "calico",
-    fur = calico ? ink.base : ink.back,
-    n = style === "fur" ? 260 : style === "ink" ? 0 : 60;
+    calico = cat.coat === "calico",
+    fur = calico ? ink.base : ink.back;
   c.save();
   c.beginPath();
   c.rect(x - 1, y - 1, w + 2, h + 2);
   c.clip();
   c.fillStyle = inside ? ink.ear : fur;
   c.fillRect(x - 1, y - 1, w + 2, h + 2);
-  const lick = (u: number, v: number, U: number, V: number, wide: number, color: string, alpha = 1) => {
-    c.globalAlpha = alpha;
+  const lick = (u: number, v: number, U: number, V: number, wide: number, color: string) => {
     c.fillStyle = color;
     const [a, b, A, B] = [x + u * w, y + v * h, x + U * w, y + V * h],
       l = hypot(A - a, B - b) || 1,
@@ -330,45 +326,35 @@ function ear(c: CanvasRenderingContext2D, cat: Cat, inside: boolean, [x, y, w, h
     c.quadraticCurveTo((a + A) / 2 + p, (b + B) / 2 + q, A, B);
     c.quadraticCurveTo((a + A) / 2 - p, (b + B) / 2 - q, a + p * 0.4, b + q * 0.4);
     c.fill();
-    c.globalAlpha = 1;
   };
   if (inside) {
-    // darker deep down, a rim of fur, and long pale hairs from the side nearer the middle
-    const g = c.createLinearGradient(0, y + h, 0, y + h * 0.2);
+    // darker deep down, a thin rim, and long hairs that lean in from the side nearer the middle
+    const g = c.createLinearGradient(x, y + h, x + w * 0.5, y + h * 0.25);
     g.addColorStop(0, ink.deep);
     g.addColorStop(1, `${ink.deep}00`);
-    c.globalAlpha = style === "ink" ? 0 : 0.55;
     c.fillStyle = g;
     c.fillRect(x, y, w, h);
-    c.globalAlpha = 1;
-    const rim = style === "ink" ? 0.05 : 0.1;
-    c.fillStyle = calico ? ink.base : ink.back;
-    c.fillRect(x - 1, y - 1, w * rim + 1, h + 2);
-    c.fillRect(x + w * (1 - rim), y - 1, w * rim + 1, h + 2);
-    c.fillRect(x - 1, y - 1, w + 2, h * rim + 1);
-    const pale = calico ? ink.glow : ink.white,
-      many = style === "ink" ? 0 : style === "fur" ? 34 : 7;
-    for (let i = 0; i < many; i++) {
-      const t = i / many,
-        v = 1 - t * 0.45;
-      lick(0.06 + r() * 0.05, v, 0.36 + r() * 0.26, v - 0.26 - r() * 0.3, style === "fur" ? 0.35 : 1.3, pale, 0.9);
-      if (i % 2) lick(0.95, v, 0.7 - r() * 0.14, v - 0.3 - r() * 0.2, style === "fur" ? 0.3 : 1, fur);
+    for (let i = 0; i < 9; i++) {
+      const v = 1 - i * 0.085;
+      lick(-0.04, v, 0.34 + r() * 0.2, v - 0.3 - r() * 0.12, 1.5, i % 3 === 1 ? ink.soft : fur);
     }
+    c.fillStyle = fur;
+    c.fillRect(x - 1, y - 1, w * 0.07 + 1, h + 2);
+    c.fillRect(x + w * 0.94, y - 1, w * 0.06 + 1, h + 2);
+    c.fillRect(x - 1, y - 1, w + 2, h * 0.09 + 1);
   } else
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < 60; i++) {
       const u = r(),
-        v = 1 - i / n,
+        v = 1 - i / 60,
         q = r();
-      const color = calico
-        ? q < 0.12
-          ? ink.hint
-          : ink.base
-        : v < 0.35 || q < 0.4
-          ? ink.dark
-          : q < 0.6
-            ? ink.base
-            : ink.back;
-      lick(u, v, u + (r() - 0.5) * 0.1, v - 0.2 - r() * 0.15, hand.fur.wide * 0.5, color, 0.85);
+      lick(
+        u,
+        v,
+        u + (r() - 0.5) * 0.1,
+        v - 0.2 - r() * 0.15,
+        hand.fur.wide * 0.5,
+        calico ? (q < 0.12 ? ink.hint : ink.base) : v < 0.35 || q < 0.4 ? ink.dark : q < 0.6 ? ink.base : ink.back,
+      );
     }
   c.restore();
 }

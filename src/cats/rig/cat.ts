@@ -8,7 +8,7 @@
  */
 import { type Pose, poses, rest, type Shape } from "./poses";
 import { Pencil, poly, type Pt, sleeve } from "./pencil";
-import { buildOf, type Coat, hands, inkOf, type Style, theme, type Theme } from "./look";
+import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
 import { ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
@@ -88,9 +88,6 @@ export class Cat {
   emote?: { kind: Emote; age: number };
   /** At work: a black turtleneck and glasses for Marla, a pinstripe jacket and a red tie for Manuka. */
   dressed = false;
-  /** How they are drawn, unless somebody says otherwise. */
-  static style: Style = "pencil";
-  style: Style = Cat.style;
   constructor(
     readonly coat: Coat,
     public look: Theme = theme,
@@ -100,13 +97,10 @@ export class Cat {
     return this;
   }
   get build() {
-    return buildOf(this.coat, this.style);
+    return builds[this.coat];
   }
   get ink() {
-    return inkOf(this.coat, this.style);
-  }
-  get hand() {
-    return hands[this.style];
+    return inks[this.coat];
   }
   /** Which way her face is turned, on the paper: 0 is towards you, more than 0 to the right. */
   get looks() {
@@ -117,7 +111,6 @@ export class Cat {
   /** One like her, standing still, to be measured. */
   private still() {
     const cat = new Cat(this.coat, this.look);
-    cat.style = this.style;
     cat.set(poses.stand);
     cat.pose = cat.fitted();
     cat.time = 0;
@@ -258,16 +251,14 @@ export class Cat {
 
   /** Everything about a drawing of her that is always the same. */
   private shot(phi: number): Omit<Shot, "cuts"> {
-    const { line } = this.hand,
-      lead = line.lead ?? this.look.lead;
     return {
       clay,
-      coat: coatOf(this.coat, this.style, () => this.still()),
-      hand: this.hand,
+      coat: coatOf(this.coat, () => this.still()),
+      hand,
       phi,
-      take: this.style === "ink" ? 0 : Math.floor(this.time * 5) % 3,
-      lead: rgb(lead),
-      seam: rgb(line.seam?.[this.coat] ?? (this.coat === "calico" ? this.ink.seam : lead)),
+      take: Math.floor(this.time * 5) % 3,
+      lead: rgb(this.look.lead),
+      seam: rgb(this.coat === "calico" ? this.ink.seam : this.look.lead),
     };
   }
 
@@ -341,10 +332,10 @@ export class Cat {
     clay.clear().warp = round?.warp;
     const cuts = flesh(this, bones, tail, clay, floor),
       [hx, hy] = seen(bones.head, phi, above),
-      { all, hair } = cuts,
+      { all } = cuts,
       shot = this.shot(phi),
       shoot = (cuts: Cut[], more: Partial<Shot> = {}) =>
-        stage().draw(c, { ...shot, cuts, above, hair, ...more });
+        stage().draw(c, { ...shot, cuts, above, ...more });
     if (round) c.translate(0, round.down);
     // the end of her tail, and how far it hangs down below her feet
     const now = c.getTransform(),
@@ -384,7 +375,7 @@ export class Cat {
     if (halo) shoot([all], { halo: rgb(this.look.paper) });
     if (this.prop === "under") hold();
     if (this.cover || this.prop === "mid") {
-      shoot([cuts.far], { hair: undefined });
+      shoot([cuts.far]);
       if (this.cover) {
         c.save();
         this.cover(c);
