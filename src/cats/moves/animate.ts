@@ -554,6 +554,11 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       legs = ease((over - 0.12) / 0.7);
     for (const k of limbs)
       q[k] = mix(poses.couch[k], low[k]!, k.startsWith("head") ? head : k[0] === "f" || k[0] === "h" && k[1] !== "i" ? legs : ease(over));
+    if (resident.act === "kick") {
+      // he lies between her paws, and comes along when she goes over
+      q.pX = mix(29, q.pX, legs);
+      q.pY = mix(-7, q.pY, legs);
+    }
     q.hipR = mix(poses.couch.hipR, low.hipR ?? rest.hipR, over);
     q.chestR = mix(poses.couch.chestR, low.chestR ?? rest.chestR, over);
     q.roll = (lies ? q.roll : poses.flop.roll * dir) * head;

@@ -124,7 +124,8 @@ export function skeleton(cat: Cat): Bones {
     rolling = (from: V3, roll: number, X: number, Y: number, z: number): V3 => {
       const { up, out } = frame([1, 0, 0], roll),
         [a, b, c] = LEGS[cat.coat].fore;
-      return add(add([X, from[1], from[2]], up, -(Y + mix(-from[1], (a + b + c) * 0.8, lie))), out, z);
+      const at = add(add([X, from[1], from[2]], up, -(Y + mix(-from[1], (a + b + c) * 0.8, lie))), out, z);
+      return [at[0], min(at[1], -2.5 * lie), at[2]]; // and never into the floor
     };
 
   const hip = lift(p.hipX, p.hipY, deep(-10, 0, -3), 0),
@@ -142,14 +143,16 @@ export function skeleton(cat: Cat): Bones {
       const d = far(q.at, a);
       if (d < least) ((least = d), (near = q));
     }
-    const d = sub(a, near.at),
+    const lowest = max(a[1], -2),
+      d = sub(a, near.at),
       [u, v] = [dot(d, near.up), dot(d, near.out)],
       along = sub(d, add(add([0, 0, 0], near.up, u), near.out, v)),
       k = hypot(u / max(1, (u > 0 ? near.top : near.low) + gap), v / max(1, near.wide + gap));
     if (k >= 1 || k < 1e-3) return a;
     // past either end of her she is round, and there is less and less to be in the way
     const t = (1 / k - 1) * (1 - clamp01(hypot(...along) / 8 - 0.4)) * (1 - tuck);
-    return add(add(a, near.up, u * t), near.out, v * t);
+    const q = add(add(a, near.up, u * t), near.out, v * t);
+    return [q[0], over ? q[1] : min(q[1], lowest), q[2]];
   };
   const legs: Leg[] = [];
   for (const near of [false, true]) {
