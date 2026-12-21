@@ -15,16 +15,12 @@ export function wish(cat: Cat) {
     n = 22,
     sq = clamp01(cat.posed),
     w = build.tailWidth,
-    floor = 1 - max(clamp01(p.over), clamp01(p.lie * 2)),
-    rests = floor * max(clamp01(p.haunch), sq, clamp01(p.tuck)),
+    floor = 1 - clamp01(p.over),
+    rests = floor * max(clamp01(p.haunch), sq, clamp01(p.tuck), clamp01(p.lie)),
     [dx, dy] = cat.spine,
     l = hypot(dx, dy) || 1,
     back: Pt = [mix(dx / l, 0, sq), mix(dy / l, 1, sq)];
-  const lain = (p.lie * PI) / 2,
-    norm = (a: number) => {
-      const v = a - lain + 0.9;
-      return v - Math.floor(v / (2 * PI)) * 2 * PI - 0.9 + lain;
-    }; // over her back it can go as far forward as it likes, underneath her it cannot
+  const norm = (a: number) => a + 0.9 - Math.floor((a + 0.9) / (2 * PI)) * 2 * PI - 0.9; // over her back it can go as far forward as it likes, underneath her it cannot
   const set = norm(p.tail),
     spine = norm(atan2(-back[1], back[0])),
     rises = clamp01((spine - set) / 0.5) * 0.8; // it sits on top, at the very end of her back, and leaves the way it is going: up, not out
@@ -47,7 +43,6 @@ export function wish(cat: Cat) {
           p.curl * t * t * 1.6 +
           p.hook * max(0, t - 0.5) ** 2 * 4 +
           (sin(now * 2.1 + sin(now * 0.7) * 1.3 - i * 0.3) * 1.7 * sway + slow * 2.6) * p.wave * t +
-          p.lie * 0.24 * (1 - t) -
           slap * 1.7 * ease((t - 0.3) / 0.5);
       return mix(start, own, ease(rests > 0.5 ? (i - 4) / 8 : (i - 1) / 6));
     });
@@ -65,7 +60,7 @@ export function tailRoot(cat: Cat): Pt {
     l = hypot(...cat.spine) || 1,
     bx = cat.spine[0] / l,
     by = cat.spine[1] / l,
-    a = 0.62 - clamp01(p.haunch) * 0.6 - clamp01(p.tuck) * 1.05 * (1 - clamp01(p.over)),
+    a = 0.62 - clamp01(p.haunch + p.lie) * 0.6 - clamp01(p.tuck) * 1.05 * (1 - clamp01(p.over)),
     c = cos(a) * p.hipR * 0.84,
     s = sin(a) * p.hipR * 0.84;
   return [
@@ -96,16 +91,10 @@ export function swingTail(cat: Cat) {
     cat.ox = cat.vx * dir;
     cat.oy = cat.vy;
     cat.slack = [0, 0];
-    cat.lain = p.lie;
     cat.base = first;
     cat.pull = [0, 0];
     return;
   }
-  if (p.lie !== cat.lain) {
-    const by = ((p.lie - cat.lain) * PI) / 2;
-    cat.lain = p.lie;
-    for (let i = 0; i < n; i++) cat.theta[i] += by;
-  } // she tips over, her tail stays where it is
   if (dt <= 0) return;
   const lim = (v: number, m: number) => max(-m, min(m, v)),
     soft = min(1, dt * 40); // it hangs on her hips, and whatever they do it hears about last
@@ -195,9 +184,7 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
     w = build.tailWidth,
     step = stepOf(cat),
     now = cat.time,
-    a0 = (p.lie * PI) / 2,
-    rolled = p.lie > 0.005 ? cat.rolled() : 0,
-    grounded = floor > 0.5 && p.lie <= 0.005;
+    grounded = floor > 0.5;
   const first = add(add(hip, aft.along, -p.hipR * 0.78), aft.up, p.hipR * mix(0.44, -0.1, rests));
   if (grounded) first[1] = min(first[1], -w);
   const tick = (late: number) => {
@@ -272,11 +259,6 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
         l = Math.sqrt(max(0, step * step - y * y)) / flat,
         back = hypot(d[0], d[2]) < 0.05;
       q = back ? [from[0] - step, -w, from[2]] : [from[0] + d[0] * l, -w, from[2] + d[2] * l];
-    } else if (p.lie > 0.005) {
-      // lying on her side, the floor is beside her: up from it, along the way out of it
-      const X = -m * q[2],
-        deep = X * sin(a0) + (q[1] + 36 * p.lie) * cos(a0) + rolled + w;
-      if (deep > 0) q = [q[0], q[1] - deep * cos(a0), q[2] + m * deep * sin(a0)];
     }
     line.push(q);
   }

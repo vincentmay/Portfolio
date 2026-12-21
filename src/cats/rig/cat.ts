@@ -12,7 +12,7 @@ import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
 import { ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
-import { type Bones, skeleton } from "./bones";
+import { type Bones, rolled, skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { coatOf } from "./coat";
 import { patches } from "./patches";
@@ -160,6 +160,15 @@ export class Cat {
     p.hipY = mix(p.hipY, min(p.hipY - b.rise * up, 1 - p.hipR), stands);
     p.chestY = mix(p.chestY, min(p.chestY - b.rise * high, 1 - p.chestR), stands);
     p.headY -= b.rise * high * 1.1 * stands;
+    if (p.lie > 0) {
+      // rolled over, she lies on whatever of her is lowest
+      const [hips, chest] = rolled(p.lie, p.twist),
+        low = (r: number, a: number) => Math.hypot(r * 0.88 * sin(a), r * cos(a)) - 1,
+        w = unit(p.lie * 3);
+      p.hipY = mix(p.hipY, min(p.hipY, -low(p.hipR, hips)), w);
+      p.chestY = mix(p.chestY, min(p.chestY, -low(p.chestR, chest)), w);
+      p.headY = min(p.headY, mix(p.headY, -b.head[1] * 0.8, w));
+    }
     if (p.spin && this.level > 0.01) {
       const a = -p.spin * this.level * (this.turn < 0 ? -1 : 1),
         c = cos(a),
@@ -286,22 +295,6 @@ export class Cat {
   }
 
   // --------------------------------------------------------------- how she is put together
-  /**
-   * Everything that belongs together is outlined together and then filled, so a leg
-   * grows out of the body instead of sitting on top of it. Creases are added last.
-   */
-  rolled() {
-    const p = this.pose,
-      a = (p.lie * PI) / 2,
-      low = (x: number, y: number, r: number) => x * sin(a) + (y + 36 * p.lie) * cos(a) + r,
-      paw = 2 - 10 * p.lie,
-      body = max(low(p.hipX, p.hipY, p.hipR), low(p.chestX, p.chestY, p.chestR));
-    return (
-      (p.hipR * 0.06 -
-        max(body, min(body + 4, max(low(p.hfX, p.hfY, paw), low(p.ffX, p.ffY, paw))))) *
-      ease(p.lie * 5)
-    );
-  }
   private figure(k: Pencil, halo: boolean) {
     const p = this.pose,
       c = k.c,
@@ -311,12 +304,7 @@ export class Cat {
     c.lineJoin = c.lineCap = "round";
     if (this.tilt) c.rotate(this.tilt);
     c.scale(p.sx, p.sy);
-    if (abs(p.lie) > 0.005) {
-      // she rolls over whatever of her is lowest, so nothing sinks into the floor. lying down, her paws are in front of her and may hang over it a little
-      c.translate(0, this.rolled());
-      c.rotate((p.lie * PI * dir) / 2);
-      c.translate(0, 36 * p.lie);
-    } else if (p.spin) {
+    if (p.spin) {
       const [x, y] = this.riding ? [RIDE * dir, 0] : [0, -GRIP];
       c.translate(x, y);
       c.rotate(p.spin);
@@ -327,7 +315,7 @@ export class Cat {
       round = whirl && this.circling(bones, dir),
       { phi } = bones,
       above = round?.above ?? 0,
-      floor = p.over < 0.5 && p.lie < 0.1 ? -0.3 : Infinity,
+      floor = p.over < 0.5 ? -0.3 : Infinity,
       tail = round?.tail ?? strand(this, bones);
     clay.clear().warp = round?.warp;
     const cuts = flesh(this, bones, tail, clay, floor),
@@ -516,7 +504,6 @@ export class Cat {
       p.headY + x * sin(p.roll) + y * cos(p.roll),
     ];
   }
-  lain = 0;
   fell = 0;
   base: Pt = [0, 0];
   pull: Pt = [0, 0];

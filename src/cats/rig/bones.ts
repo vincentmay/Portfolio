@@ -49,11 +49,16 @@ const LEGS = {
   tabby: { fore: [12.5, 14, 5.6], hind: [15, 15, 11] },
 } as const;
 
-const RIGHT: V3 = [0, 0, 1];
-
-const frame = (along: V3): Frame => {
-  const out = square(RIGHT, along);
+/** Along her spine, and rolled over onto her side by that angle: then her back is away from you and her belly towards you. */
+const frame = (along: V3, roll = 0): Frame => {
+  const out = square([0, -sin(roll), cos(roll)], along);
   return { along, up: cross(along, out), out };
+};
+
+/** `v`, turned round `axis` by `a`. */
+const spin = (v: V3, axis: V3, a: number): V3 => {
+  const c = cos(a);
+  return add(add([v[0] * c, v[1] * c, v[2] * c], cross(axis, v), sin(a)), axis, dot(axis, v) * (1 - c));
 };
 
 /** Two bones between two points. The joint is on the side `pole` points to. She gives a little instead of snapping straight. */
@@ -82,6 +87,8 @@ export function skeleton(cat: Cat): Bones {
     m = cat.turn < 0 ? -1 : 1,
     sq = clamp01(p.square),
     lie = clamp01(p.lie),
+    /** How far she is rolled over, at her hips and at her chest: her shoulders go first, and the rest of her follows. */
+    [rolls, leads] = rolled(p.lie, p.twist).map((a) => a * m) as [number, number],
     over = clamp01(p.over),
     back = clamp01(p.back),
     sits = clamp01(p.haunch),
@@ -98,17 +105,42 @@ export function skeleton(cat: Cat): Bones {
       Y,
       mix(m * z, mix(-m, m, back) * X, sq),
     ],
-    /** That depth, for sitting up, hanging from somewhere, hanging from a branch by her arms, and lying on her side. */
-    deep = (up: number, hung: number, clings: number, lies: number) =>
-      mix(mix(up, mix(hung, clings, back), over), lies, lie);
+    /** That depth, for sitting up, hanging from somewhere, and hanging from a branch by her arms. */
+    deep = (up: number, hung: number, clings: number) => mix(up, mix(hung, clings, back), over),
+    /**
+     * Where a paw is while she rolls over. It goes round with her, `X` along her and as far out of
+     * her belly as it would be if she stood: 0 is a straight leg, less is a bent one.
+     */
+    rolling = (from: V3, roll: number, X: number, Y: number, z: number): V3 => {
+      const { up, out } = frame([1, 0, 0], roll),
+        [a, b, c] = LEGS[cat.coat].fore;
+      return add(add([X, from[1], from[2]], up, -(Y + mix(-from[1], (a + b + c) * 0.8, lie))), out, z);
+    };
 
-  const hip = lift(p.hipX, p.hipY, deep(-10, 0, -3, 0), 0),
-    chest = lift(p.chestX, p.chestY, deep(4, 0, 0, 1), 0),
-    head = lift(p.headX, p.headY, deep(13, 5, 7, 5), 0);
-  const trunk = torso(cat, hip, chest, sits, sq, over, tuck),
+  const hip = lift(p.hipX, p.hipY, deep(-10, 0, -3), 0),
+    chest = lift(p.chestX, p.chestY, deep(4, 0, 0), 0),
+    head = lift(p.headX, p.headY, deep(13, 5, 7), 6 * lie);
+  const trunk = torso(cat, hip, chest, sits, sq, over, tuck, rolls, leads),
     n = trunk.length,
-    aft = frame(unit(sub(trunk[8].at, trunk[5].at))),
-    bow = frame(unit(sub(trunk[n - 6].at, trunk[n - 9].at)));
+    aft = frame(unit(sub(trunk[8].at, trunk[5].at)), rolls),
+    bow = frame(unit(sub(trunk[n - 6].at, trunk[n - 9].at)), leads);
+  /** `a`, moved out of her body until there is `gap` between them. Less than 0 is how deep it may lie in her fur. */
+  const clear = (a: V3, gap: number): V3 => {
+    let near = trunk[0],
+      least = 1e9;
+    for (const q of trunk) {
+      const d = far(q.at, a);
+      if (d < least) ((least = d), (near = q));
+    }
+    const d = sub(a, near.at),
+      [u, v] = [dot(d, near.up), dot(d, near.out)],
+      along = sub(d, add(add([0, 0, 0], near.up, u), near.out, v)),
+      k = hypot(u / max(1, (u > 0 ? near.top : near.low) + gap), v / max(1, near.wide + gap));
+    if (k >= 1 || k < 1e-3) return a;
+    // past either end of her she is round, and there is less and less to be in the way
+    const t = (1 / k - 1) * (1 - clamp01(hypot(...along) / 8 - 0.4)) * (1 - tuck);
+    return add(add(a, near.up, u * t), near.out, v * t);
+  };
   const legs: Leg[] = [];
   for (const near of [false, true]) {
     const right = near === m > 0,
@@ -128,7 +160,11 @@ export function skeleton(cat: Cat): Bones {
       wide = trunk[5].wide,
       root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * mix(0.52, 0.42, sits)),
       z = mix(mix(wide * 0.62, wide * 0.8, sits), wide * 0.9, tuck),
-      F = lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4, 13), z * m * side),
+      F = blend(
+        lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side),
+        rolling(hip, rolls, X, Y, z * side),
+        clamp01(p.lie * 6),
+      ),
       air = min(1, max(0, -Y) / 7),
       hangs = clamp01((Y - 2) / 5),
       free = max(hangs, over, lie),
@@ -139,7 +175,7 @@ export function skeleton(cat: Cat): Bones {
       pitch = mix(push * 0.75 * (1 - air) + air * (behind > 0 ? 1.15 * behind : -0.2), 0, max(sits, sq)),
       flat: V3 = [cos(pitch), sin(pitch), side * 0.1],
       tip = add(F, [6, -1.4, 0]),
-      ball = blend(add(add(tip, flat, -6.5), [0, -2.4, 0]), add(F, [0, -2, 0]), free),
+      ball = clear(blend(add(add(tip, flat, -6.5), [0, -2.4, 0]), add(F, [0, -2, 0]), free), mix(-7, 2.5, max(free, air))),
       pole = add(add(aft.along, aft.up, -0.35), aft.out, side * mix(0.3, 0.12, sits));
     // thigh and foot stay side by side, the way they do in a cat: that leaves two bones, and one answer
     const stands = unit(sub(root, bend(root, ball, femur + foot, shin, pole))),
@@ -150,7 +186,7 @@ export function skeleton(cat: Cat): Bones {
           free * (1 - sits),
         ),
       ),
-      hock = add(ball, heel, foot),
+      hock = clear(add(ball, heel, foot), mix(-8, 0, free)),
       knee = bend(root, hock, femur, shin, pole),
       hung = unit(add(sub([0, 0, 0], heel), aft.up, -0.45)),
       toes = unit(blend(blend(flat, sub([0, 0, 0], heel), trails), hung, free));
@@ -162,10 +198,14 @@ export function skeleton(cat: Cat): Bones {
       lick = near ? clamp01(p.lick) : 0,
       wide = trunk[n - 7].wide,
       z = wide * 0.52,
-      raised = mix(clamp01((-Y - 13) / 14), clamp01((-Y - 3) / 8), sq),
+      raised = mix(clamp01((-Y - 13) / 14) * (1 - lie), clamp01((-Y - 3) / 8), sq),
       hangs = clamp01((Y - 2) / 5) * (1 - sq),
       loose = cat.loose[near ? 0 : 1];
-    let F = lift(X, Y, deep(mix(12, 20, raised), 13, 5, 14), z * m * side);
+    let F = blend(
+      lift(X, Y, deep(mix(12, 20, raised), 13, 5), z * m * side),
+      rolling(chest, leads, X, Y, z * side),
+      clamp01(p.lie * 6),
+    );
     const socket = add(
         add(add(chest, bow.up, -p.chestR * mix(0.5, 0.2, max(over, lie))), bow.along, 1),
         bow.out,
@@ -201,7 +241,11 @@ export function skeleton(cat: Cat): Bones {
         const mouth = cat.lips(head);
         F = blend(F, add(mouth, [2, 7, side * 3]), lick);
       }
-      if (sq > 0.5) {
+      if (lie > 0) {
+        // loose: the paw goes on from the arm, and curls in towards her
+        w = F;
+        T = spin(unit(sub(w, bend(root, w, arm, lower, pole))), bow.out, p.wrist + loose);
+      } else if (sq > 0.5) {
         w = F;
         const elbow = bend(root, w, arm, lower, pole),
           d = unit(sub(w, elbow)),
@@ -214,6 +258,7 @@ export function skeleton(cat: Cat): Bones {
         w = add(F, T, -5.5);
       }
       W = blend(W, w, free);
+      W = clear(W, 2.5 * free - 6 * (1 - free));
       toes = unit(blend(toes, T, free));
     }
     let elbow = bend(root, W, arm, lower, pole);
@@ -230,8 +275,13 @@ export function skeleton(cat: Cat): Bones {
     };
   }
 
-  const prop = lift(p.pX, p.pY, deep(17, 12, 12, 17), 3);
-  return { phi, hip, chest, head, prop, trunk, neck: nape(cat, chest, head, bow, sq), legs, aft, bow };
+  const prop = blend(lift(p.pX, p.pY, deep(17, 12, 12), 3), rolling(chest, leads, p.pX, p.pY, 0), clamp01(p.lie * 6));
+  return { phi, hip, chest, head, prop, trunk, neck: nape(cat, chest, head, bow, sq, leads), legs, aft, bow };
+}
+
+/** How far over she is at her hips and at her chest, for how far she lies: 1 is on her side, 2 would be on her back. Her shoulders are ahead by `twist`. */
+export function rolled(lie: number, twist = 0): [hips: number, chest: number] {
+  return [max(0, lie - twist) * (PI / 2), max(0, lie + twist * 0.5) * (PI / 2)];
 }
 
 /** Pelvis, loin, ribs and shoulder blades. Her back and her belly are two different lines, and both of them bend. */
@@ -243,14 +293,16 @@ function torso(
   sq: number,
   over: number,
   tuck: number,
+  rolls: number,
+  leads: number,
 ): Ring[] {
   const p = cat.pose,
     { sag, waist } = cat.build,
     n = 14,
     d = sub(chest, hip),
     len = hypot(...d) || 1,
-    base = frame(unit(d)),
-    walks = (1 - sits) * (1 - sq) * (1 - tuck) * (1 - over),
+    base = frame(unit(d), (rolls + leads) / 2),
+    walks = (1 - sits) * (1 - sq) * (1 - tuck) * (1 - over) * (1 - clamp01(p.lie)),
     tall = clamp01((-d[1] / len) * 1.6),
     bow = max(0, d[1] / len - 0.3),
     // a back is a bridge: level, a little round, and no step ever bends it. only stretching hollows it, and only a gallop folds it
@@ -285,7 +337,7 @@ function torso(
     along = line.map((_, i) => unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])));
   const ring = (i: number): Ring => {
       const t = i / n,
-        f = frame(along[i]);
+        f = frame(along[i], mix(rolls, leads, t * t * (3 - 2 * t)));
       return { at: line[i], up: f.up, out: f.out, top: top(t), low: under(t), wide: wide(t) };
     },
     lump = (t: number) =>
@@ -318,7 +370,7 @@ function torso(
 }
 
 /** From between her shoulders into her head. */
-function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number): Ring[] {
+function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number, leads: number): Ring[] {
   const R = cat.pose.chestR,
     a = add(add(chest, bow.along, -R * 0.15), bow.up, R * 0.12),
     to = unit(sub(head, a)),
@@ -331,7 +383,7 @@ function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number): Ring[] {
     });
   return line.map((at, i): Ring => {
     const t = i / n,
-      f = frame(unit(sub(line[min(n, i + 1)], line[max(0, i - 1)]))),
+      f = frame(unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])), leads * (1 - t)),
       r = mix(R * 0.9, max(R * 0.68, cat.build.head[0] * cat.build.neck), t) * (i === 0 || i === n ? 0.02 : 1);
     return { at, up: f.up, out: f.out, top: r, low: r * mix(1.02, 1, sq), wide: r * 0.94 };
   });
