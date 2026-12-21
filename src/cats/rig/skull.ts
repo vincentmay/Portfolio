@@ -53,8 +53,10 @@ export function skin(cat: Cat, [x, y, z]: V3): V3 {
     stop = real * 0.07 * near([0, 0.17, 0.985], 0.3),
     side = p.cheek > 0.02 ? p.cheek * (7 / RX) * exp(-((acos(max(-1, min(1, x * STASH(p.side)[0] + y * STASH(p.side)[1]))) / 0.42) ** 4)) : 0,
     k = 1 + muzzle - stop + side,
-    wide = 1 + build.cheek * -y;
-  return [x * RX * k * wide, y * RY * k * (y < 0 ? 0.95 : 1), z * RX * build.deep * k];
+    // broadest at her cheeks, a little below her eyes, narrower at her chin, and flat between her ears
+    wide = 1 + build.cheek * exp(-(((y + 0.28) / 0.42) ** 2)) - 0.13 * max(0, -y - 0.45),
+    high = y < 0 ? 0.95 : 1 - 0.09 * y * y;
+  return [x * RX * k * wide, y * RY * k * high, z * RX * build.deep * k];
 }
 const NOSE = unit([0, -0.44, 0.9]);
 const STASH = (side: number): V3 => [sin(side * 0.8), -cos(side * 0.8), 0];
@@ -129,13 +131,11 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       rows = 8,
       wide = 9,
       mid = blend(inner, outer, 0.5),
-      /** Up an edge of it. Cats' ears are leaves, not triangles. */
-      edge = (a: V3, t: number): V3 => {
-        const q = add(blend(a, tip, t), add(a, mid, -1), 0.3 * sin(t * PI) * (1 - t * 0.4));
-        return add(q, [0, 1, 0], -0.7 * t ** 6);
-      },
+      /** Up an edge of it. Cats' ears are leaves, not triangles, and round at the tip. */
+      edge = (a: V3, t: number): V3 =>
+        add(blend(mid, tip, t), add(a, mid, -1), (1 - t) ** 0.74 + 0.16 * sin(t * PI)),
       cupped = (i: number, j: number, inside: boolean): V3 => {
-        const t = (i / (rows - 1)) * 0.985,
+        const t = 1 - (1 - i / (rows - 1)) ** 1.5 * 0.995 - 0.004,
           u = j / (wide - 1),
           across = blend(edge(inner, t), edge(outer, t), u),
           deep = add(heel, mid, -1),

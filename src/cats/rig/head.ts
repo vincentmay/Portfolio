@@ -71,20 +71,16 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         tall = b * mix(0.4, 1, open),
         // a real one is an almond: its outer corner is higher, its inner corner runs down towards her nose
         e = ring({ lon, lat, a, b: tall }, 26).map((q, i): Pt => {
-          if (eyes !== "real") return q;
+          if (eyes === "flat") return q;
           const u = cos((i / 26) * PI * 2) * side,
-            v = sin((i / 26) * PI * 2);
+            v = sin((i / 26) * PI * 2),
+            how = eyes === "real" ? 1 : 0.6;
           return place(
-            lon + u * a * side * (u < 0 ? 1.12 : 1.02),
-            lat + v * tall * (1 - 0.16 * u * u) + u * tall * 0.2 - (u < -0.8 ? (-u - 0.8) * tall * 0.7 : 0),
+            lon + u * a * side * (u < 0 ? 1 + 0.12 * how : 1.02),
+            lat + v * tall * (1 - 0.16 * how * u * u) + u * tall * 0.2 * how - (u < -0.8 ? (-u - 0.8) * tall * 0.7 * how : 0),
           );
         }),
         q = poly(e);
-      if (onDark && eyes === "round") {
-        ctx.strokeStyle = ink.glow;
-        ctx.lineWidth = 2.4;
-        ctx.stroke(q);
-      }
       if (hot > 0.05) {
         ctx.globalAlpha = hot * 0.5;
         ctx.fillStyle = LASER;
@@ -192,10 +188,10 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         k.line(cut.slice(2), 2.2, look.lead, { passes: 1, wobble: 0.15 });
       }
       ctx.restore();
-      if (eyes === "round") k.line(e, 1.4, look.lead, { closed: true, wobble: 0.2 });
-      else if (eyes === "real") {
-        k.line(e, 1, look.lead, { closed: true, wobble: 0.15 });
-        k.line(side > 0 ? e.slice(0, 15) : [...e.slice(0, 15)].reverse(), 1.7, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
+      if (eyes !== "flat") {
+        const bold = eyes === "round" ? 1.3 : 1;
+        k.line(e, bold, look.lead, { closed: true, wobble: 0.15 });
+        k.line(side > 0 ? e.slice(0, 15) : [...e.slice(0, 15)].reverse(), bold * 1.8, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
       }
     } else {
       const up = p.happy > 0.5 ? 1 : -1;

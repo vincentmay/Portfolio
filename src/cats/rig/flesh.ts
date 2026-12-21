@@ -123,16 +123,17 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
     const line = through(
       l.fore
         ? [
-            [a, 6.4 + fat * 0.6, 0.7],
-            [b, 5.1 + fat, 0.8],
-            [w, 3.8 + fat * 0.6, 0.95],
-            [add(e, l.toes, 0.8), 3.8 + fat * 0.6, 1.05],
+            // broad where it comes out of her shoulder, then a slim straight arm
+            [a, 7.8 + fat, 0.66],
+            [b, 5.5 + fat, 0.78],
+            [w, 3.5 + fat * 0.6, 0.96],
+            [add(e, l.toes, 0.8), 3.6 + fat * 0.6, 1.05],
           ]
         : [
             [blend(a, b, 0.4), 6.4 + fat, 0.7],
             [b, 6 + fat, 0.76],
-            [w, 3.7 + fat * 0.6, 0.86],
-            [add(e, l.toes, 0.8), 3.7 + fat * 0.6, 1.02],
+            [w, 3.5 + fat * 0.6, 0.86],
+            [add(e, l.toes, 0.8), 3.5 + fat * 0.6, 1.02],
           ],
       5,
     );
