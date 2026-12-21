@@ -10,7 +10,7 @@
 import type { Cat } from "./cat";
 import { mix } from "../motion";
 import { clamp01 } from "./shapes";
-import { add, blend, cross, dot, far, type Ring, square, sub, unit, type V3 } from "./solid";
+import { add, blend, cross, dot, far, mul, type Ring, square, sub, unit, type V3 } from "./solid";
 
 const { PI, cos, sin, max, min, hypot, sqrt, acos, abs, exp } = Math;
 
@@ -59,6 +59,16 @@ const frame = (along: V3, roll = 0): Frame => {
 const spin = (v: V3, axis: V3, a: number): V3 => {
   const c = cos(a);
   return add(add([v[0] * c, v[1] * c, v[2] * c], cross(axis, v), sin(a)), axis, dot(axis, v) * (1 - c));
+};
+
+/**
+ * Which way a knee points: a knee is a hinge, and its axis goes across her. However the leg swings
+ * in front of her, under her or behind her, it folds to the same side of that axis and never flips over.
+ */
+const hinge = (from: V3, to: V3, across: V3, splay: number): V3 => {
+  const u = unit(sub(to, from)),
+    d = cross(u, across);
+  return add(d, across, splay);
 };
 
 /** Two bones between two points. The joint is on the side `pole` points to. She gives a little instead of snapping straight. */
@@ -176,9 +186,10 @@ export function skeleton(cat: Cat): Bones {
       flat: V3 = [cos(pitch), sin(pitch), side * 0.1],
       tip = add(F, [6, -1.4, 0]),
       ball = clear(blend(add(add(tip, flat, -6.5), [0, -2.4, 0]), add(F, [0, -2, 0]), free), mix(-7, 2.5, max(free, air))),
-      pole = add(add(aft.along, aft.up, -0.35), aft.out, side * mix(0.3, 0.12, sits));
+      splay = side * mix(0.3, 0.12, sits),
+      knees = (to: V3) => hinge(root, to, aft.out, splay);
     // thigh and foot stay side by side, the way they do in a cat: that leaves two bones, and one answer
-    const stands = unit(sub(root, bend(root, ball, femur + foot, shin, pole))),
+    const stands = unit(sub(root, bend(root, ball, femur + foot, shin, knees(ball)))),
       heel = unit(
         blend(
           blend(blend(stands, [-1, -0.16, 0], max(sits, tuck)), unit(sub(root, ball)), trails),
@@ -187,7 +198,7 @@ export function skeleton(cat: Cat): Bones {
         ),
       ),
       hock = clear(add(ball, heel, foot), mix(-8, 0, free)),
-      knee = bend(root, hock, femur, shin, pole),
+      knee = bend(root, hock, femur, shin, knees(hock)),
       hung = unit(add(sub([0, 0, 0], heel), aft.up, -0.45)),
       toes = unit(blend(blend(flat, sub([0, 0, 0], heel), trails), hung, free));
     return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: square(heel, toes) };
@@ -219,7 +230,8 @@ export function skeleton(cat: Cat): Bones {
       lifted = min(1, up / 7),
       behind = max(0, min(1, (root[0] - F[0] - 4) / 16)) * (1 - sq),
       ahead = max(0, min(1, (F[0] - root[0] - 6) / 14)) * (1 - sq),
-      pole = add(add(sub([0, 0, 0], bow.along), bow.up, 0.25), bow.out, side * 0.28);
+      // elbows fold the other way
+      elbows = (to: V3) => hinge(root, to, mul(bow.out, -1), side * -0.28);
     // on the ground
     const pitch = behind * 0.6 * (1 - lifted) + lifted * (1.25 - ahead * 1.1) * (1 - sq),
       down: V3 = [cos(pitch), sin(pitch), side * 0.12],
@@ -244,10 +256,10 @@ export function skeleton(cat: Cat): Bones {
       if (lie > 0) {
         // loose: the paw goes on from the arm, and curls in towards her
         w = F;
-        T = spin(unit(sub(w, bend(root, w, arm, lower, pole))), bow.out, p.wrist + loose);
+        T = spin(unit(sub(w, bend(root, w, arm, lower, elbows(w)))), bow.out, p.wrist + loose);
       } else if (sq > 0.5) {
         w = F;
-        const elbow = bend(root, w, arm, lower, pole),
+        const elbow = bend(root, w, arm, lower, elbows(w)),
           d = unit(sub(w, elbow)),
           s = (right ? -1 : 1) * m * m,
           t = s * p.wrist + loose;
@@ -261,7 +273,7 @@ export function skeleton(cat: Cat): Bones {
       W = clear(W, 2.5 * free - 6 * (1 - free));
       toes = unit(blend(toes, T, free));
     }
-    let elbow = bend(root, W, arm, lower, pole);
+    let elbow = bend(root, W, arm, lower, elbows(W));
     if (p.hipY < 8 && !over && elbow[1] > -5.5) elbow = [elbow[0], -5.5, elbow[2]]; // never through the floor
     toes = within(toes, unit(sub(W, elbow)), 1.75);
     const B = blend(add(W, unit(sub(ball, wrist)), hand), add(W, toes, 4.6), max(free, hangs));
