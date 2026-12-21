@@ -144,9 +144,10 @@ class Stage {
     if (!gl || gl.isContextLost()) return;
     const { clay, phi, above = 0, take, halo, behind, hand, cuts, hair } = shot,
       { data, index } = clay,
-      m = ctx.getTransform(),
+      // read once: every look at a DOMMatrix is a call into the browser
+      { a: ma, b: mb, c: mc, d: md, e: me, f: mf } = ctx.getTransform(),
       [c, s, ca, sa] = [Math.cos(phi), Math.sin(phi), Math.cos(above), Math.sin(above)],
-      scale = Math.hypot(m.a, m.b);
+      scale = Math.hypot(ma, mb);
     let x0 = 1e9,
       y0 = 1e9,
       x1 = -1e9,
@@ -156,8 +157,8 @@ class Stage {
         const o = index[i] * STRIDE,
           x = data[o] * c - data[o + 2] * s,
           y = data[o + 1] * ca + (data[o] * s + data[o + 2] * c) * sa,
-          X = m.a * x + m.c * y + m.e,
-          Y = m.b * x + m.d * y + m.f;
+          X = ma * x + mc * y + me,
+          Y = mb * x + md * y + mf;
         if (X < x0) x0 = X;
         if (X > x1) x1 = X;
         if (Y < y0) y0 = Y;
@@ -183,8 +184,8 @@ class Stage {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.subarray(0, clay.corners), gl.STREAM_DRAW);
     this.texture(gl, shot.coat);
     gl.uniform4f(at.V, c, s, ca, sa);
-    gl.uniform4f(at.A, m.a, m.b, m.c, m.d);
-    gl.uniform4f(at.B, m.e - x0, m.f - y0, w, h);
+    gl.uniform4f(at.A, ma, mb, mc, md);
+    gl.uniform4f(at.B, me - x0, mf - y0, w, h);
     const { out, in: inside, again, rough } = hand.line,
       ink = hand.eyes === "flat";
     gl.uniform4f(at.K, hand.hatch, hand.dry, ink ? 0.62 : 0.2, rough);
