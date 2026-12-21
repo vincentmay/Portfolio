@@ -235,16 +235,16 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
     round: V3[] = [];
   if (wraps > 0.002) {
     const side = (p.stow > p.wrap ? -1 : 1) * m,
-      nose = max(...legs.map((l) => l.j[3][0] + 7), trunk[trunk.length - 1].at[0]),
+      nose = max(...legs.map((l) => l.j[3][0] + 5), trunk[trunk.length - 1].at[0]),
       tail = hip[0] - p.hipR - w * 0.5,
       cx = (nose + tail) / 2,
-      rx = (nose - tail) / 2 + w * 0.6,
+      rx = (nose - tail) / 2 + w * 0.2,
       rz = max(p.hipR * 1.12, 15) + w * 0.8,
       at = (a: number): V3 => [cx + cos(a) * rx, -w, side * sin(a) * rz];
     let a = PI,
       last = at(a);
     for (let i = 0; i <= N; i++) {
-      const next = Math.max(-0.5, a - step / Math.max(6, hypot(rx * sin(a), rz * cos(a)))),
+      const next = Math.max(-1.2, a - step / Math.max(6, hypot(rx * sin(a), rz * cos(a)))),
         q = at(next),
         up = max(0, i / N - 0.6) / 0.4;
       round.push(

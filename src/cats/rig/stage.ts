@@ -28,7 +28,7 @@ in vec2 u;in vec3 g;uniform sampler2D T;uniform vec4 C;uniform vec4 S;out vec4 o
 void main(){vec3 c=texture(T,u).rgb*g.x;
 if(C.a==0.){o=vec4(c,1.);return;}
 float d=S.a*(1.-smoothstep(.2,.34,dot(c,vec3(.3,.59,.11))));
-float a=C.a*(.88+.12*sin(g.y));
+float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):.9+.1*sin(g.y));
 o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 
 export type RGB = [number, number, number];
@@ -208,7 +208,7 @@ class Stage {
       gl.depthMask(false);
       gl.stencilFunc(gl.EQUAL, FREE, 3);
       line(1.55, take, 0, 0, shot.lead, 1, 0);
-      line(2, take + 1.7, 0.3, -0.35, shot.lead, 0.55, 0); // and once more, not quite on top of it
+      line(1.95, take + 1.7, 0.25, -0.3, shot.lead, 0.8, 0); // and once more here and there, not quite on top of it
       gl.stencilFunc(gl.EQUAL, FREE | FUR, 3);
       line(1.35, take, 0, 0, shot.lead, 0.95, 1);
       gl.depthMask(true);

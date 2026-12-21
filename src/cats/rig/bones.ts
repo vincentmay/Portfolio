@@ -126,8 +126,8 @@ export function skeleton(cat: Cat): Bones {
   function hind(cat: Cat, { X, Y, side, near, right }: Which): Leg {
     const [femur, shin, foot] = LEGS[cat.coat].hind,
       wide = trunk[5].wide,
-      root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * 0.52),
-      z = mix(mix(wide * 0.62, wide * 1.02, sits), wide * 0.9, tuck),
+      root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * mix(0.52, 0.42, sits)),
+      z = mix(mix(wide * 0.62, wide * 0.8, sits), wide * 0.9, tuck),
       F = lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4, 13), z * m * side),
       air = min(1, max(0, -Y) / 7),
       hangs = clamp01((Y - 2) / 5),
@@ -140,7 +140,7 @@ export function skeleton(cat: Cat): Bones {
       flat: V3 = [cos(pitch), sin(pitch), side * 0.1],
       tip = add(F, [6, -1.4, 0]),
       ball = blend(add(add(tip, flat, -6.5), [0, -2.4, 0]), add(F, [0, -2, 0]), free),
-      pole = add(add(aft.along, aft.up, -0.35), aft.out, side * 0.3);
+      pole = add(add(aft.along, aft.up, -0.35), aft.out, side * mix(0.3, 0.12, sits));
     // thigh and foot stay side by side, the way they do in a cat: that leaves two bones, and one answer
     const stands = unit(sub(root, bend(root, ball, femur + foot, shin, pole))),
       heel = unit(
@@ -275,7 +275,7 @@ function torso(
       waist * bump(t, 0.3, 0.2) * (1 - sits * 0.7) +
       walks * 1.3 * bump(t, 0.82, 0.18),
     wide = (t: number) =>
-      r(t) * mix(mix(0.9, 0.98, max(sits, tuck)), 0.86, clamp01(t * 1.3 - 0.2)) -
+      r(t) * mix(mix(0.9, 0.98, max(sits, tuck)), mix(0.88, 0.98, sits), clamp01(t * 1.3 - 0.2)) -
       waist * 0.6 * bump(t, 0.42, 0.22) * (1 - tuck);
   const line = Array.from({ length: n + 1 }, (_, i): V3 => {
       const t = i / n,

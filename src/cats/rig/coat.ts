@@ -114,34 +114,38 @@ function calico(c: CanvasRenderingContext2D, on: On) {
     // her other side is not a mirror of this one: other patches, elsewhere
     for (const [s, v, rs, rv, seed, n] of right
       ? [
-          [0.62, -0.42, 0.2, 0.46, 41, 8],
-          [0.28, -0.6, 0.16, 0.34, 42, 6],
-          [0.86, -0.6, 0.09, 0.28, 43, 4],
-          [0.4, 0.24, 0.13, 0.24, 44, 4],
+          [0.66, -0.5, 0.14, 0.4, 41, 7],
+          [0.46, -0.2, 0.12, 0.44, 45, 7],
+          [0.26, -0.62, 0.13, 0.36, 42, 6],
+          [0.86, -0.42, 0.07, 0.34, 43, 4],
+          [0.6, 0.38, 0.1, 0.2, 44, 4],
+          [0.2, 0.1, 0.07, 0.3, 46, 4],
         ]
       : [
-          [0.5, -0.5, 0.17, 0.4, 141, 7],
-          [0.84, -0.3, 0.1, 0.34, 142, 5],
-          [0.2, -0.36, 0.1, 0.3, 143, 5],
-          [0.66, 0.3, 0.1, 0.2, 144, 4],
+          [0.54, -0.56, 0.15, 0.36, 141, 7],
+          [0.82, -0.3, 0.09, 0.36, 142, 6],
+          [0.34, -0.1, 0.12, 0.4, 143, 7],
+          [0.14, -0.5, 0.07, 0.3, 145, 4],
+          [0.64, 0.3, 0.09, 0.24, 144, 4],
         ])
       h.brindle(c, s, v, rs, rv, mix, seed, n);
-    h.hairs(c, 44, right ? 16 : 17, ink.hint, { long: 10 });
-    h.hairs(c, 12, right ? 17 : 18, "#1a1613", {
-      from: [0.4, -0.8],
-      to: [0.84, 0],
-      long: 9,
+    h.hairs(c, 30, right ? 16 : 17, ink.hint, { from: [0.14, -0.9], to: [0.9, 0.9], long: 6 });
+    h.hairs(c, 14, right ? 17 : 18, "#1a1613", {
+      from: [0.2, -0.8],
+      to: [0.84, 0.2],
+      long: 7,
       width: 1,
       alpha: 0.8,
     });
-    h.zone(c, 0.2, 0.9, (t) => 0.93 - 0.16 * sin(t * PI), () => 1.3, ink.white, 0.05);
-    h.zone(c, 0.8, 1.04, (t) => 0.74 - 0.6 * t, () => 1.4, ink.white, 0.08, 10);
-    h.hairs(c, 10, 18, ink.soft, { from: [0.3, 0.86], to: [0.98, 0.98], long: 7, alpha: 0.8 });
+    h.zone(c, 0.2, 0.92, (t) => 0.93 - 0.16 * sin(t * PI), () => 1.3, ink.white, 0.05);
+    // her bib: from between her front legs up into her throat
+    h.zone(c, 0.8, 1.02, (t) => 0.76 - 1.7 * t ** 1.4, () => 1.4, ink.white, 0.07, 12);
+    h.hairs(c, 10, 18, ink.soft, { from: [0.3, 0.86], to: [0.9, 0.98], long: 6, alpha: 0.8 });
   });
   on("neck", (h, right) => {
     h.brindle(c, 0.5, right ? -0.5 : -0.2, 0.3, 0.34, mix, right ? 51 : 52, 5);
-    h.hairs(c, 16, 53, ink.hint, { long: 8 });
-    h.zone(c, -0.05, 1.05, (t) => 0.2 - 0.1 * sin(t * PI), () => 1.4, ink.white, 0.08, 10);
+    h.hairs(c, 12, 53, ink.hint, { long: 6 });
+    h.zone(c, -0.05, 1.05, (t) => 0.02 + 0.08 * sin(t * PI), () => 1.4, ink.white, 0.07, 12);
     h.hairs(c, 6, 54, ink.soft, { from: [0.1, 0.4], to: [0.9, 0.95], long: 6, alpha: 0.7 });
   });
   for (const where of ["thighR", "thighL"] as const)
@@ -163,7 +167,7 @@ function calico(c: CanvasRenderingContext2D, on: On) {
       const hind = seed < 10;
       if (right === out)
         h.brindle(c, hind ? 0.42 : 0.3, 0.2, 0.16, 0.42, [ink.warm, ink.deep], seed, 4);
-      h.hairs(c, 12, seed, ink.hint, { to: [0.74, 0.9], long: 7 });
+      h.hairs(c, 9, seed, ink.hint, { to: [0.74, 0.9], long: 5 });
       h.dip(c, hind ? 0.8 : 0.84, ink.white);
     });
   on("tail", (h, right) => {
@@ -188,18 +192,22 @@ function tabby(c: CanvasRenderingContext2D, on: On) {
     h.zone(c, 0.16, 0.9, (t) => 0.95 - 0.2 * sin(t * PI), () => 1.3, ink.soft, 0.05);
     h.patch(c, 0.38, right ? 0.26 : 0.1, 0.07, 0.28, ink.warm);
     h.patch(c, 0.66, right ? 0.1 : 0.3, 0.08, 0.26, ink.warm);
-    h.zone(c, 0.02, 0.98, () => -1.2, (t) => -0.95 + 0.2 * sin(t * PI), ink.back, 0.05, 22);
-    for (const [i, s] of [0.1, 0.22, 0.34, 0.46, 0.58, 0.7, 0.82].entries())
-      h.stripe(c, s, -1.06, (i % 2 ? 0.5 : 0.2) + (right ? 0 : 0.1), 5, ink.dark, -0.05, -0.03);
-    h.zone(c, 0.84, 1.04, (t) => 0.66 - 0.5 * t, () => 1.4, ink.white, 0.08, 10);
-    h.hairs(c, 46, right ? 16 : 17, ink.dark, { long: 9, alpha: 0.42 });
-    h.hairs(c, 18, right ? 17 : 18, ink.soft, { from: [0.1, -0.5], long: 8, alpha: 0.6 });
+    h.zone(c, 0.02, 0.98, () => -1, (t) => -0.92 + 0.2 * sin(t * PI), ink.back, 0.05, 22);
+  });
+  on("trunk", (h, right) => {
+    // one dark line down her spine, and the rest of them come off it and run down and back
+    h.zone(c, 0.03, 0.97, () => -1, (t) => -0.992 + 0.012 * sin(t * PI), ink.dark, 0.002, 12);
+    for (const [i, s] of [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.83].entries())
+      h.stripe(c, s, -1, (i % 2 ? 0.5 : 0.2) + (right ? 0 : 0.1), 5, ink.dark, -0.06, -0.03);
+    h.zone(c, 0.82, 1.02, (t) => 0.7 - 1.5 * t ** 1.4, () => 1.4, ink.white, 0.07, 12);
+    h.hairs(c, 40, right ? 16 : 17, ink.dark, { from: [0.14, -0.95], to: [0.9, 0.9], long: 7, alpha: 0.42 });
+    h.hairs(c, 16, right ? 17 : 18, ink.soft, { from: [0.14, -0.5], to: [0.9, 0.8], long: 7, alpha: 0.6 });
   });
   on("neck", (h) => {
-    h.zone(c, -0.05, 1.05, () => -1.2, () => -0.86, ink.back, 0.05);
-    for (const s of [0.36, 0.66]) h.stripe(c, s, -1.05, 0.5, 4.6, ink.dark, -0.03);
-    h.zone(c, -0.05, 1.05, (t) => 0.42 - 0.1 * t, () => 1.4, ink.white, 0.08, 10);
-    h.hairs(c, 16, 53, ink.dark, { long: 8, alpha: 0.42 });
+    h.zone(c, -0.05, 1.05, () => -1, () => -0.86, ink.back, 0.05);
+    for (const s of [0.36, 0.66]) h.stripe(c, s, -1, 0.3, 4.6, ink.dark, -0.03);
+    h.zone(c, -0.05, 1.05, (t) => 0.2 + 0.06 * t, () => 1.4, ink.white, 0.07, 12);
+    h.hairs(c, 16, 53, ink.dark, { to: [0.98, 0.1], long: 6, alpha: 0.42 });
   });
   for (const where of ["thighR", "thighL"] as const)
     on(where, (h, right) => {
@@ -249,14 +257,20 @@ function toes(c: CanvasRenderingContext2D, coat: Coat, patch: Patch, hind: boole
   }
   /** Along the paw, and how far round it: 0 is the back of it, a half is underneath. */
   const at = (s: number, a: number): Pt => [x + w * s, y + h * (0.5 + a)];
+  // between her toes: straight over the front of the paw, from the top of it down to the floor
   c.strokeStyle = "#26211d";
-  c.lineWidth = 0.95;
-  c.beginPath();
-  for (const a of [-0.2, -0.07, 0.07, 0.2]) {
-    c.moveTo(...at(0.62, a * 0.94));
-    c.lineTo(...at(0.97, a));
+  c.lineWidth = 0.9;
+  for (const z of [-0.62, -0.2, 0.2, 0.62]) {
+    const r = Math.sqrt(1 - z * z);
+    c.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const b = 0.62 - (i / 10) * 1.15,
+        p = at((1 + r * Math.cos(b)) / 2, Math.atan2(z, r * sin(b)) / (2 * PI));
+      if (i) c.lineTo(...p);
+      else c.moveTo(...p);
+    }
+    c.stroke();
   }
-  c.stroke();
   c.fillStyle = calico ? "#d99a90" : "#5b4a42";
   for (const side of [-1, 1]) {
     c.beginPath();
