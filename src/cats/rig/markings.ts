@@ -1,17 +1,16 @@
 /**
  * What colour they are, everywhere on them, from photographs of the real ones. A place on her body
  * is given the way you would point at it on a standing cat: `a` is how far from her hips (0) to her
- * shoulders (1), `h` how high between the ground (0) and her back (1), and which side. On her head
- * it is the angle to her left and up. Her fur is then painted hair by hair: every hair asks here
+ * shoulders (1), `h` how high between the ground (0) and her back (1), and which side. Her fur is then painted hair by hair: every hair asks here
  * what colour it is, so an edge between two colours is as ragged as real fur.
  */
 import type { Ink } from "./look";
 import { clamp01 } from "./shapes";
 
-const { hypot, abs, floor, max, min, sin, cos, atan2, PI } = Math;
+const { hypot, abs, floor, max, min, sin, cos, PI } = Math;
 
 export type Spot = {
-  part: "trunk" | "neck" | "thigh" | "fore" | "hind" | "paw" | "tail" | "head" | "ear";
+  part: "trunk" | "neck" | "thigh" | "fore" | "hind" | "paw" | "tail" | "ear";
   right: boolean;
   a: number;
   h: number;
@@ -22,9 +21,6 @@ export type Spot = {
   /** Along a leg or her tail, and round it: 0 is its front, a half its back. */
   s: number;
   round: number;
-  /** On her head. */
-  lon: number;
-  lat: number;
 };
 /** Any of her colours, or one of its own. */
 type Colour = keyof Ink | `#${string}`;
@@ -58,13 +54,6 @@ const lies = (x: number, y: number, [x0, y0, x1, y1, w]: readonly [number, numbe
     t = clamp01(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1));
   return 1 - hypot(x - x0 - dx * t, y - y0 - dy * t) / w;
 };
-/** 1 in the middle of an oval on her face, 0 on its edge. */
-const oval = (lon: number, lat: number, x: number, y: number, a: number, b: number, turn = 0) => {
-  const [c, s] = [cos(turn), sin(turn)],
-    [u, v] = [lon - x, lat - y];
-  return 1 - hypot((u * c + v * s) / a, (v * c - u * s) / b);
-};
-
 /** A stroke of one colour on her side: from, to, how wide, and what colour. */
 type Flame = readonly [a0: number, h0: number, a1: number, h1: number, w: number, tint: Colour];
 
@@ -88,8 +77,8 @@ const LEFT: Flame[] = [
 type Embers = readonly [a: number, h: number, ra: number, rh: number, much: number];
 const SCORCHED: Record<"right" | "left", Embers[]> = {
   right: [
-    [0.56, 0.86, 0.2, 0.3, 0.46],
-    [0.4, 0.66, 0.16, 0.2, 0.28],
+    [0.56, 0.86, 0.2, 0.3, 0.34],
+    [0.4, 0.66, 0.16, 0.2, 0.2],
     [0.2, 1, 0.16, 0.18, 0.2],
   ],
   left: [
@@ -100,11 +89,10 @@ const SCORCHED: Record<"right" | "left", Embers[]> = {
 
 /** Manuka: black with ginger burnt through it, a white bib, belly and feet. */
 export function manuka(p: Spot): Colour {
-  const { a, h, z, up, right, s, round, lon, lat } = p,
+  const { a, h, z, up, right, s, round } = p,
     n = noise(a * 7 + 3, h * 9, right ? 1.5 : 7.5),
     m = noise(a * 19, h * 23, right ? 3.1 : 9.7),
     is = (d: number) => d * 2 + n * 0.5 + m * 0.12 > 0;
-  if (p.part === "head") return manukaHead(lon, lat);
   if (p.part === "ear") return "base";
   if (p.part === "paw") return "white";
   if (p.part === "tail") {
@@ -161,43 +149,9 @@ export function strip({ part, a, h, z, up, front, right }: Spot) {
   return 0.17 * min(1, down * 6) * min(1, (0.98 - down) * 3.4) - z * (right ? 0.9 : 1.1);
 }
 
-/** Seen from the front: ginger and cream round her right eye, black all over the left side, and the smudge on her nose. */
-function manukaHead(lon: number, lat: number): Colour {
-  const n = noise(lon / 11 + 40, lat / 11 + 40) * 0.2 + noise(lon / 4, lat / 4) * 0.05,
-    is = (d: number) => d + n > 0,
-    sure = (d: number) => d + n * 0.4 > 0,
-    x = abs(lon);
-  // the smudge: beside her nose, a little on it, and down to her lip
-  if (sure(oval(lon, lat, -14, -27, 9.5, 10.5, 0.35)) || lies(lon, lat, [-14, -34, -4, -40, 5]) > 0) return "base";
-  if (sure(oval(lon, lat, 35, -56, 13, 7.5, 0.3))) return "base"; // a thumbprint under her left cheek
-  if (lies(lon, lat, [17, -45, 31, -39, 2.6]) + n > 0) return "base"; // and a small one at the corner of her mouth
-  if (is(oval(lon, lat, 0, -57, 14, 6)) && lat < -51) return "soft"; // her chin
-  // the black comes down over her crown to a ragged point between her eyes, and past her nose on the left
-  const peak = 7 + x * 0.55 + n * 34,
-    bridge = 11.5 + n * 6;
-  if (lon > bridge && lat > -10 - (lon - 12) * 1.05 + n * 16 && lat > -29 + n * 12 && lon < 88) return "base";
-  if (x < 12 && lat > -27 && lat < peak) {
-    // down her nose: white at the top, ginger from there to the tip, a little to her left
-    return lat < 1 + n * 26 && lon > -5 + clamp01((lat + 10) / 12) * 9 + n * 10 && lon < 12 ? "warm" : "white";
-  }
-  if (lies(lon, lat, [-13, 8, -16, 26, 3]) + n > 0) return "soft"; // one lick up her forehead
-  if (lat < -26 + n * 14 && x < 104) return "white"; // her cheeks and her throat
-  if (lon < 0 && lon > -92 && lat < 26) {
-    if (sure(oval(lon, lat, -66, -19, 21, 9.5, -0.1))) return "base"; // a black patch on her right cheek
-    if (sure(lies(lon, lat, [-58, 12, -66, -12, 4.5]))) return "base"; // and a streak up to her temple
-    if (sure(oval(lon, lat, -20, -9, 17, 19)) || sure(oval(lon, lat, -46, 1, 9, 9))) return "glow"; // cream round her eye
-    if (is(oval(lon, lat, -43, -14, 15, 10, 0.25))) return "warm"; // and ginger under that
-    if (is(oval(lon, lat, -48, 8, 36, 17, 0.15))) return n > 0.09 && lat > 9 ? "deep" : "warm";
-  }
-  // behind: black between her ears, and from there down ginger with black in it
-  if (x > 88 && lat < 42 + n * 40) return n > -0.07 ? "warm" : "base";
-  if (lon < -60 && lat < 34) return n > 0 ? "warm" : "base";
-  return "base";
-}
-
 /** Marla: smoky brown, dark along her back, with broken stripes and swirls, and rust where the light gets in. */
 export function marla(p: Spot, r: Dice): Colour {
-  const { a, h, z, up, right, s, round, lon, lat } = p,
+  const { a, h, z, up, right, s, round } = p,
     side = right ? 2.3 : 8.1,
     n = noise(a * 5 + 1, h * 6, side),
     m = noise(a * 15, h * 17, side + 3) * 0.3;
@@ -210,7 +164,6 @@ export function marla(p: Spot, r: Dice): Colour {
       const f = v - floor(v);
       return min(f, 1 - f) * 2 < wide + m * 0.12 + (r() - 0.5) * 0.03;
     };
-  if (p.part === "head") return marlaHead(lon, lat, r);
   if (p.part === "ear") return s > 0.78 || r() < 0.25 ? "dark" : r() < 0.3 ? "base" : "back";
   if (p.part === "paw") return r() < 0.07 ? "back" : "paw";
   if (p.part === "tail") {
@@ -226,8 +179,8 @@ export function marla(p: Spot, r: Dice): Colour {
     return r() < 0.3 ? "soft" : ground(0.12);
   }
   if (p.part === "neck") {
-    if (-up - 0.12 + n * 0.14 + m * 0.1 + (r() - 0.5) * 0.12 > 0 && s > 0.2) return "white";
-    if (-up + 0.08 + n * 0.14 > 0) return r() < 0.55 ? "warm" : "soft";
+    if (-up - 0.5 + n * 0.14 + m * 0.1 + (r() - 0.5) * 0.12 > 0 && s > 0.1) return "white";
+    if (-up - 0.2 + n * 0.14 > 0) return r() < 0.4 ? "warm" : "soft";
     if (up > 0.72 + n * 0.2) return "dark";
     return band(s * 2.6 + up * 0.35 + n * 0.3, 0.42) ? "dark" : ground(0.1);
   }
@@ -250,37 +203,6 @@ export function marla(p: Spot, r: Dice): Colour {
   return h > 0.86 && r() < 0.5 ? "back" : ground(a > 0.8 ? 0.2 : 0);
 }
 
-function marlaHead(lon: number, lat: number, r: Dice): Colour {
-  const n = noise(lon / 9 + 20, lat / 9 + 20) * 0.2 + noise(lon / 3.5, lat / 3.5) * 0.035 + (r() - 0.5) * 0.1,
-    is = (d: number) => d + n > 0,
-    x = abs(lon),
-    ground = (): Colour => (r() < 0.24 ? "soft" : r() < 0.05 ? "back" : "base");
-  if (is(oval(x, lat, 9, -40, 17, 12)) || (lat < -47 && x < 62 && is(0.1))) return "white";
-  if (lat < -40 && x < 90) return r() < 0.5 ? "soft" : "white";
-  if (lat < 9 && lat > -26 && x < 5.6 + n * 7 - clamp01((lat + 6) / 14) * 3) return r() < 0.8 ? "warm" : "deep"; // her nose is ochre
-  if (is(oval(x, lat, 12, -12, 5, 12, -0.3))) return "soft";
-  // stripes on her forehead that run back into a dark cap, and on from there down her nape
-  const v = lat - 24;
-  if (v > -4 && x < 80) {
-    const lines = [3.2 + v * 0.02, 12 + v * 0.06, 23 + v * 0.2],
-      w = 2.2 + v * 0.05;
-    for (const [i, l] of lines.entries()) if (v > [8, -4, 0][i] && abs(x - l) < w + n * 3) return "dark";
-    if (v > 40 + n * 30 && x < 60) return "dark";
-  }
-  if (is(oval(lon, lat, -104, -24, 8, 13, 0.4))) return "white"; // one white tuft behind her right cheek, for no reason
-  if (x > 100) {
-    if (x > 166 + n * 20) return "dark";
-    const f = ((x + lat * 0.25) / 17) % 1;
-    if (lat > -40 && f < 0.36 + n) return "dark";
-    return ground();
-  }
-  // from the corner of her eye back over her cheek, twice
-  if (x > 42 && abs(lat - (4 - (x - 42) * 0.12)) < 3 + (x - 42) * 0.03 + n * 4) return "dark";
-  if (x > 38 && abs(lat - (-15 - (x - 38) * 0.1)) < 2.6 + (x - 38) * 0.02 + n * 4) return "dark";
-  if (is(oval(x, lat, 27, 19, 15, 6, -0.15)) || is(oval(x, lat, 30, -15, 17, 6, 0.2))) return "soft"; // pale round her eyes
-  return ground();
-}
-
 export const spotOf = (part: Spot["part"]): Spot => ({
   part,
   right: true,
@@ -291,10 +213,4 @@ export const spotOf = (part: Spot["part"]): Spot => ({
   front: 0,
   s: 0,
   round: 0,
-  lon: 0,
-  lat: 0,
-});
-export const lonLat = ([x, y, z]: [number, number, number]) => ({
-  lon: (atan2(x, z) * 180) / PI,
-  lat: (Math.asin(max(-1, min(1, y))) * 180) / PI,
 });

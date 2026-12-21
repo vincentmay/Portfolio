@@ -7,11 +7,11 @@ import type { Cat } from "./cat";
 import { skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { type Coat, hand, type Ink } from "./look";
-import { lonLat, manuka, marla, type Spot, spotOf } from "./markings";
+import { paintHead } from "./faces";
+import { manuka, marla, type Spot, spotOf } from "./markings";
 import { patches, SHEET, type Where } from "./patches";
 import type { Pt } from "./pencil";
-import { offDisc } from "./skull";
-import { Clay, type Part, STRIDE, type V3 } from "./solid";
+import { Clay, type Part, STRIDE } from "./solid";
 import { strand } from "./tail";
 import { seeded } from "../../lib/random";
 
@@ -42,7 +42,7 @@ const tone = (hex: string, by: number) => {
     .join("")}`;
 };
 
-const KIND: Record<Where, Spot["part"]> = {
+const KIND: Record<Where, Spot["part"] | "head"> = {
   trunk: "trunk",
   neck: "neck",
   thighR: "thigh",
@@ -101,7 +101,7 @@ function paint(cat: Cat) {
       if (!all)
         shades.set(
           hex,
-          (all = [-1, -0.6, -0.2, 0, 0.3, 0.7].map((v) => tone(hex, v * vary))),
+          (all = [-1.2, 0, 0, 0, 0, 0, 0, 1].map((v) => tone(hex, v * vary))),
         );
       return all[floor(r() * all.length)];
     };
@@ -122,35 +122,19 @@ function paint(cat: Cat) {
     const patch = patches[where],
       [x, y, w, h] = [patch[0] * SHEET[0], patch[1] * SHEET[1], patch[2] * SHEET[0], patch[3] * SHEET[1]],
       kind = KIND[where],
-      spot = spotOf(kind),
       r = seeded(index * 17 + 5),
-      round = kind === "head",
       part = clay.parts.find((q) => q.patch === patch)!;
+    if (kind === "head") {
+      paintHead(c, coat, ink, where === "nape", [x, y, w], tone);
+      continue;
+    }
     if (kind === "ear") {
       ear(c, cat, where === "earIn", [x, y, w, h]);
       continue;
     }
+    const spot = spotOf(kind);
     /** What is at a place on the patch, and which way hair lies there on the sheet. False: nothing is. */
     const look = (u: number, v: number): Pt | false => {
-      if (round) {
-        if (hypot(u - 0.5, v - 0.5) > 0.51) return false;
-        const back = where === "nape",
-          d = offDisc(u, v, back);
-        Object.assign(spot, lonLat(d));
-        // away from her nose
-        const k = d[1] * NOSE[1] + d[2] * NOSE[2],
-          f = [d[0] * k, d[1] * k - NOSE[1], d[2] * k - NOSE[2]],
-          l = hypot(u - 0.5, v - 0.5) || 1,
-          [ru, rv] = [(u - 0.5) / l, (v - 0.5) / l],
-          // the part of that which points out along the patch, and the part that goes round it
-          s = sqrt(max(0, 1 - d[2] ** 2)) || 1e-3,
-          [ex, ey] = [d[0] / s, d[1] / s],
-          outwards = f[0] * ex * abs(d[2]) + f[1] * ey * abs(d[2]) - f[2] * s * (back ? -1 : 1),
-          across = (-f[0] * ey + f[1] * ex) * (back ? -1 : 1),
-          q: Pt = [ru * outwards + rv * across, rv * outwards - ru * across],
-          m = hypot(...q) || 1;
-        return [q[0] / m, q[1] / m];
-      }
       let i = 0,
         t = 0,
         J = v * (part.wide - 1);
@@ -195,7 +179,7 @@ function paint(cat: Cat) {
     };
     c.save();
     c.beginPath();
-    if (round || part.disc) c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * PI);
+    if (part.disc) c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * PI);
     else c.rect(x - 1, y - 1, w + 2, h + 2);
     c.clip();
     for (let v = 0; v < h; v += 2)
@@ -205,22 +189,14 @@ function paint(cat: Cat) {
         c.fillRect(x + u, y + v, 2.1, 2.1);
       }
     // hair nearer her nose lies over the hair behind it, so that is painted first
-    const small = kind === "paw" ? 0.6 : where === "face" ? 0.36 : round ? 0.62 : kind === "fore" || kind === "hind" ? 0.75 : 1,
+    const small = kind === "paw" ? 0.6 : kind === "fore" || kind === "hind" ? 0.75 : 1,
       n = Math.round((w * h * over) / (long * wide * small * small * 0.5)),
       all = Array.from({ length: n }, (_, i): [number, number, number] => {
         const u = (i + r()) / n,
           v = r();
         return [u, v, u];
       });
-    if (round) {
-      const back = where === "nape";
-      for (const q of all) {
-        q[0] = r();
-        const d = offDisc(q[0], q[1], back);
-        q[2] = d[1] * NOSE[1] + d[2] * NOSE[2];
-      }
-      all.sort((a, b) => a[2] - b[2]);
-    } else if (kind !== "trunk" && kind !== "neck") all.reverse();
+    if (kind !== "trunk" && kind !== "neck") all.reverse();
     for (const [u, v] of all) {
       const d = look(u, v);
       if (!d) continue;
@@ -242,8 +218,6 @@ function paint(cat: Cat) {
   }
   return sheet;
 }
-
-const NOSE: V3 = [0, -0.3, 0.954];
 
 /** Three gaps between four toes, and what is under them. Manuka's back right foot was crushed once: it has two toes left. */
 function toes(c: CanvasRenderingContext2D, cat: Cat, where: Where, [x, y, w, h]: number[]) {
@@ -307,7 +281,7 @@ function toes(c: CanvasRenderingContext2D, cat: Cat, where: Where, [x, y, w, h]:
 /** An ear, spread out: its tip at the top, the side nearer the middle of her head on the left. */
 function ear(c: CanvasRenderingContext2D, cat: Cat, inside: boolean, [x, y, w, h]: number[]) {
   const { ink } = cat,
-    r = seeded(inside ? 91 : 92),
+    r = seeded(92),
     calico = cat.coat === "calico",
     fur = calico ? ink.base : ink.back;
   c.save();
@@ -328,20 +302,27 @@ function ear(c: CanvasRenderingContext2D, cat: Cat, inside: boolean, [x, y, w, h
     c.fill();
   };
   if (inside) {
-    // darker deep down, a thin rim, and long hairs that lean in from the side nearer the middle
-    const g = c.createLinearGradient(x, y + h, x + w * 0.5, y + h * 0.25);
+    // darker deep down. fur grows in over the edge, most of it from the side nearer the middle, and a few pale tufts at the bottom
+    const g = c.createLinearGradient(x, y + h, x + w * 0.5, y + h * 0.3);
     g.addColorStop(0, ink.deep);
     g.addColorStop(1, `${ink.deep}00`);
     c.fillStyle = g;
     c.fillRect(x, y, w, h);
-    for (let i = 0; i < 9; i++) {
-      const v = 1 - i * 0.085;
-      lick(-0.04, v, 0.34 + r() * 0.2, v - 0.3 - r() * 0.12, 1.5, i % 3 === 1 ? ink.soft : fur);
-    }
     c.fillStyle = fur;
-    c.fillRect(x - 1, y - 1, w * 0.07 + 1, h + 2);
-    c.fillRect(x + w * 0.94, y - 1, w * 0.06 + 1, h + 2);
-    c.fillRect(x - 1, y - 1, w + 2, h * 0.09 + 1);
+    c.beginPath();
+    c.moveTo(x - 1, y - 1);
+    c.lineTo(x + w + 1, y - 1);
+    c.lineTo(x + w + 1, y + h + 1);
+    for (const [u, v] of [[0.9, 1.02], [0.88, 0.7], [0.8, 0.4], [0.6, 0.24], [0.44, 0.28], [0.3, 0.46], [0.24, 0.7], [0.2, 1.02]])
+      c.lineTo(x + u * w, y + v * h);
+    c.lineTo(x - 1, y + h + 1);
+    c.fill();
+    for (const v of [0.62, 0.78, 0.94]) lick(0.1, v, 0.5, v - 0.2, 2, fur);
+    const pale = calico ? ink.glow : ink.white;
+    lick(0.12, 1.06, 0.52, 0.66, 2.6, pale);
+    lick(0.3, 1.08, 0.66, 0.76, 2.2, pale);
+    lick(0.92, 1.05, 0.76, 0.72, 2, fur);
+    lick(0.76, 1.06, 0.64, 0.86, 1.6, fur);
   } else
     for (let i = 0; i < 60; i++) {
       const u = r(),

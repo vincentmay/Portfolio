@@ -2,7 +2,7 @@
 import type { Cat } from "./cat";
 import { type Pencil, poly, type Pt } from "./pencil";
 import { clamp01, rad, type Spot } from "./shapes";
-import { out, skin, turned } from "./skull";
+import { facing, out, skin, turned } from "./skull";
 import { mix } from "../motion";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
@@ -50,6 +50,15 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.roll);
+  // the edge of her face, from cheek to cheek under her chin: her head is one shape, and her neck is behind it
+  if (cos(yaw) > 0) {
+    const edge = Array.from({ length: 19 }, (_, i): Pt => {
+      const a = mix(1.06, 1.94, i / 18) * PI,
+        [q, r] = turned(cat, skin(cat, facing(cat, [cos(a), sin(a), 0])));
+      return [q, -r];
+    });
+    if (above < 0.05) k.line(edge, 1.5, look.lead, { wobble: 0.25 });
+  }
   // Eyes. Lids only ever come down evenly, so nobody looks cross.
   for (const side of [-1, 1]) {
     if (cos(yaw + side * build.gap * rad) < 0.16) continue;
@@ -70,15 +79,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
       const a = build.eye[0] * big,
         b = build.eye[1] * big,
         tall = b * mix(0.4, 1, open),
-        // a real one is an almond: its outer corner is higher, its inner corner runs down towards her nose
-        e = ring({ lon, lat, a, b: tall }, 26).map((_, i): Pt => {
-          const u = cos((i / 26) * PI * 2) * side,
-            v = sin((i / 26) * PI * 2);
-          return place(
-            lon + u * a * side * (u < 0 ? 1.09 : 1.02),
-            lat + v * tall * (1 - 0.12 * u * u) + u * tall * 0.17 - max(0, -u - 0.8) * tall * 0.6,
-          );
-        }),
+        e = ring({ lon, lat, a, b: tall, turn: side * build.slant }, 26),
         q = poly(e);
       if (hot > 0.05) {
         ctx.globalAlpha = hot * 0.5;
@@ -175,8 +176,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
         k.line(cut.slice(2), 2.2, look.lead, { passes: 1, wobble: 0.15 });
       }
       ctx.restore();
-      k.line(e, 0.85, look.lead, { closed: true, wobble: 0.12 });
-      k.line(e.slice(0, 14), 1.7, look.lead, { wobble: 0.15, passes: 1 }); // her upper lid
+      k.line(e, 1.9, look.lead, { closed: true, wobble: 0.2 });
     } else {
       const up = p.happy > 0.5 ? 1 : -1;
       k.line(
@@ -195,7 +195,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
   }
   if (cat.dressed && !calico && cos(yaw) > 0.12) glasses(cat, k, { place, gone, yaw });
   // Whiskers: hers are famously long and white, so they get an edge to show on paper
-  const many = 4;
+  const many = 3;
   for (const s of [-1, 1])
     if (cos(yaw + s * 0.6) > 0.04)
       for (let n = 0; n < many; n++) {

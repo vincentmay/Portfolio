@@ -70,11 +70,15 @@ export type Build = {
   plump: number;
   head: Pt;
   ear: Pt;
+  /** How far from the middle of her head her ears begin. */
+  ears: number;
   tail: number;
   tailWidth: number;
   limb: number;
   eye: Pt;
   gap: number;
+  /** How far her eyes are tilted, their outer corners up, in radians. */
+  slant: number;
   lid: number;
   sag: number;
   waist: number;
@@ -98,22 +102,24 @@ export const builds: Record<Coat, Build> = {
     long: 1.16,
     rise: 6.5,
     plump: 2.6,
-    head: [21.5, 19.2],
-    ear: [1.03, 1.44],
+    head: [23.4, 21],
+    ear: [0.98, 1.62],
+    ears: 0.22,
     tail: 1.36,
     tailWidth: 6,
     limb: -0.4,
-    eye: [14.4, 15.2],
-    gap: 27,
+    eye: [16.6, 19],
+    gap: 26,
+    slant: 0.12,
     lid: 1,
     sag: 1.4,
     waist: 1.2,
-    cheek: 0.1,
+    cheek: -0.09,
     brush: 0.3,
     carry: -0.3,
     loose: 0.05,
-    snout: 6,
-    muzzle: 0.2,
+    snout: 3.5,
+    muzzle: 0.12,
     deep: 0.95,
     paw: 0.94,
     neck: 0.62,
@@ -122,22 +128,24 @@ export const builds: Record<Coat, Build> = {
     long: 1.2,
     rise: 2.6,
     plump: 8,
-    head: [24.5, 20.2],
-    ear: [1.06, 1.34],
+    head: [28, 22.4],
+    ear: [1, 1.36],
+    ears: 0.36,
     tail: 1.1,
     tailWidth: 4.7,
     limb: 1.2,
-    eye: [13.8, 14.6],
-    gap: 27,
+    eye: [15.2, 17.4],
+    gap: 25.5,
+    slant: 0,
     lid: 0.94,
     sag: 3.2,
     waist: 0,
-    cheek: 0.13,
+    cheek: 0.1,
     brush: -0.3,
     carry: 0.12,
     loose: 0.11,
-    snout: 4.5,
-    muzzle: 0.18,
+    snout: 2.5,
+    muzzle: 0.12,
     deep: 0.94,
     paw: 0.98,
     neck: 0.76,
@@ -149,7 +157,7 @@ export const hand = {
   /** The line round her and the line inside her: how thick, how much of it goes over itself again, and how unsteady it is. */
   line: { out: 1.35, in: 1.05, again: 0.5, rough: 1 },
   /** Pencil strokes in the shade under her, 0 to 1. */
-  hatch: 0.55,
+  hatch: 0,
   /** The strokes her fur is painted with: how long and how wide, how many over one another, and how much they differ. */
   fur: { long: 7, wide: 1.5, over: 2.8, vary: 0.1 },
 };
