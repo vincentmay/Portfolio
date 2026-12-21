@@ -1,0 +1,338 @@
+/**
+ * Her skeleton, in space. A pose is a handful of numbers on paper: seen from the side, X runs along
+ * her; facing you, X runs across her. Here they become one cat with a heading, and every leg gets
+ * bones of a fixed length and joints that only bend the way a cat's do. Whatever side you look at
+ * her from, it is the same cat.
+ *
+ * x is forwards, y is down, z is her right. She heads towards `phi`: 0 is right, a quarter turn is
+ * towards you.
+ */
+import type { Cat } from "./cat";
+import { mix } from "../motion";
+import { clamp01 } from "./shapes";
+import { add, blend, cross, dot, far, type Ring, square, sub, unit, type V3 } from "./solid";
+
+const { PI, cos, sin, max, min, hypot, sqrt, acos, abs, exp } = Math;
+
+/** Shoulder, elbow, wrist and paw, or hip, knee, hock and paw. */
+export type Leg = {
+  fore: boolean;
+  right: boolean;
+  /** On the side the pose calls near. */
+  near: boolean;
+  j: [V3, V3, V3, V3];
+  /** The way her toes point, and out of the back of the paw. */
+  toes: V3;
+  top: V3;
+};
+
+export type Bones = {
+  phi: number;
+  hip: V3;
+  chest: V3;
+  head: V3;
+  /** Fishy, while she has him. */
+  prop: V3;
+  trunk: Ring[];
+  neck: Ring[];
+  legs: Leg[];
+  /** At her hips and at her chest: along her spine, out of her back, and to her right. */
+  aft: Frame;
+  bow: Frame;
+};
+
+export type Frame = { along: V3; up: V3; out: V3 };
+
+/** Upper bone, lower bone, and the long foot: a cat walks on her toes. */
+const LEGS = {
+  calico: { fore: [14.5, 16.5, 6], hind: [17, 18, 13] },
+  tabby: { fore: [12.5, 14, 5.6], hind: [15, 15, 11] },
+} as const;
+
+const RIGHT: V3 = [0, 0, 1];
+
+const frame = (along: V3): Frame => {
+  const out = square(RIGHT, along);
+  return { along, up: cross(along, out), out };
+};
+
+/** Two bones between two points. The joint is on the side `pole` points to. She gives a little instead of snapping straight. */
+export function bend(a: V3, b: V3, upper: number, lower: number, pole: V3): V3 {
+  const d = max(0.5, far(a, b)),
+    L = upper + lower,
+    from = L * 0.9,
+    e = d > from ? from + (L - from) * (1 - exp(-(d - from) / (L - from))) : max(d, abs(upper - lower) + 0.5),
+    h = (upper * upper - lower * lower + e * e) / (2 * e),
+    o = sqrt(max(0, upper * upper - h * h)),
+    u = unit(sub(b, a));
+  return add(add(a, u, (h / e) * d), square(pole, u), o);
+}
+
+/** `a`, but no further from `b` than `most`. */
+function within(a: V3, b: V3, most: number): V3 {
+  const c = max(-1, min(1, dot(a, b))),
+    q = acos(c);
+  if (q <= most) return a;
+  const s = square(a, b);
+  return add([b[0] * cos(most), b[1] * cos(most), b[2] * cos(most)], s, sin(most));
+}
+
+export function skeleton(cat: Cat): Bones {
+  const p = cat.pose,
+    m = cat.turn < 0 ? -1 : 1,
+    sq = clamp01(p.square),
+    lie = clamp01(p.lie),
+    over = clamp01(p.over),
+    back = clamp01(p.back),
+    sits = clamp01(p.haunch),
+    tuck = clamp01(p.tuck) * (1 - over);
+
+  // where she is heading. a pose that faces you is her, a quarter turn further round
+  const round = acos(max(-1, min(1, cat.turn))),
+    from = cat.away ? (m < 0 ? 2 * PI - round : -round) : round,
+    phi = mix(from, mix(PI / 2, m < 0 ? (3 * PI) / 2 : -PI / 2, back), sq);
+
+  /** A place given on paper. `x` and `z` are what the paper does not say: how far forwards it is if she faces you, and how far out if she does not. */
+  const lift = (X: number, Y: number, x: number, z: number): V3 => [
+      mix(X, x, sq),
+      Y,
+      mix(m * z, mix(-m, m, back) * X, sq),
+    ],
+    /** That depth, for sitting up, hanging from somewhere, hanging from a branch by her arms, and lying on her side. */
+    deep = (up: number, hung: number, clings: number, lies: number) =>
+      mix(mix(up, mix(hung, clings, back), over), lies, lie);
+
+  const hip = lift(p.hipX, p.hipY, deep(-10, 0, -3, 0), 0),
+    chest = lift(p.chestX, p.chestY, deep(4, 0, 0, 1), 0),
+    head = lift(p.headX, p.headY, deep(13, 5, 7, 5), 0);
+  const trunk = torso(cat, hip, chest, sits, sq, over, tuck),
+    n = trunk.length,
+    aft = frame(unit(sub(trunk[8].at, trunk[5].at))),
+    bow = frame(unit(sub(trunk[n - 6].at, trunk[n - 9].at)));
+  const legs: Leg[] = [];
+  for (const near of [false, true]) {
+    const right = near === m > 0,
+      side = right ? 1 : -1,
+      /** This leg's numbers. With her back to you it is the other way round. */
+      of = (a: number, b: number) => (near ? mix(a, b, back * sq) : mix(b, a, back * sq));
+    legs.push(
+      hind(cat, { X: of(p.hnX, p.hfX), Y: of(p.hnY, p.hfY), side, near, right }),
+      fore(cat, { X: of(p.fnX, p.ffX), Y: of(p.fnY, p.ffY), side, near, right }),
+    );
+  }
+
+  type Which = { X: number; Y: number; side: number; near: boolean; right: boolean };
+
+  function hind(cat: Cat, { X, Y, side, near, right }: Which): Leg {
+    const [femur, shin, foot] = LEGS[cat.coat].hind,
+      wide = trunk[5].wide,
+      root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * 0.52),
+      z = mix(mix(wide * 0.62, wide * 1.02, sits), wide * 0.9, tuck),
+      F = lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4, 13), z * m * side),
+      air = min(1, max(0, -Y) / 7),
+      hangs = clamp01((Y - 2) / 5),
+      free = max(hangs, over, lie),
+      behind = max(-1, min(1.15, (root[0] - F[0]) / 20)),
+      push = max(0, behind - 0.25),
+      trails = clamp01((-Y - 9) / 7) * clamp01((root[0] - F[0] - 20) / 12) * (1 - sq),
+      // on the toes, then trailing, and in a real jump the sole points at where she came from
+      pitch = mix(push * 0.75 * (1 - air) + air * (behind > 0 ? 1.15 * behind : -0.2), 0, max(sits, sq)),
+      flat: V3 = [cos(pitch), sin(pitch), side * 0.1],
+      tip = add(F, [6, -1.4, 0]),
+      ball = blend(add(add(tip, flat, -6.5), [0, -2.4, 0]), add(F, [0, -2, 0]), free),
+      pole = add(add(aft.along, aft.up, -0.35), aft.out, side * 0.3);
+    // thigh and foot stay side by side, the way they do in a cat: that leaves two bones, and one answer
+    const stands = unit(sub(root, bend(root, ball, femur + foot, shin, pole))),
+      heel = unit(
+        blend(
+          blend(blend(stands, [-1, -0.16, 0], max(sits, tuck)), unit(sub(root, ball)), trails),
+          unit(blend(stands, unit(sub(root, ball)), 0.6)),
+          free * (1 - sits),
+        ),
+      ),
+      hock = add(ball, heel, foot),
+      knee = bend(root, hock, femur, shin, pole),
+      hung = unit(add(sub([0, 0, 0], heel), aft.up, -0.45)),
+      toes = unit(blend(blend(flat, sub([0, 0, 0], heel), trails), hung, free));
+    return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: square(heel, toes) };
+  }
+
+  function fore(cat: Cat, { X, Y, side, near, right }: Which): Leg {
+    const [arm, lower, hand] = LEGS[cat.coat].fore,
+      lick = near ? clamp01(p.lick) : 0,
+      wide = trunk[n - 7].wide,
+      z = wide * 0.52,
+      raised = mix(clamp01((-Y - 13) / 14), clamp01((-Y - 3) / 8), sq),
+      hangs = clamp01((Y - 2) / 5) * (1 - sq),
+      loose = cat.loose[near ? 0 : 1];
+    let F = lift(X, Y, deep(mix(12, 20, raised), 13, 5, 14), z * m * side);
+    const socket = add(
+        add(add(chest, bow.up, -p.chestR * mix(0.5, 0.2, max(over, lie))), bow.along, 1),
+        bow.out,
+        side * wide * 0.6,
+      ),
+      reach = sub(F, socket),
+      // the shoulder blade is not fixed to anything: it goes ahead of the arm
+      slide = max(-5, min(6, dot(reach, bow.along) * 0.2)),
+      root = add(socket, bow.along, slide),
+      up = max(0, -Y),
+      lifted = min(1, up / 7),
+      behind = max(0, min(1, (root[0] - F[0] - 4) / 16)) * (1 - sq),
+      ahead = max(0, min(1, (F[0] - root[0] - 6) / 14)) * (1 - sq),
+      pole = add(add(sub([0, 0, 0], bow.along), bow.up, 0.25), bow.out, side * 0.28);
+    // on the ground
+    const pitch = behind * 0.6 * (1 - lifted) + lifted * (1.25 - ahead * 1.1) * (1 - sq),
+      down: V3 = [cos(pitch), sin(pitch), side * 0.12],
+      ball = add(add(add(F, [5.6, -1.4, 0]), down, -6), [0, -2.5, 0]),
+      wrist = add(ball, unit([-0.6 + behind * 2 + lifted * (1 - ahead) * 2.5 - ahead * 2, -4.6, 0]), hand);
+    let W = wrist,
+      toes = unit(down);
+    if (hangs > 0) {
+      const d: V3 = unit([0.3, 1, 0]);
+      W = blend(W, add(F, [-1.6, -8, 0]), hangs);
+      toes = unit(blend(toes, d, hangs));
+    }
+    const free = max(raised, sq * over, lie);
+    if (free > 0) {
+      // held out: the paw carries on from the arm, or turns at the wrist
+      const a = mix(p.wrist, -1.15, lick) + loose * (1 - sq);
+      let T: V3, w: V3;
+      if (lick) {
+        const mouth = cat.lips(head);
+        F = blend(F, add(mouth, [2, 7, side * 3]), lick);
+      }
+      if (sq > 0.5) {
+        w = F;
+        const elbow = bend(root, w, arm, lower, pole),
+          d = unit(sub(w, elbow)),
+          s = (right ? -1 : 1) * m * m,
+          t = s * p.wrist + loose;
+        // turned at the wrist, across her
+        T = unit([d[0], d[1] * cos(t) + -d[2] * sin(t), d[2] * cos(t) + d[1] * sin(t)]);
+      } else {
+        T = [cos(a), sin(a), 0];
+        w = add(F, T, -5.5);
+      }
+      W = blend(W, w, free);
+      toes = unit(blend(toes, T, free));
+    }
+    let elbow = bend(root, W, arm, lower, pole);
+    if (p.hipY < 8 && !over && elbow[1] > -5.5) elbow = [elbow[0], -5.5, elbow[2]]; // never through the floor
+    toes = within(toes, unit(sub(W, elbow)), 1.75);
+    const B = blend(add(W, unit(sub(ball, wrist)), hand), add(W, toes, 4.6), max(free, hangs));
+    return {
+      fore: true,
+      near,
+      right,
+      j: [root, elbow, W, B],
+      toes,
+      top: square(add(sub(W, B), bow.along, 0.4 * lifted), toes),
+    };
+  }
+
+  const prop = lift(p.pX, p.pY, deep(17, 12, 12, 17), 3);
+  return { phi, hip, chest, head, prop, trunk, neck: nape(cat, chest, head, bow, sq), legs, aft, bow };
+}
+
+/** Pelvis, loin, ribs and shoulder blades. Her back and her belly are two different lines, and both of them bend. */
+function torso(
+  cat: Cat,
+  hip: V3,
+  chest: V3,
+  sits: number,
+  sq: number,
+  over: number,
+  tuck: number,
+): Ring[] {
+  const p = cat.pose,
+    { sag, waist } = cat.build,
+    n = 14,
+    d = sub(chest, hip),
+    len = hypot(...d) || 1,
+    base = frame(unit(d)),
+    walks = (1 - sits) * (1 - sq) * (1 - tuck) * (1 - over),
+    tall = clamp01((-d[1] / len) * 1.6),
+    bow = max(0, d[1] / len - 0.3),
+    // a back is a bridge: level, a little round, and no step ever bends it. only stretching hollows it, and only a gallop folds it
+    arc = (3 - bow * 34) * walks + sits * mix(4.5, 7, tall) + tuck * 5 + sq * over * 1.5,
+    sway = sits * 2.5 * tall + walks * 0.4,
+    bump = (t: number, at: number, wide: number) => exp(-(((t - at) / wide) ** 2)),
+    r = (t: number) => mix(p.hipR, p.chestR, t),
+    blade = max(
+      ...[
+        [p.fnX, p.fnY],
+        [p.ffX, p.ffY],
+      ].map(([x, y]) => clamp01((p.chestX + 6 - x) / 20) * (1 - 0.9 * clamp01(-y / 5))),
+    );
+  const top = (t: number) =>
+      r(t) +
+      walks * (0.5 + blade * 1.8) * bump(t, 0.96, 0.17) +
+      (p.arch > 24 ? 3 : 0) * sin(t * PI) -
+      walks * waist * 0.25 * bump(t, 0.5, 0.25),
+    under = (t: number) =>
+      r(t) +
+      (sag + cat.slack[1] * walks) * sin(t * PI) * (1 - over * 0.5) -
+      waist * bump(t, 0.3, 0.2) * (1 - sits * 0.7) +
+      walks * 1.3 * bump(t, 0.82, 0.18),
+    wide = (t: number) =>
+      r(t) * mix(mix(0.9, 0.98, max(sits, tuck)), 0.86, clamp01(t * 1.3 - 0.2)) -
+      waist * 0.6 * bump(t, 0.42, 0.22) * (1 - tuck);
+  const line = Array.from({ length: n + 1 }, (_, i): V3 => {
+      const t = i / n,
+        o = arc * sin(t * PI) + sway * sin(t * 2 * PI);
+      return add(add(add(hip, d, t), base.up, o), [0, -p.arch * 2 * t * (1 - t), 0]);
+    }),
+    along = line.map((_, i) => unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])));
+  const ring = (i: number): Ring => {
+      const t = i / n,
+        f = frame(along[i]);
+      return { at: line[i], up: f.up, out: f.out, top: top(t), low: under(t), wide: wide(t) };
+    },
+    lump = (t: number) =>
+      p.lump > 0.02 ? p.lump * 7 * exp(-(((t - 1 + p.down) / 0.16) ** 4)) : 0;
+  const rings: Ring[] = [],
+    // her round ends: rump and breast. sitting on it, a rump is not a ball
+    cap = (i: number, dir: 1 | -1, reach: number) => {
+      const q = ring(i);
+      return Array.from({ length: 5 }, (_, k): Ring => {
+        const a = ((dir < 0 ? 4 - k + 1 : k + 1) / 5) * (PI / 2),
+          s = max(0.002, cos(a));
+        return {
+          ...q,
+          at: add(q.at, along[i], dir * sin(a) * reach),
+          top: q.top * s,
+          low: q.low * s,
+          wide: q.wide * s,
+        };
+      });
+    };
+  rings.push(...cap(0, -1, p.hipR * 0.95));
+  for (let i = 0; i <= n; i++) {
+    const q = ring(i),
+      g = lump(i / n);
+    if (g) ((q.top += g), (q.low += g), (q.wide += g));
+    rings.push(q);
+  }
+  rings.push(...cap(n, 1, p.chestR * 0.95));
+  return rings;
+}
+
+/** From between her shoulders into her head. */
+function nape(cat: Cat, chest: V3, head: V3, bow: Frame, sq: number): Ring[] {
+  const R = cat.pose.chestR,
+    a = add(add(chest, bow.along, -R * 0.15), bow.up, R * 0.12),
+    to = unit(sub(head, a)),
+    b = add(add(chest, bow.along, R * 0.62), bow.up, R * 0.2),
+    c = add(head, to, -cat.build.head[1] * 0.25),
+    n = 9,
+    line = Array.from({ length: n + 1 }, (_, i): V3 => {
+      const t = i / n;
+      return blend(blend(a, b, t), blend(b, c, t), t);
+    });
+  return line.map((at, i): Ring => {
+    const t = i / n,
+      f = frame(unit(sub(line[min(n, i + 1)], line[max(0, i - 1)]))),
+      r = mix(R * 0.84, max(8.4, R * 0.7), t) * (i === 0 || i === n ? 0.02 : 1);
+    return { at, up: f.up, out: f.out, top: r, low: r * mix(1.02, 1, sq), wide: r * 0.94 };
+  });
+}

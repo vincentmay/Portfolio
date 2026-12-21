@@ -1,10 +1,10 @@
 /** Her tail: where it wants to be, and how it gets there. */
+import type { Bones } from "./bones";
 import type { Cat } from "./cat";
-import { clamp01, type Part, solid, tufted } from "./shapes";
-import type { Pencil, Pt } from "./pencil";
+import { clamp01 } from "./shapes";
+import type { Pt } from "./pencil";
 import { ease, mix } from "../motion";
-import { around, Skin } from "./skin";
-import { broad } from "./body";
+import { add, blend, far, sub, unit, type V3 } from "./solid";
 
 const { max, hypot, PI, atan2, min, sin, abs, cos } = Math;
 
@@ -54,6 +54,10 @@ export function wish(cat: Cat) {
   return { first, angles, floor, rests };
 }
 
+/** Her heading, as one number that only ever moves on. */
+const turnedTo = (cat: Cat) =>
+  Math.acos(max(-1, min(1, cat.turn))) * (cat.away ? -1 : 1) * (1 - clamp01(cat.pose.square));
+
 /** Where it is joined on: one place on her pelvis, whatever the tail is doing. It only goes where her hips go, and they tip back when she sits. */
 export function tailRoot(cat: Cat): Pt {
   const p = cat.pose,
@@ -86,6 +90,9 @@ export function swingTail(cat: Cat) {
   if (cat.theta.length !== n || dt > 0.6 || dt < 0) {
     cat.theta = angles;
     cat.swing = angles.map(() => 0);
+    cat.lash = angles.map(() => 0);
+    cat.lashV = angles.map(() => 0);
+    cat.wheeled = turnedTo(cat);
     cat.ox = cat.vx * dir;
     cat.oy = cat.vy;
     cat.slack = [0, 0];
@@ -116,6 +123,11 @@ export function swingTail(cat: Cat) {
   cat.oy = uy;
   const drop = lim((cat.vy - cat.fell) / dt, 3000);
   cat.fell = cat.vy; // only a jump shakes her belly, no step does
+  // she turns round, and her tail hears about that last as well: it swings out to the other side
+  const heading = turnedTo(cat),
+    spun = heading - cat.wheeled,
+    veer = lim((spun - Math.round(spun / (2 * PI)) * 2 * PI) / dt, 14);
+  cat.wheeled = heading;
   if ((cat.flickIn -= dt) < 0) {
     cat.flickIn = 1.2 + Math.random() * 4.5;
     const by = (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 8) * min(1, p.wave * 9);
@@ -139,6 +151,14 @@ export function swingTail(cat: Cat) {
       cat.theta[i] += cat.swing[i] * h;
     }
     for (let i = 0; i < n; i++) {
+      const t = i / n,
+        k = mix(260, 46, t ** 0.7),
+        lag = i ? cat.lash[i - 1] * 0.62 : 0;
+      cat.lashV[i] +=
+        (k * (lag - cat.lash[i]) + veer * 26 * t - cat.lashV[i] * 2 * mix(0.9, 0.42, t) * Math.sqrt(k)) * h;
+      cat.lash[i] = lim(cat.lash[i] + cat.lashV[i] * h, 1.3);
+    }
+    for (let i = 0; i < n; i++) {
       const d = cat.theta[i] - angles[i],
         most = 0.2 + 0.95 * (i / n);
       if (abs(d) > most) {
@@ -157,18 +177,29 @@ export function swingTail(cat: Cat) {
   }
 }
 
-/** The middle of it, from her rump to the tip. Off the floor and round her paws if need be. */
-export function trail(cat: Cat) {
+/** How many bones it has, and how long one is. */
+const N = 22,
+  stepOf = (cat: Cat) => 3.1 * cat.build.tail * (cat.pose.puff > 0.2 ? 0.88 : 1);
+
+/**
+ * The middle of it in space, from her rump to the tip, always at full length. Free, it goes where
+ * the physics has it; on the floor it lies on the floor; wrapped, it comes round her side and lies
+ * in front of her paws; stowed, it does the same round the other side, where nobody sees it.
+ */
+export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
   const { pose: p, build } = cat,
-    n = 22,
-    { first, floor, rests } = wish(cat),
+    { floor, rests } = wish(cat),
+    m = cat.turn < 0 ? -1 : 1,
+    sq = clamp01(p.square),
+    behind = clamp01(p.back) * sq,
     w = build.tailWidth,
-    step = 3.1 * build.tail * (p.puff > 0.2 ? 0.88 : 1),
-    line: Pt[] = [first],
+    step = stepOf(cat),
     now = cat.time,
     a0 = (p.lie * PI) / 2,
     rolled = p.lie > 0.005 ? cat.rolled() : 0,
-    deep = ([x, y]: Pt) => x * sin(a0) + (y + 36 * p.lie) * cos(a0) + rolled + w;
+    grounded = floor > 0.5 && p.lie <= 0.005;
+  const first = add(add(hip, aft.along, -p.hipR * 0.78), aft.up, p.hipR * mix(0.44, -0.1, rests));
+  if (grounded) first[1] = min(first[1], -w);
   const tick = (late: number) => {
     const u = now * 1.35 - late,
       q = Math.floor(u),
@@ -177,310 +208,104 @@ export function trail(cat: Cat) {
     return abs(h) < 0.35 ? 0 : Math.sign(h) * (f < 0.07 ? f / 0.07 : Math.exp((0.07 - f) * 6));
   }; // quick there, slow back
   const own = (i: number) => {
-    const t = i / n;
+    const t = i / N;
     return (
       cat.theta[i] +
       (t > 0.55 ? p.twitch * tick((t - 0.55) * 0.3) * ((t - 0.55) / 0.45) * 1.1 : 0) +
       p.quiver * sin(now * 58 - i * 0.8) * 0.1 * t
     );
   };
-  let along = -1,
-    flat = false;
-  for (let i = 0; i < n; i++) {
-    const a = rests > 0.5 ? min(own(i), 4.2) : own(i),
-      y = line[i][1] - sin(a) * step,
-      down = floor > 0.5 && y > -w && p.lie <= 0.005 && first[1] < 0; // and only once her rump is up there too
-    if (!flat && abs(cos(a)) > 0.25) along = cos(a) < 0 ? -1 : 1;
-    flat = down;
-    if (p.lie > 0.005 && deep([line[i][0] + cos(a) * step, y]) > 0) {
-      const down = max(-step, min(step, -deep(line[i]))),
-        out = -Math.sqrt(step * step - down * down);
-      line.push([
-        line[i][0] + out * cos(a0) + down * sin(a0),
-        line[i][1] - out * sin(a0) + down * cos(a0),
-      ]);
-      continue;
-    }
-    const q = down ? -w : y;
-    line.push([
-      line[i][0] +
-        (down ? along * Math.sqrt(max(0, step * step - (q - line[i][1]) ** 2)) : cos(a) * step),
-      q,
-    ]);
-  } // it lies on the ground, at full length
-  // Wrapped: out of the rump, round the back, and along the floor in front of her paws.
-  if (p.wrap > 0.002) {
-    // it sweeps round on the floor, on your side of her, the root of it first and the tip last. It points at you on the way and never gets shorter
-    const goal = Array.from({ length: n + 1 }, (_, i): Pt => {
-      const t = i / n,
-        R = p.hipR * (1 + 0.2 * clamp01(p.square)),
-        u = min(1, t / 0.26),
-        o = 1 - u,
-        up = max(0, t - 0.6) / 0.4;
-      return [
-        t < 0.26
-          ? o * o * (p.hipX - R * 0.46) +
-            2 * o * u * (p.hipX - R * 0.98) +
-            u * u * (p.hipX - R * 0.6)
-          : mix(p.hipX - R * 0.6, p.hipX + mix(36, 21, clamp01(p.square)), (t - 0.26) / 0.74),
-        mix(-5.6, first[1], o * o) -
-          (max(0, sin(now * 1.3)) * 2.5 * up +
-            p.twitch * abs(tick(up * 0.2)) * 6 * up +
-            p.flick * 19 * up) *
-            up,
-      ];
-    });
-    const was = line.map(([x, y]): Pt => [x, y]),
-      k = ease(p.wrap * 1.6);
-    line[0] = [mix(was[0][0], goal[0][0], k), mix(was[0][1], goal[0][1], k)];
-    for (let i = 1; i <= n; i++) {
-      const a = ease(p.wrap * 1.9 - (i / n) * 0.9) * PI,
-        c = cos(a),
-        [from, f] = c > 0 ? [was, c] : [goal, -c],
-        level = line[i - 1][1] + (from[i][1] - from[i - 1][1]) * f + sin(a) * step * 0.3;
-      line[i] = [
-        line[i - 1][0] + (from[i][0] - from[i - 1][0]) * f,
-        min(level, max(line[i - 1][1] * 0.5, -1)),
-      ];
+  /** The way bone `i` would like to point. */
+  const free = (i: number): V3 => {
+    const t = i / N,
+      a = rests > 0.5 ? min(own(i), 4.2) : own(i),
+      c = cos(a),
+      // a tail is never in one plane: it swings from side to side as well, and on the floor it lies in a curve round her
+      b =
+        cat.lash[i] +
+        (sin(now * 1.7 - i * 0.26) * 1.1 + sin(now * 0.63 + 2 - i * 0.12)) * p.wave * t * floor +
+        rests * (1 - sq) * m * 1.5 * t;
+    const side: V3 = [c * cos(b), -sin(a) * mix(cos(b), 1, rests), sin(b)],
+      // facing you, the numbers mean across her: out from behind her, and round towards her paws
+      across: V3 = [mix(-0.75, 0.5, t) * abs(c) * floor, -sin(a), mix(-m, m, behind) * c + cat.lash[i]];
+    return unit(blend(side, across, sq));
+  };
+  /** The way round her: from behind her, past her thigh, to in front of her paws. */
+  const wraps = max(p.wrap, p.stow),
+    round: V3[] = [];
+  if (wraps > 0.002) {
+    const side = (p.stow > p.wrap ? -1 : 1) * m,
+      nose = max(...legs.map((l) => l.j[3][0] + 7), trunk[trunk.length - 1].at[0]),
+      tail = hip[0] - p.hipR - w * 0.5,
+      cx = (nose + tail) / 2,
+      rx = (nose - tail) / 2 + w * 0.6,
+      rz = max(p.hipR * 1.12, 15) + w * 0.8,
+      at = (a: number): V3 => [cx + cos(a) * rx, -w, side * sin(a) * rz];
+    let a = PI,
+      last = at(a);
+    for (let i = 0; i <= N; i++) {
+      const next = Math.max(-0.5, a - step / Math.max(6, hypot(rx * sin(a), rz * cos(a)))),
+        q = at(next),
+        up = max(0, i / N - 0.6) / 0.4;
+      round.push(
+        unit([
+          q[0] - last[0],
+          -(p.twitch * abs(tick(up * 0.2)) * 0.9 + p.flick * 2.6 + max(0, sin(now * 1.3)) * 0.2) * up,
+          q[2] - last[2],
+        ]),
+      );
+      a = next;
+      last = q;
     }
   }
-  if (p.wrap > 0)
-    for (let q = 0; q < 4; q++)
-      for (let i = 1; i < n; i++)
-        line[i] = [
-          (line[i - 1][0] + line[i][0] * 2 + line[i + 1][0]) / 4,
-          (line[i - 1][1] + line[i][1] * 2 + line[i + 1][1]) / 4,
-        ];
-  if (p.stow > 0.002)
-    for (let i = 1; i <= n; i++) {
-      const a = ease(clamp01(p.stow * 1.7 - (i / n) * 0.7)),
-        c = cos(a * PI);
-      line[i] = [
-        line[0][0] + (line[i][0] - line[0][0]) * (c > 0 ? c : c * 0.62),
-        mix(line[i][1], min(line[0][1], -w - 1), a),
-      ];
-    } // round the back of her, where nobody sees it
-  const { f: F, s: S } = cat.view;
-  let ahead: number[] | undefined;
-  if (S && p.lie < 0.1) {
-    // turned for real: every bit of it is somewhere across her as well as along her. Raised, it
-    // leans off to one side, a tail never stands quite straight. Whatever of it lies on the floor
-    // curls round to where you can see it. Wrapped, it comes round her side and lies in front of her paws.
-    const side = S > 0 ? 1 : -1,
-      loose = 1 - clamp01(p.stow * 2),
-      wr = ease(clamp01(p.wrap * 1.6)) * loose,
-      up = loose * (1 - wr) * (1 - rests),
-      R = p.hipR * 0.95,
-      mid = ((p.hipX + p.chestX) / 2) * S + R * 0.2,
-      was = line.map(([x, y]): Pt => [x, y]);
-    // wrapped, it leaves her rump sideways, goes round her hip, along her side, and in in front of her paws
-    const dx = was.map((q) => q[0] - p.hipX);
-    let back = 0;
-    for (let i = 1; i <= n / 2; i++) if (dx[i] < dx[back]) back = i;
-    let beside = back;
-    while (beside < n && dx[beside] < -0.6 * R) beside++; // where it has come round to her side
-    const tight = mix(1, 0.35, clamp01(abs(S) * 1.5) * wr); // seen along her it does not go far out behind her first: it would fold over itself on the paper
-    const ring = max(1, -dx[back]),
-      along = Math.sqrt(max(0, ring * ring - (0.6 * R) ** 2)),
-      spread = mix(
-        1,
-        max(1, (broad(cat, 0) * mix(0.5, 0.85, abs(S)) + p.hipR * 0.5 - w * 0.5) / max(1, along)),
-        clamp01(-S * 2),
-      ); // from behind, it goes round her haunch as far as the edge of her. From in front it comes out from under her
-    let x = was[0][0],
-      z = 0,
-      on = 0;
-    ahead = [];
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      if (i) {
-        on = max(on, clamp01((was[i][1] + w + 4) / 4)); // from where it reaches the floor on
-        const dx = was[i][0] - was[i - 1][0],
-          curl = on * 1.2 * ease(clamp01((abs(z) - R * 1.05) / R)), // once clear of her haunch, what lies on the floor bends round it towards her paws
-          b =
-            (1 - F) *
-            mix((S > 0 ? 0.95 : 0.45) * ease(t / 0.4), 1.25 + curl, on) *
-            (1 - wr) *
-            loose; // up out of her first, then off to the side: from in front, out from behind her; from behind, up
-        x += dx * cos(b);
-        z -= dx * sin(b) * side;
-      }
-      const round =
-          i < beside
-            ? along * sin(((PI / 2) * i) / max(1, beside))
-            : mix(along, -0.3 * R, ease((t - 0.5) / 0.5)),
-        Z = z + 6 * t ** 1.5 * up * side + round * wr * spread,
-        X = x < p.hipX ? p.hipX + (x - p.hipX) * tight : x;
-      line[i] = [X * F - Z * S, was[i][1]];
-      ahead.push(X * S + Z * F - mid);
+  const line: V3[] = [first];
+  for (let i = 0; i < N; i++) {
+    const t = i / N,
+      k = wraps > 0.002 ? ease(wraps * 1.9 - t * 0.9) : 0,
+      d = k ? unit(blend(free(i), round[i], k)) : free(i),
+      from = line[i];
+    let q = add(from, d, step);
+    if (grounded && q[1] > -w) {
+      // it lies on the ground, at full length
+      const y = -w - from[1],
+        flat = hypot(d[0], d[2]) || 1e-3,
+        l = Math.sqrt(max(0, step * step - y * y)) / flat,
+        back = hypot(d[0], d[2]) < 0.05;
+      q = back ? [from[0] - step, -w, from[2]] : [from[0] + d[0] * l, -w, from[2] + d[2] * l];
+    } else if (p.lie > 0.005) {
+      // lying on her side, the floor is beside her: up from it, along the way out of it
+      const X = -m * q[2],
+        deep = X * sin(a0) + (q[1] + 36 * p.lie) * cos(a0) + rolled + w;
+      if (deep > 0) q = [q[0], q[1] - deep * cos(a0), q[2] + m * deep * sin(a0)];
     }
-  } else if (max(abs(cat.turn), cat.away ? 0.82 : 0) < 0.995 && p.lie < 0.1) {
-    const f = max(abs(cat.turn), cat.away ? 0.82 : 0);
-    const o =
-      (cat.away ? 1 : -1) *
-      Math.sqrt(1 - abs(cat.turn) ** 2) *
-      (cat.turn < 0 ? -1 : 1) *
-      (1 - clamp01(p.wrap * 2)) *
-      (1 - clamp01(p.stow * 2));
-    for (let i = 1; i < line.length; i++)
-      line[i] = [line[0][0] + (line[i][0] - line[0][0]) * f + 15 * (i / n) ** 1.6 * o, line[i][1]];
-  } // she turns, and it comes round behind her: shorter and shorter, and longer again on the other side. it is never quite straight, so from in front it bends off to her left
-  const side = cat.turn < 0 ? -1 : 1,
-    was = cat.laid;
-  if (was && cat.step >= 0 && was.line.length === line.length) {
-    // whatever it runs into, it never gets anywhere faster than a tail can
-    if (was.time === cat.time) return { line: was.line, rests, ahead };
-    const flip = was.side === side ? 1 : -1,
-      dt = min(0.06, cat.time - was.time) * 60;
-    for (let i = 1; i < line.length; i++) {
-      const x = was.line[i][0] * flip + line[0][0] - was.line[0][0] * flip,
-        y = was.line[i][1] + line[0][1] - was.line[0][1],
-        dx = line[i][0] - x,
-        dy = line[i][1] - y,
-        d = hypot(dx, dy),
+    line.push(q);
+  }
+  // whatever it runs into, it never gets anywhere faster than a tail can
+  const was = cat.laid;
+  if (was && cat.step >= 0 && was.time !== cat.time) {
+    const dt = min(0.06, cat.time - was.time) * 60;
+    for (let i = 1; i <= N; i++) {
+      const from = add(was.line[i], sub(line[0], was.line[0])),
+        d = far(line[i], from),
         most = (3 + i * 0.62) * dt;
-      if (d > most) line[i] = [x + (dx / d) * most, y + (dy / d) * most];
+      if (d > most) line[i] = blend(from, line[i], most / d);
     }
   }
-  cat.laid = { line, side, time: cat.time };
-  {
-    const q = line[n - 1],
-      d = cat.turn < 0 ? -1 : 1;
-    cat.tip = [q[0] * d, q[1]];
-  }
-  return { line, rests, ahead };
+  cat.laid = { line, time: cat.time };
+  return line;
 }
 
-/** It carries on where the spine stops: in the same direction, and just as wide as the rump lets it be. */
-export function drawTail(cat: Cat, k: Pencil): Part {
-  const { pose: p, build, ink } = cat,
-    n = 22,
-    { line, rests, ahead } = trail(cat),
-    w = build.tailWidth,
-    c = k.c;
-  const radii = line.map((_, i) => {
-    const t = i / n;
+/** How thick it is all along: it starts inside her, and one of them has a bottle brush and the other one a point. */
+export const girth = (cat: Cat) => {
+  const { pose: p, build } = cat;
+  return Array.from({ length: N + 1 }, (_, i) => {
+    const t = i / N;
     return (
-      w *
+      build.tailWidth *
       (1 + build.brush * (t - 0.3)) *
-      (0.84 +
-        0.28 * sin(t * PI * 0.9) +
-        (1 - min(1, p.wrap * 2)) * mix(0.6, 0.5, rests) * max(0, 1 - t * 3.6) ** 2) *
+      (0.84 + 0.28 * sin(t * PI * 0.9) + 0.32 * max(0, 1 - t * 3.4) ** 2) *
       (1 + p.puff * 0.75 * sin(min(1, t * 1.4) * PI * 0.62)) *
-      (i < 4 ? [0.4, 0.68, 0.86, 0.96][i] : 1) *
-      (p.lie < 0.1 && !cat.away ? mix(0.66, 1, clamp01(abs(cat.turn) * 1.5)) : 1)
+      (t > 0.9 ? 1 - (t - 0.9) * 2.4 : 1)
     );
-  }); // it starts inside her, so no corner of it ever shows
-  const q = around(line, radii);
-  let edge = [...q.out, ...q.back];
-  if (p.puff > 0.2) edge = tufted(edge, 4.2 * p.puff, () => true);
-  const skin = new Skin(line, radii, false),
-    drawn = cat.live(k, edge),
-    cut = p.wrap >= 0.5 ? 4 : 0;
-  let near: Path2D | undefined;
-  if (ahead) {
-    near = new Path2D();
-    line.forEach(([x, y], i) => {
-      if (ahead[i] > 0) {
-        near!.moveTo(x + radii[i] + 3, y);
-        near!.arc(x, y, radii[i] + 3, 0, PI * 2);
-      }
-    });
-  } // turned, what of it is nearer you than she is
-  let root: Path2D | undefined;
-  if (cat.view.s < 0) {
-    root = new Path2D();
-    root.rect(-400, -400, 800, 800);
-    root.arc(line[0][0], line[0][1], radii[0] + radii[3] + 3, 0, PI * 2);
-  } // going away from you, it is over her, and grows out of her without a line round it
-  const paint = (skin: Skin) => () => {
-    const fluff = clamp01(p.puff * 0.8); // puffed up, the bands blur into the fur instead of stacking up like rings on a pole
-    if (cat.coat === "calico") {
-      c.save();
-      c.globalAlpha = 1 - fluff * 0.55;
-      // black, with ginger brindled into it in a few loose, ragged patches, the way hers is: not rings
-      for (const [s, v, rs, rv, seed, n] of [
-        [0.3, 0.05, 0.13, 0.9, 71, 6],
-        [0.58, -0.1, 0.09, 0.85, 72, 5],
-      ]) {
-        skin.patch(c, s, v, rs * 0.8 * (1 + fluff * 0.5), rv * 0.85, ink.warm, 0.18);
-        skin.brindle(c, s, v, rs * (1 + fluff * 0.5), rv, [ink.deep, ink.warm, ink.base], seed, n);
-      }
-      c.restore();
-      if (fluff)
-        skin.hairs(c, 40, 26, ink.warm, {
-          long: 12,
-          width: 1.4,
-          alpha: fluff * 0.8,
-        });
-      skin.hairs(c, 30, 24, ink.base, { long: 9, width: 1, alpha: 0.75 });
-      skin.hairs(c, 16, 25, ink.hint, { long: 9 });
-      return;
-    } // and a black tip
-    const along = cat.view.s < 0 ? clamp01(-cat.view.s * 2.5) : abs(cat.view.s); // seen along her, and from anywhere behind her, it is dark from where it leaves her, like her spine: from the side the dark comes round from underneath
-    skin.zone(
-      c,
-      mix(0.1, 0.02, along),
-      1.1,
-      (t) => (t < 0.25 ? mix(-0.2 - t * 5, -1.3, along) : -1.3),
-      () => 1.3,
-      ink.back,
-      0.05,
-    );
-    c.save();
-    c.globalAlpha = 1 - fluff * 0.5;
-    for (const s of [0.2, 0.34, 0.48]) skin.ring(c, s, 5, ink.dark, 0.4 - fluff * 0.3);
-    c.restore();
-    skin.dip(c, 0.6, ink.dark);
-    skin.streak(c, [0.8, -0.72], [1.04, -0.5], 0.42, ink.white);
-    skin.hairs(c, 26, 24, ink.dark, { long: 9, alpha: 0.45 }); // one side of the tip only. You have to know her.
-  };
-  let pieces: Part["pieces"];
-  if (ahead && p.wrap >= 0.5) {
-    // wrapped round her while she is turned, it is in front of her in one place and behind her in
-    // another, and on the paper those can be the same place. So it is drawn in pieces.
-    pieces = { under: [], over: [] };
-    const piece = (from: number, to: number): Part => {
-      // round after round along it, so that a bend seen edge on is still a tail and not a bow
-      const path = new Path2D();
-      for (let i = from * 4; i <= to * 4; i++) {
-        const a = min(n - 1, i >> 2),
-          t = i / 4 - a,
-          x = mix(line[a][0], line[a + 1][0], t),
-          y = mix(line[a][1], line[a + 1][1], t),
-          r = mix(radii[a], radii[a + 1], t);
-        path.moveTo(x + r, y);
-        path.arc(x, y, r, 0, PI * 2);
-      }
-      let grows: Path2D | undefined;
-      if (!from) {
-        grows = new Path2D();
-        grows.rect(-400, -400, 800, 800);
-        grows.arc(line[0][0], line[0][1], radii[0] + radii[3] + 3, 0, PI * 2);
-      } // no line where it leaves her
-      return {
-        path,
-        root: grows,
-        color: ink.base,
-        marks: paint(skin.piece(from, to)),
-      };
-    };
-    for (let a = 0; a <= n;) {
-      const over = ahead[a] > 0;
-      let b = a;
-      while (b < n && ahead[b + 1] > 0 === over) b++;
-      if (over) pieces.over.push(piece(a && b === a ? a - 1 : a, a || b > a ? b : 1));
-      else pieces.under.push(piece(max(0, a - 3), min(n, b + 3))); // far enough under the next piece that no end of it shows
-      a = b + 1;
-    }
-  }
-  return {
-    near,
-    root,
-    pieces,
-    path: solid(drawn),
-    edge: drawn.slice(cut, drawn.length - cut),
-    color: ink.base,
-    marks: paint(skin),
-  };
-}
+  });
+};
