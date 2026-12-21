@@ -54,6 +54,12 @@ const frame = (along: V3, roll = 0): Frame => {
   return { along, up: cross(along, out), out };
 };
 
+/**
+ * The back of a paw. Paws bend at the wrist and nowhere else, so it is square to that hinge however
+ * she holds them; held straight out to the side, it is on top.
+ */
+const dorsal = (toes: V3, { up, out }: Frame) => square(add(cross(toes, out), up, 0.4), toes);
+
 /** `v`, turned round `axis` by `a`. */
 const spin = (v: V3, axis: V3, a: number): V3 => {
   const c = cos(a);
@@ -218,7 +224,7 @@ export function skeleton(cat: Cat): Bones {
       knee = bend(root, hock, femur, shin, knees(hock)),
       hung = unit(add(sub([0, 0, 0], heel), aft.up, -0.45)),
       toes = unit(blend(blend(flat, sub([0, 0, 0], heel), trails), hung, free));
-    return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: square(heel, toes) };
+    return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: dorsal(toes, aft) };
   }
 
   function fore(cat: Cat, { X, Y, side, near, right }: Which): Leg {
@@ -303,7 +309,7 @@ export function skeleton(cat: Cat): Bones {
       right,
       j: [root, elbow, W, B],
       toes,
-      top: square(add(sub(W, B), bow.along, 0.4 * lifted), toes),
+      top: dorsal(toes, bow),
     };
   }
 

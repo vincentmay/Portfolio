@@ -182,8 +182,8 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
     const side = l.right ? 1 : -1,
       [a, b, w, e] = l.j,
       f = l.fore ? bones.bow : bones.aft,
-      // the front of a leg: where the knee goes, or away from where the elbow goes
-      front = add(f.along, f.up, l.fore ? -0.25 : -0.35),
+      // the front of a leg is square to the hinge of its elbow or knee, wherever the leg goes
+      front = cross(unit(sub(b, a)), f.out),
       shade = 1 - 0.13 * clamp01(-side * Math.cos(bones.phi) * 1.4 - 0.1);
     if (!l.fore) {
       const axis = unit(sub(b, a)),
