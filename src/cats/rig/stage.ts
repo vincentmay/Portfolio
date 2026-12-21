@@ -72,6 +72,8 @@ class Stage {
   private gl?: WebGL2RenderingContext | null;
   private at: Record<string, WebGLUniformLocation | null> = {};
   private coats = new Map<HTMLCanvasElement, WebGLTexture>();
+  /** What the graphics card already has: she is drawn two or three times for one picture. */
+  private sent: { clay?: Clay; stamp: number } = { stamp: 0 };
 
   private open() {
     if (this.gl !== undefined) return this.gl;
@@ -88,9 +90,15 @@ class Stage {
     canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
     canvas.addEventListener("webglcontextrestored", () => {
       this.coats.clear();
+      this.sent.clay = undefined;
       this.ready(gl);
     });
     return gl;
+  }
+
+  /** Whether this browser can draw them at all. */
+  get works() {
+    return !!this.open();
   }
 
   private ready(gl: WebGL2RenderingContext) {
@@ -149,18 +157,20 @@ class Stage {
       y0 = 1e9,
       x1 = -1e9,
       y1 = -1e9;
-    for (const [from, to] of cuts)
-      for (let i = from; i < to; i++) {
-        const o = index[i] * STRIDE,
-          x = data[o] * c - data[o + 2] * s,
-          y = data[o + 1] * ca + (data[o] * s + data[o + 2] * c) * sa,
-          X = ma * x + mc * y + me,
-          Y = mb * x + md * y + mf;
-        if (X < x0) x0 = X;
-        if (X > x1) x1 = X;
-        if (Y < y0) y0 = Y;
-        if (Y > y1) y1 = Y;
-      }
+    // the box around all of her, as it is seen: near enough, and there is only one of it
+    for (let i = 0; i < 8; i++) {
+      const bx = clay.box[i & 1 ? 3 : 0],
+        by = clay.box[i & 2 ? 4 : 1],
+        bz = clay.box[i & 4 ? 5 : 2],
+        x = bx * c - bz * s,
+        y = by * ca + (bx * s + bz * c) * sa,
+        X = ma * x + mc * y + me,
+        Y = mb * x + md * y + mf;
+      if (X < x0) x0 = X;
+      if (X > x1) x1 = X;
+      if (Y < y0) y0 = Y;
+      if (Y > y1) y1 = Y;
+    }
     const edge = (halo ? 7 : 4) * scale + 1;
     x0 = Math.max(0, Math.floor(x0 - edge));
     y0 = Math.max(0, Math.floor(y0 - edge));
@@ -177,8 +187,11 @@ class Stage {
     gl.scissor(0, bottom, w, h);
     gl.clearStencil(behind ? 0 : FREE);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-    gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, clay.n), gl.STREAM_DRAW);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.subarray(0, clay.corners), gl.STREAM_DRAW);
+    if (this.sent.clay !== clay || this.sent.stamp !== clay.stamp) {
+      gl.bufferData(gl.ARRAY_BUFFER, data.subarray(0, clay.n), gl.STREAM_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index.subarray(0, clay.corners), gl.STREAM_DRAW);
+      this.sent = { clay, stamp: clay.stamp };
+    }
     this.texture(gl, shot.coat);
     gl.uniform4f(at.V, c, s, ca, sa);
     gl.uniform4f(at.A, ma, mb, mc, md);

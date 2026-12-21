@@ -157,6 +157,21 @@ function bristle(
     leaf(add(e.at, last, a * 3.4), unit(add(end, last, a)), [0, 0, 0], long * 1.15, gap * 0.6, 0.97, 0.5);
 }
 
+/** Half a ball in rows of rings: out of her, along the bone and up, and where that is on a round patch. */
+const DOME = Array.from({ length: 9 * 25 }, (_, k): [number, number, number, number, number] => {
+  const i = Math.floor(k / 25),
+    u = (i / 8) * 1.75,
+    t = ((k % 25) / 24) * 2 * PI,
+    r = (i / 8) * 0.49;
+  return [
+    Math.cos(u),
+    sin(u) * Math.cos(t),
+    sin(u) * sin(t),
+    0.5 + r * Math.cos(t),
+    0.5 - r * sin(t),
+  ];
+});
+
 export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: number): Cuts {
   const { pose: p, build } = cat,
     fat = build.limb,
@@ -185,22 +200,18 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         9,
         25,
         (i, j) => {
-          const u = (i / 8) * 1.75,
-            t = (j / 24) * 2 * Math.PI,
-            q = add(
-              add(add(middle, way, Math.cos(u) * size[2]), axis, Math.sin(u) * Math.cos(t) * size[0]),
-              up,
-              Math.sin(u) * Math.sin(t) * size[1],
-            );
-          return clay.warp ? clay.warp([q[0], min(q[1], floor), q[2]]) : [q[0], min(q[1], floor), q[2]];
+          const [m, n, o] = DOME[i * 25 + j],
+            [e, f, g] = [m * size[2], n * size[0], o * size[1]],
+            q: V3 = [
+              middle[0] + way[0] * e + axis[0] * f + up[0] * g,
+              min(floor, middle[1] + way[1] * e + axis[1] * f + up[1] * g),
+              middle[2] + way[2] * e + axis[2] * f + up[2] * g,
+            ];
+          return clay.warp ? clay.warp(q) : q;
         },
         (i, j) => {
-          const t = (j / 24) * 2 * Math.PI,
-            r = (i / 8) * 0.49;
-          return [
-            patch[0] + patch[2] * (0.5 + r * Math.cos(t)),
-            patch[1] + patch[3] * (0.5 - r * Math.sin(t)),
-          ];
+          const [, , , u, v] = DOME[i * 25 + j];
+          return [patch[0] + patch[2] * u, patch[1] + patch[3] * v];
         },
         way,
         { patch, id: l.right ? 3 : 4, shade },

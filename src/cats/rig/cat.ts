@@ -14,7 +14,7 @@ import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
 import { flesh } from "./flesh";
-import { coatOf } from "./coat";
+import { coatIn, coatOf } from "./coat";
 import { patches } from "./patches";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
@@ -101,6 +101,11 @@ export class Cat {
     if (this.reversed) return { yaw: PI - yaw, pitch };
     return { yaw: this.round ? yaw : max(-1.15, min(1.15, yaw)), pitch };
   }
+  /** Has her fur, or her clothes, painted before anybody needs to see them. */
+  prepare(dressed: boolean, signal: AbortSignal) {
+    return coatIn(this.coat, dressed, () => this.still(), signal);
+  }
+
   /** One like her, standing still, to be measured. */
   private still() {
     const cat = new Cat(this.coat, this.look);

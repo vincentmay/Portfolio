@@ -20,7 +20,9 @@
  *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
  *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
  */
+import { Cat } from "./rig/cat";
 import { theme, type Theme } from "./rig/look";
+import { stage } from "./rig/stage";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./impact";
@@ -54,6 +56,16 @@ export type Options = {
     trunk: HTMLElement;
   };
 };
+
+/**
+ * Paints both of them, a little at a time, before anybody sees them. False if they are not wanted any
+ * more, or if this browser has no WebGL 2 to draw them with: then it is a page without cats.
+ */
+export async function ready(signal: AbortSignal) {
+  if (!stage().works) return false;
+  for (const coat of ["calico", "tabby"] as const) await new Cat(coat).prepare(false, signal);
+  return !signal.aborted;
+}
 
 export class Household {
   readonly theme: Theme;
@@ -186,6 +198,12 @@ export class Household {
   /** Manuka is already there when you arrive. Marla turns up a moment later, with Fishy. */
   start(marla: HTMLElement | null, manuka: HTMLElement | null, delay = 0) {
     if (marla) this.toy.put(marla, ledge(marla).width * (view.w < 700 ? 0.2 : 0.3));
+    // what they wear to work is ready before they get there
+    if (this.office.length)
+      void (async () => {
+        for (const { cat } of this.cats) await cat.prepare(true, this.options.signal);
+      })();
+    this.layer.animate([{ opacity: 0 }, { opacity: 1 }], 250);
     const begun = performance.now();
     let last = begun,
       met = false;

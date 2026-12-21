@@ -50,8 +50,8 @@ export function Sheet({
     // Marla and Manuka come along to the case studies. Marla brings Fishy.
     if (!cats) return;
     const visit = new AbortController();
-    void import("../cats/household").then(({ Household }) => {
-      if (visit.signal.aborted || !root.current) return;
+    void import("../cats/household").then(async ({ Household, ready }) => {
+      if (!(await ready(visit.signal)) || !root.current) return;
       const home = new Household({
         host: root.current,
         signal: visit.signal,

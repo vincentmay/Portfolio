@@ -9,7 +9,7 @@ import type { Pt } from "./pencil";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
 import { clamp01, mix, rad } from "../motion";
 
-const { sin, cos, PI, acos, hypot, exp, max, min } = Math;
+const { sin, cos, PI, acos, hypot, exp, max, min, abs, floor } = Math;
 
 /** How far from the middle of a face patch its edge is, in radians, and where on the patch that is. */
 const RIM = 1.66,
@@ -67,41 +67,72 @@ export function turned(cat: Cat, [a, b, c]: V3): V3 {
 }
 
 /** From the paper, relative to the middle of her head, to where that is on a cat heading `phi`. */
-const onto = (cat: Cat, at: V3, phi: number, v: V3): V3 => {
-  const [x, y, d] = turned(cat, v),
-    r = cat.pose.roll,
-    X = x * cos(r) + y * sin(r),
-    Y = x * sin(r) - y * cos(r);
-  return add(at, [X * cos(phi) + d * sin(phi), Y, -X * sin(phi) + d * cos(phi)]);
+const onto = (cat: Cat, at: V3, phi: number) => {
+  const r = cat.pose.roll,
+    way = (v: V3): V3 => {
+      const [x, y, d] = turned(cat, v),
+        X = x * cos(r) + y * sin(r);
+      return [X * cos(phi) + d * sin(phi), x * sin(r) - y * cos(r), -X * sin(phi) + d * cos(phi)];
+    },
+    // the same for every point of her head, so it is worked out once
+    [a, b, c] = [way([1, 0, 0]), way([0, 1, 0]), way([0, 0, 1])];
+  return ([x, y, z]: V3): V3 => [
+    at[0] + a[0] * x + b[0] * y + c[0] * z,
+    at[1] + a[1] * x + b[1] * y + c[1] * z,
+    at[2] + a[2] * x + b[2] * y + c[2] * z,
+  ];
 };
+
+/** Rows and columns of her face and of the back of her head. */
+const AROUND = 36,
+  ROWS = [15, 9];
+type Grid = { dir: V3[]; uv: Pt[]; made: V3[]; pads: number; cheek: number; side: number };
+const grids = new Map<string, Grid>();
+/** The skin of her head, before she turns it. It is only made again when she blows up her cheeks. */
+function shaped(cat: Cat, back: boolean): Grid {
+  const { pads, cheek, side } = cat.pose,
+    key = cat.coat + back,
+    rows = ROWS[+back],
+    [px, py, pw, ph] = patches[back ? "nape" : "face"];
+  let g = grids.get(key);
+  if (!g) {
+    const dir = Array.from({ length: rows * (AROUND + 1) }, (_, k): V3 => {
+      const a = max(1e-3, (floor(k / (AROUND + 1)) / (rows - 1)) * (PI / 2 + 0.03)),
+        t = ((k % (AROUND + 1)) / AROUND) * 2 * PI;
+      return [sin(a) * sin(t), -sin(a) * cos(t), back ? -cos(a) : cos(a)];
+    });
+    const uv = dir.map((d): Pt => {
+      const [u, v] = onDisc(d, back);
+      return [px + pw * u, py + ph * v];
+    });
+    grids.set(key, (g = { dir, uv, made: [], pads: -1, cheek: 0, side: 0 }));
+  }
+  if (abs(g.pads - pads) > 0.01 || abs(g.cheek - cheek) > 0.01 || (cheek > 0.02 && g.side !== side)) {
+    g.made = g.dir.map((d) => skin(cat, d));
+    Object.assign(g, { pads, cheek, side });
+  }
+  return g;
+}
 
 /** Her head at `at`, on a cat heading `phi`. */
 export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
   const { build, pose: p } = cat,
     [RX, RY] = build.head,
-    put = (v: V3) => onto(cat, at, phi, v),
+    put = onto(cat, at, phi),
     way = (v: V3) => unit(add(put(v), at, -1)),
     from = clay.corners;
   for (const back of [false, true]) {
-    const [px, py, pw, ph] = patches[back ? "nape" : "face"],
-      rows = back ? 9 : 15,
-      around = 36,
-      dir = (i: number, j: number): V3 => {
-        const a = max(1e-3, (i / (rows - 1)) * (PI / 2 + 0.03)),
-          t = (j / around) * 2 * PI;
-        return [sin(a) * sin(t), -sin(a) * cos(t), back ? -cos(a) : cos(a)];
-      };
+    const { made, uv } = shaped(cat, back),
+      wide = AROUND + 1,
+      pole = way([0, 0, back ? -1 : 1]);
     clay.sheet(
-      rows,
-      around + 1,
-      (i, j) => put(skin(cat, dir(i, j))),
-      (i, j) => {
-        const [u, v] = onDisc(dir(i, j), back);
-        return [px + pw * u, py + ph * v];
-      },
-      way([0, 0, back ? -1 : 1]),
+      ROWS[+back],
+      wide,
+      (i, j) => put(made[i * wide + j]),
+      (i, j) => uv[i * wide + j],
+      pole,
       { patch: patches[back ? "nape" : "face"], id: 14 },
-      { loop: true, pole: way([0, 0, back ? -1 : 1]) },
+      { loop: true, pole },
     );
   }
   const skull: [number, number] = [from, clay.corners];

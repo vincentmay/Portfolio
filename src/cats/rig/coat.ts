@@ -22,13 +22,37 @@ const { PI, sin, cos, floor, min, max, sqrt, hypot, abs } = Math;
 const FINE = 6;
 
 const made = new Map<string, HTMLCanvasElement>();
+/** Coats that are being painted, a bit at a time. */
+const wet = new Map<string, Generator<void, HTMLCanvasElement>>();
+
+/** One bit of a coat, or all of the rest of it. */
+function brush(coat: Coat, dressed: boolean, still: () => Cat, all: boolean) {
+  const key = coat + dressed;
+  if (made.has(key)) return true;
+  let work = wet.get(key);
+  if (!work) wet.set(key, (work = paint(still(), dressed ? coatOf(coat, false, still) : undefined)));
+  let step = work.next();
+  while (all && !step.done) step = work.next();
+  if (step.done) {
+    made.set(key, step.value);
+    wet.delete(key);
+  }
+  return !!step.done;
+}
 
 /** Her fur, or her fur with her clothes on. `still` is her, standing: what she is measured on. */
 export function coatOf(coat: Coat, dressed: boolean, still: () => Cat): HTMLCanvasElement {
-  const key = coat + dressed;
-  let sheet = made.get(key);
-  if (!sheet) made.set(key, (sheet = paint(still(), dressed ? coatOf(coat, false, still) : undefined)));
-  return sheet;
+  brush(coat, dressed, still, true);
+  return made.get(coat + dressed)!;
+}
+
+/** Paints it while nobody is waiting for anything, a few milliseconds at a time, so that nothing on the page stops for it. */
+export async function coatIn(coat: Coat, dressed: boolean, still: () => Cat, signal: AbortSignal) {
+  for (let done = false; !done && !signal.aborted; ) {
+    await new Promise((go) => setTimeout(go));
+    for (const until = performance.now() + 6; !done && performance.now() < until; )
+      done = brush(coat, dressed, still, false);
+  }
 }
 
 /** #rrggbb, a little lighter or darker. */
@@ -65,7 +89,7 @@ const KIND: Record<Where, Spot["part"]> = {
 };
 
 /** On top of `fur` it paints what she wears. */
-function paint(cat: Cat, fur?: HTMLCanvasElement) {
+function* paint(cat: Cat, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasElement> {
   const sheet = document.createElement("canvas");
   sheet.width = SHEET[0] * FINE;
   sheet.height = SHEET[1] * FINE;
@@ -215,14 +239,17 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
     if (fur) {
       // cloth has edges, and is woven: the shape of it first, and then a pencil over it
       const at = (u: number, v: number) => (look(u, v) ? wears(coat, spot) : undefined);
-      for (let v = 0; v < h; v += 0.4)
+      for (let v = 0; v < h; v += 0.4) {
+        yield;
         for (let u = 0; u < w; u += 0.4) {
           const what = at((u + 0.2) / w, min(0.999, (v + 0.2) / h));
           if (!what) continue;
           c.fillStyle = what;
           c.fillRect(x + u, y + v, 0.45, 0.45);
         }
-      for (let i = (w * h) / 5; i > 0; i--) {
+      }
+      for (let i = Math.round((w * h) / 5); i > 0; i--) {
+        if (i % 100 === 0) yield;
         const [u, v] = [r(), r()],
           what = at(u, v),
           l = 2.5 + r() * 3;
@@ -234,12 +261,14 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
       joined(x, y, w, h);
       continue;
     }
-    for (let v = 0; v < h; v += 2)
+    for (let v = 0; v < h; v += 2) {
+      if (v % 8 === 0) yield;
       for (let u = 0; u < w; u += 2) {
         if (!look((u + 1) / w, min(0.999, (v + 1) / h))) continue;
         c.fillStyle = colour(marks(spot, () => 0.5, 0), () => 0.5);
         c.fillRect(x + u, y + v, 2.1, 2.1);
       }
+    }
     // hair nearer her nose lies over the hair behind it, so that is painted first
     const small = kind === "paw" ? 0.6 : round ? 0.62 : kind === "fore" || kind === "hind" ? 0.75 : 1,
       n = Math.round((w * h * over) / (long * wide * small * small * 0.5)),
@@ -259,7 +288,8 @@ function paint(cat: Cat, fur?: HTMLCanvasElement) {
       }
       all.sort((a, b) => a[2] - b[2]);
     } else if (kind !== "trunk" && kind !== "neck") all.reverse();
-    for (const [u, v] of all) {
+    for (const [i, [u, v]] of all.entries()) {
+      if (i % 100 === 0) yield;
       const d = look(u, v);
       if (!d) continue;
       c.fillStyle = colour(marks(spot, r, fine), r);
