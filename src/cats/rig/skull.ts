@@ -6,9 +6,8 @@
 import type { Cat } from "./cat";
 import { patches } from "./patches";
 import type { Pt } from "./pencil";
-import { clamp01, rad } from "./shapes";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
-import { mix } from "../motion";
+import { clamp01, mix, rad } from "../motion";
 
 const { sin, cos, PI, acos, hypot, exp, max, min } = Math;
 

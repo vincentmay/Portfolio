@@ -8,8 +8,7 @@
  * towards you.
  */
 import type { Cat } from "./cat";
-import { mix } from "../motion";
-import { clamp01 } from "./shapes";
+import { clamp01, mix } from "../motion";
 import { add, blend, cross, dot, far, mul, type Ring, square, sub, unit, type V3 } from "./solid";
 
 const { PI, cos, sin, max, min, hypot, sqrt, acos, abs, exp } = Math;

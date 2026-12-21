@@ -1,14 +1,22 @@
 /** Her face. The head it is on is in skull.ts. */
 import type { Cat } from "./cat";
 import { type Pencil, poly, type Pt } from "./pencil";
-import { clamp01, rad, type Spot } from "./shapes";
 import { out, skin, turned } from "./skull";
-import { mix } from "../motion";
+import { clamp01, mix, rad } from "../motion";
 import { LASER } from "./look";
 import { fish, FISH } from "../fishy";
 import { glasses } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, abs } = Math;
+
+/** A place on her face, how big what is there is, and how far it is turned. */
+type Spot = {
+  lon: number;
+  lat: number;
+  a: number;
+  b: number;
+  turn?: number;
+};
 
 // --------------------------------------------------------------- her face
 /** Her face, on a head whose middle is at (x, y): eyes, nose, mouth, whiskers, and whatever is in her mouth. Seen from `above`, in radians. */

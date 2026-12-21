@@ -1,13 +1,13 @@
 /**
  * Manuka (calico) and Marla (tabby), drawn in pencil.
  *
- * Legs have a shoulder, an elbow and a wrist (solved from where the paw should be).
- * The head lives on an ellipsoid, so one drawing gives every angle. A clean, slightly
- * wobbly line, flat fur, and their own markings: those are what make it them.
+ * A pose is a handful of numbers. bones.ts makes a skeleton in space out of them, flesh.ts and
+ * skull.ts put her on it, coat.ts paints her fur once, stage.ts draws all of that with a pencil line
+ * round it, and head.ts draws her face on top.
  * Units: a standing cat is about 100 tall. y = 0 is the ground, up is negative.
  */
 import { type Pose, poses, rest, type Shape } from "./poses";
-import { Pencil, poly, type Pt, sleeve } from "./pencil";
+import { Pencil, type Pt } from "./pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
 import { ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
@@ -20,9 +20,8 @@ import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
 import { blend, Clay, cross, type V3 } from "./solid";
 import { fish, FISH } from "../fishy";
-import { drawBubble, wheels } from "./extras";
+import { drawBubble, paw, wheels } from "./extras";
 import { drawFace } from "./head";
-import { paw } from "./legs";
 
 const { max, min, sin, abs, cos, PI } = Math;
 
@@ -45,14 +44,8 @@ export class Cat {
   reversed = false;
   /** How square-on the pose itself is, before she is turned round: sitting facing you is, standing turned towards you is not. */
   posed = 0;
-  /** Her spine, rump end, before turning foreshortens it, and how much turning has squashed her across. */
+  /** Her spine, rump end, seen from the side. */
   spine: Pt = [1, 0];
-  squash = 1;
-  /** How she is turned while she is drawn. Seen from the side, a point on her at (x, y), with z towards her near side, is drawn at (x * f - z * s, y). `s` is positive when she turns towards you. */
-  view = { f: 1, s: 0 };
-  /** How much of her front, or of her back, you see: 0 side on, 1 square on. And whether it is her back. */
-  front = 0;
-  behind = false;
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   prop?: "front" | "mid" | "under";
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -183,7 +176,6 @@ export class Cat {
     this.reversed = p.back > 0.5;
     this.posed = sq;
     this.spine = [p.hipX - p.chestX, p.hipY - p.chestY];
-    this.squash = 1;
     const h = this.nape,
       e =
         this.reversed || sq > 0.5
@@ -202,19 +194,6 @@ export class Cat {
         y = mix(from, max(from, 0.95), min(1, e * 2.5));
       p.yaw = (h !== undefined && cos(h) * side < 0 ? -side : side) * (y + (PI - y) * e);
     } // round the side of her head to the back of it, as far as she has turned, the face first, and out on the other side
-    // Turning round is a real turn: her skeleton is worked out from the side, as always, and then
-    // turned. Her length gets shorter by `f`, and whatever is on her near side moves over by `s`.
-    this.view = { f: 1, s: 0 };
-    this.front = sq;
-    this.behind = p.back > 0.5;
-    if (f < 0.9999 && sq < 1 && p.lie < 0.1) {
-      const q = mix(f, 1, sq),
-        o = (this.away ? -1 : 1) * Math.sqrt(1 - f * f) * (1 - sq);
-      this.squash = q;
-      this.view = { f: q, s: o };
-      this.front = max(sq, 1 - Math.asin(f) / (PI / 2));
-      this.behind = this.behind || o < 0;
-    }
     if (p.over < 0.5) p.tuck *= 1 - unit((max(-p.hipY - p.hipR, -p.chestY - p.chestR) - 4) / 8); // nobody is a loaf before she is down
     if (p.tuck > 0 && p.over < 0.5)
       for (const k of ["fnX", "ffX", "hnX", "hfX"] as const)
@@ -474,15 +453,6 @@ export class Cat {
   whirl?: { bend: number; phi: number };
   round = false;
 
-  /** Where a point on her, worked out from the side, is drawn while she is turned. `z` is how far towards her near side. */
-  at(x: number, y: number, z = 0): Pt {
-    return [x * this.view.f - z * this.view.s, y];
-  }
-  /** How near you a point on her is while she is turned: more is nearer. */
-  depth(x: number, z: number) {
-    return x * this.view.s + z * this.view.f;
-  }
-
   /** A hand never draws the same line twice. */
   live(k: Pencil, pts: Pt[], by = 0.28): Pt[] {
     const a = k.r() * 7,
@@ -490,10 +460,7 @@ export class Cat {
     return pts.map(([x, y], i) => [x + sin(i * 0.9 + a) * by, y + cos(i * 0.8 + b) * by]);
   }
 
-  /** How far each knee and elbow is off the straight line. It swings round to the other side, it never snaps over. */
-  bent: Record<string, Pt> = {};
   step = 0;
-  flexed: Record<string, number> = {};
 
   /** Where her mouth is, in space, with her head at `head`. */
   lips(head: V3, phi = Math.acos(max(-1, min(1, this.turn))) * (this.away ? -1 : 1)): V3 {
@@ -511,22 +478,6 @@ export class Cat {
     ];
   }
 
-  /** Where her mouth is, in the same coordinates as her paws. */
-  get mouth(): Pt {
-    const p = this.pose,
-      [RX, RY] = this.build.head,
-      b = -0.56,
-      c = 0.83,
-      cp = cos(p.pitch),
-      sp = sin(p.pitch),
-      x = (c * cp - b * sp) * sin(max(-1.05, min(1.05, p.yaw))) * RX,
-      y = -(b * cp + c * sp) * RY,
-      dir = this.turn < 0 ? -1 : 1;
-    return [
-      p.headX + dir * (x * cos(p.roll) - y * sin(p.roll)),
-      p.headY + x * sin(p.roll) + y * cos(p.roll),
-    ];
-  }
   fell = 0;
   base: Pt = [0, 0];
   pull: Pt = [0, 0];
@@ -544,33 +495,5 @@ export class Cat {
   settle() {
     this.theta = [];
     this.laid = undefined;
-  }
-
-  // --------------------------------------------------------------- fur on her face
-  fur(k: Pencil, path: Path2D, color: string) {
-    k.c.fillStyle = color;
-    k.c.fill(path);
-  }
-  /** A tapered lick of fur. */
-  lick(k: Pencil, pts: Pt[], width: number, color: string) {
-    const line: Pt[] = [];
-    for (let i = 0; i <= 8; i++) {
-      const t = i / 8,
-        v = 1 - t,
-        [a, b, c] =
-          pts.length > 2
-            ? pts
-            : [pts[0], [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2] as Pt, pts[1]];
-      line.push([
-        v * v * a[0] + 2 * v * t * b[0] + t * t * c[0],
-        v * v * a[1] + 2 * v * t * b[1] + t * t * c[1],
-      ]);
-    }
-    const { out, back } = sleeve(
-      line,
-      (t) => 0.2 + width * 0.5 * sin(PI * min(1, 0.12 + t * 0.88)),
-    );
-    k.c.fillStyle = color;
-    k.c.fill(poly([...out, ...back]));
   }
 }

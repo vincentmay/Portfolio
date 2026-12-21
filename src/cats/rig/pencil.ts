@@ -53,33 +53,6 @@ export function hull(circles: [x: number, y: number, r: number][], floor = 1e9):
   };
   return [...side(all), ...side(all.reverse())];
 }
-/** The outline of a limb: a centre line with a radius at every point, rounded at the far end. */
-export function sleeve(
-  line: Pt[],
-  radius: (t: number) => number,
-  tip = 1,
-): { out: Pt[]; back: Pt[] } {
-  const out: Pt[] = [],
-    back: Pt[] = [],
-    n = line.length - 1;
-  let a = 0;
-  line.forEach((p, i) => {
-    const q = line[max(0, i - 1)],
-      r = line[min(n, i + 1)];
-    a = Math.atan2(r[1] - q[1], r[0] - q[0]);
-    const k = radius(i / n);
-    out.push([p[0] + sin(a) * k, p[1] - cos(a) * k]);
-    back.unshift([p[0] - sin(a) * k, p[1] + cos(a) * k]);
-  });
-  const end = line[n],
-    k = radius(1);
-  for (let i = 1; i < 7; i++) {
-    const t = a - PI / 2 + (i / 7) * PI;
-    out.push([end[0] + cos(t) * k * tip, end[1] + sin(t) * k * tip]);
-  }
-  return { out, back };
-}
-
 export class Pencil {
   private s = 1;
   /** How strongly lines go down, for something that fades in or out as a whole. */

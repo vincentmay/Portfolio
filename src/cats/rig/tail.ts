@@ -1,9 +1,8 @@
 /** Her tail: where it wants to be, and how it gets there. */
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
-import { clamp01 } from "./shapes";
 import type { Pt } from "./pencil";
-import { ease, mix } from "../motion";
+import { clamp01, ease, mix } from "../motion";
 import { add, blend, far, sub, unit, type V3 } from "./solid";
 
 const { max, hypot, PI, atan2, min, sin, abs, cos } = Math;

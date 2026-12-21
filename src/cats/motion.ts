@@ -5,6 +5,11 @@ const { max, min, random, sin, PI } = Math;
 
 export const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 
+export const clamp01 = (v: number) => clamp(v, 0, 1);
+
+/** Degrees. */
+export const rad = PI / 180;
+
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const toward = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);

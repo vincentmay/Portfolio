@@ -4,11 +4,11 @@
  * Clothes are a second coat: they are painted onto the same sheet as her fur, by the same places on
  * her, so they bend, sit, roll over and stretch with her, and leave her legs, paws and tail bare.
  */
+import { clamp01 } from "../motion";
 import type { Cat } from "./cat";
 import type { Coat } from "./look";
 import type { Spot } from "./markings";
 import { type Pencil, poly, type Pt } from "./pencil";
-import { clamp01 } from "./shapes";
 
 const { cos, sin, PI, abs } = Math;
 const rad = PI / 180;

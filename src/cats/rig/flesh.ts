@@ -3,8 +3,7 @@ import type { Bones, Leg } from "./bones";
 import type { Cat } from "./cat";
 import { patches } from "./patches";
 import { head } from "./skull";
-import { mix } from "../motion";
-import { clamp01 } from "./shapes";
+import { clamp01, mix } from "../motion";
 import { girth } from "./tail";
 import {
   add,
