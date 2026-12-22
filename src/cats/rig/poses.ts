@@ -30,7 +30,6 @@ export const rest = {
   over: 0,
   tuck: 0,
   square: 0,
-  fore: 0,
   puff: 0,
   open: 1,
   happy: 0,
@@ -376,7 +375,6 @@ export const poses = {
     ffX: 10.5,
     ffY: -27,
     wrist: -0.8,
-    fore: 1,
     hnX: -11.5,
     hnY: 23,
     hfX: 11.5,
@@ -445,7 +443,6 @@ export const poses = {
     hnX: 0,
     hfX: 4,
     haunch: 1,
-    fore: 1,
     tail: 2.9,
     curl: 1.1,
     hook: 4,
@@ -517,7 +514,6 @@ export const poses = {
   },
   /** Up against a post, both arms high. The paws are dragged down by whoever sets the pose. */
   scratch: {
-    fore: 1,
     hipX: -10,
     hipY: -25,
     hipR: 14.5,
@@ -704,7 +700,6 @@ export const poses = {
     hfX: -14,
     hfY: -5,
     lie: 1.66,
-    fore: 1,
     tail: 3.1,
     curl: 0.3,
     hook: 1.6,
@@ -733,7 +728,6 @@ export const poses = {
     hnX: -15.5,
     hfX: 15.5,
     square: 1,
-    fore: 1,
     tail: 2.95,
     curl: 0.7,
     hook: 4,
@@ -760,7 +754,6 @@ export const poses = {
   },
   /** Up on her hind legs for something that dangles. */
   rear: {
-    fore: 1,
     hipX: -7,
     hipY: -25,
     hipR: 14.5,

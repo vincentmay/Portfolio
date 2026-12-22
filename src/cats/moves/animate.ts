@@ -631,10 +631,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       q.happy = 0;
       q.open = resident.act === "nap" ? 0.5 : 1;
     }
-    if (!lies) {
-      q.fore = 0;
-      q.lie = -0.05;
-    }
+    if (!lies) q.lie = -0.05;
     if (lies && p.lie < 0.02 && !(resident.since > 0.42 && p.square < 0.12 && p.chestY > -19 && p.hipY > -20)) q.lie = 0; // not before she is down
   } else if (resident.asleep && resident.since < 1.1)
     q.open = 0.6 * (1 - ease((resident.since - 0.6) / 0.5)); // not before she is down

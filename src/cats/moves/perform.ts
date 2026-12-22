@@ -131,7 +131,6 @@ export function perform(resident: Resident, q: Pose) {
         (v) => jab(v) * lift,
         4,
       );
-      q.fore = lift > 0.2 ? 1 : 0;
       q.wrist = mix(1.1, mix(0.5, a + 0.3, clamp(hit, 0, 1)), lift);
       q.hipX -= lift;
       q.headX = headX + on(1.95, 5.05, 0.16) * 1.5 - hit * 0.8 + stare * 2.5;
@@ -185,7 +184,6 @@ export function perform(resident: Resident, q: Pose) {
           j,
           5 + (n % 2) * 6,
         );
-      q.fore = 1;
       q.wrist = mix(mix(0.3, 1, up), a + 0.25, clamp(j(t), 0, 1));
       q.chestX -= up * 1.5 + wind * 3;
       q.headX -= wind * 4;
@@ -220,7 +218,6 @@ export function perform(resident: Resident, q: Pose) {
       q.headY += 10 * k;
       q.pitch = 0.5 * k;
       q.gazeY = 0.9 * k;
-      q.fore = 1;
       q.wave = 0.4;
       strike(resident, q, true, q.fnX, q.fnY, 30, 34, dip, 5);
       break;
@@ -269,7 +266,6 @@ export function perform(resident: Resident, q: Pose) {
         go = 1 - (1 - u) ** 3,
         out = n === 0 ? 0 : n % 2 ? go : 1 - go,
         hop = n ? sin(min(1, u * 1.6) * PI) : 0;
-      q.fore = 2;
       q.pX = mix(37, 44 + resident.dice(n - (n % 2)) * 5, out);
       q.pY = -9 - hop * (3 + resident.dice(n) * 4);
       q.pA = out * 0.9 - 0.3 + hop * 0.35;
@@ -646,7 +642,6 @@ export function perform(resident: Resident, q: Pose) {
         c = strike(resident, q, true, 21, hy, tx, ty, jab(true), 6);
       strike(resident, q, false, 27, hy + 5 - sin(t * 9) * 3, tx + 3, ty + 2, jab(false), 6);
       q.wrist = mix(0.5, c + 0.2, clamp(max(a, b), 0, 1));
-      q.fore = 1;
       q.hipX -= lean * 1.8;
       q.headX += lean * 2.2;
       q.roll = lean * 0.07;
@@ -678,7 +673,6 @@ export function perform(resident: Resident, q: Pose) {
         5,
       );
       q.wrist = mix(0.4, mix(1, a + 0.2, clamp(tap(t), 0, 1)), up);
-      q.fore = up > 0.2 ? 1 : 0;
       q.pitch = 0.3 * up;
       q.yaw = 0.5 * dir;
       q.gazeX = 0.4 * dir;
@@ -900,7 +894,6 @@ export function perform(resident: Resident, q: Pose) {
         q.rub = ease((t - 0.15) / 0.35) * (1 - ease((t - resident.until + 0.3) / 0.3));
         q.rubX = mix(7, 20 + up * 42 * far, wipe);
         q.rubY = mix(-66 + l * 9, -24 + up * 84 * far, wipe);
-        q.fore = 1;
         q.pitch = -0.12 + k * 0.1 * (1 - wipe) - wipe * (0.24 - up * 0.2);
         q.headX += wipe * (1.5 - up * 2);
         q.headY += l * 2 * (1 - wipe) + wipe * (4 - up * 3);
@@ -912,7 +905,7 @@ export function perform(resident: Resident, q: Pose) {
         else q.earR = ear * 0.75;
       } else if (kind < 0.75) {
         // facing you, chin on her chest, and long licks up her bib
-        Object.assign(q, poses.front, { fnY: 0, wrist: 0, fore: 0 });
+        Object.assign(q, poses.front, { fnY: 0, wrist: 0 });
         q.hipX = q.chestX = 0;
         q.chestY += 3;
         q.headX = 1.5 * dir;
@@ -924,7 +917,6 @@ export function perform(resident: Resident, q: Pose) {
         q.fnX = 8;
         q.fnY = 0;
         q.wrist = 0;
-        q.fore = 0;
         q.chestX -= 2.5;
         // out over her shoulder and down her side, and every lick goes back up it
         q.aside = 14 - stop * 8;
@@ -1204,7 +1196,6 @@ export function perform(resident: Resident, q: Pose) {
       q.headY += sees * 4 + (last ? 9 : slap * 2);
       const up = ease((t - 1.45) / 0.35),
         itch = sin(t * 11) * up;
-      q.fore = 1;
       strike(
         resident,
         q,
@@ -1263,7 +1254,6 @@ export function perform(resident: Resident, q: Pose) {
       q.yaw = mix(0.3, 0.2, up) * dir;
       q.pitch = mix(-0.34, -0.06 - lick * 0.12, up);
       q.sy = 1 - squeeze * 0.035;
-      q.fore = 2;
       q.wave = 0.5;
       q.fan = 0.3 + squeeze * 0.5;
       if (t < 0.6 || over > 0.3) {
@@ -1397,7 +1387,6 @@ export function perform(resident: Resident, q: Pose) {
       q.chestY += b * 1.6;
       q.headY += 3 + b * 1.6 + wipe * 5;
       q.pitch -= wipe * 0.12;
-      q.fore = 1;
       q.fnX = -6 - wipe * 8;
       q.fnY = -30 * wipe;
       q.rub = wipe;
