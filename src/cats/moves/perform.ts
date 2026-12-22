@@ -294,7 +294,8 @@ export function perform(resident: Resident, q: Pose) {
     case "brood": {
       // warm, warm, warm. she hums. is anything moving? nothing is moving
       const c = t % 2.9,
-        b = ease((c - 1.7) / 0.28) * (1 - ease((c - 2.35) / 0.35)),
+        steps = 1 - ease((t - 0.62) / 0.5),
+        b = t < 2.9 ? 0 : ease((c - 1.7) / 0.28) * (1 - ease((c - 2.35) / 0.35)),
         look = b > 0.25 ? 0 : Math.floor(resident.dice(resident.turn(t, 2.9)) * 2.99);
       q.pX = 25 + b * 3;
       q.pY = -6;
@@ -311,6 +312,22 @@ export function perform(resident: Resident, q: Pose) {
       q.pupil = 1;
       q.roll += sin(t * 4.3) * 0.07 * (1 - b) * dir;
       q.headX += sin(t * 4.3) * 1.5 * (1 - b);
+      if (steps > 0) {
+        const k = t * 11;
+        q.hipY -= steps * 14;
+        q.chestY -= steps * 13;
+        q.headY -= steps * 15;
+        q.headX += steps * 6;
+        q.neat = 1 - steps;
+        q.wrap = 0;
+        q.fnY = -max(0, sin(k)) * 9 * steps;
+        q.ffY = -max(0, -sin(k)) * 9 * steps;
+        q.hnY = -max(0, sin(k - 1.5)) * 8 * steps;
+        q.hfY = -max(0, -sin(k - 1.5)) * 8 * steps;
+        q.gazeY = 0.2;
+        q.happy = 0;
+        q.open = 1;
+      }
       break;
     }
     case "kick": {
@@ -326,9 +343,15 @@ export function perform(resident: Resident, q: Pose) {
           const w = (c * beat + late) % 1;
           return go * (w < 0.35 ? ease(w / 0.35) : 1 - ease((w - 0.35) / 0.65));
         },
-        a = leg(0),
-        b = leg(0.5),
-        sway = sin(t * 2.3);
+        // and at the end the big one: both feet drawn right up, held there, and out
+        left = resident.until - t,
+        gone = world.toy.mode !== "lap",
+        load = gone ? 0 : ease((1.05 - left) / 0.35),
+        shot = gone ? 1 - ease(t / 0.5) * 0.45 : ease((0.1 - left) / 0.09),
+        a = max(leg(0) * (1 - load), shot),
+        b = max(leg(0.5) * (1 - load), shot),
+        sway = sin(t * 2.3) * (1 - load);
+      if (load && !gone) q.hipX += sin(t * 50) * 0.7 * (1 - shot);
       // along her, and out of her belly: whichever way round she lies, that is where he and her feet are
       q.pX += max(a, b) * 2 + bite * 5;
       q.pY += max(a, b) * 2.5 - bite * 3 + sway * 0.8;
@@ -338,10 +361,11 @@ export function perform(resident: Resident, q: Pose) {
       q.fnY += max(a, b) * 2 + sway * 0.8;
       q.ffY += max(a, b) * 2 + sway * 0.8;
       // drawn right up to her belly, and then the whole leg goes out through the middle of him
+      const drawn = load * (1 - shot) * 1.7;
       q.hnX += a * 5 - cock * 3;
-      q.hnY += a * 19 - (cock + go * (1 - a)) * 5;
+      q.hnY += a * 19 - max(cock + go * (1 - a), drawn) * 5;
       q.hfX += b * 5 - cock * 3;
-      q.hfY += b * 19 - (cock + go * (1 - b)) * 5;
+      q.hfY += b * 19 - max(cock + go * (1 - b), drawn) * 5;
       q.hipX += cock * 2 - (a + b) * 1.5;
       q.lie += sway * 0.04 + (a - b) * 0.03;
       q.headX -= bite * 7;
@@ -351,9 +375,22 @@ export function perform(resident: Resident, q: Pose) {
       q.gazeY = -0.5;
       q.open = bite > 0.5 ? 0 : 1;
       q.happy = 1 - q.open;
-      q.earL = q.earR = (cock + go) * 0.55;
-      q.lock = go * 0.45;
+      q.earL = q.earR = max(cock + go, load) * 0.55;
+      q.lock = max(go * 0.45, load * 0.6);
       q.wave = 0.4;
+      if (gone) {
+        // there he goes. and she watches him go, and come back
+        q.fnX += 3;
+        q.fnY += 5;
+        q.ffX += 4;
+        q.ffY += 5;
+        q.open = q.pupil = 1;
+        q.happy = q.lock = 0;
+        q.awe = 0.8;
+        q.gazeX = -0.2 * dir;
+        q.gazeY = 1;
+        q.earL = q.earR = -0.05;
+      }
       break;
     }
     case "rev": {
@@ -1238,6 +1275,21 @@ export function perform(resident: Resident, q: Pose) {
         q.lid = 0;
       } // him
       q.tongue = lick * 0.7;
+      if (t > 1 && resident.pulls !== 1) {
+        resident.pulls = 1;
+        resident.emote("heart");
+      }
+      break;
+    }
+    case "bow": {
+      // come on. come ON. her front half is down and the other half cannot keep still
+      const k = sin(t * 13);
+      q.hipX += k * 2.2;
+      q.hipY -= abs(k) * 2;
+      q.headY -= 4 + abs(sin(t * 6.5)) * 3;
+      q.yaw = 0.7 * dir;
+      q.open = q.pupil = 1;
+      q.wave = 0.9;
       break;
     }
     case "yawn": {
@@ -1258,7 +1310,9 @@ export function perform(resident: Resident, q: Pose) {
       if (t > resident.until - 0.35) q.tongue = 0.6;
       if (k > 0.9 && !marla && resident.pulls !== -3) {
         resident.pulls = -3;
-        world.fx.bzz(resident.x + dir * 62 * size, resident.y - 74 * size, size, "mraaa");
+        const o = resident.other,
+          near = o.visible && (o.x - resident.x) * dir > 0 && abs(o.x - resident.x) < 170 * size;
+        world.fx.bzz(resident.x + dir * (near ? 8 : 62) * size, resident.y - (near ? 112 : 74) * size, size, "mraaa");
       }
       break;
     } // all the way. everybody has to know how tired Manuka is
@@ -1365,11 +1419,12 @@ export function perform(resident: Resident, q: Pose) {
       // he has to come down at some point
       if (resident.cat.carrying) {
         // down with him, and up, and gone
-        const dip = ease(t / 0.18) * (1 - ease((t - 0.2) / 0.1)),
-          up = ease((t - 0.2) / 0.1);
-        q.chestY += dip * 7 - up * 4;
-        q.headX += dip * 9 + up * 2;
-        q.headY += dip * 17 - up * 7;
+        const dip = ease(t / 0.3) * (1 - ease((t - 0.36) / 0.09)),
+          up = ease((t - 0.36) / 0.09);
+        q.hipY -= dip * 2;
+        q.chestY += dip * 11 - up * 6;
+        q.headX += dip * 10 + up * 4;
+        q.headY += dip * 24 - up * 11;
         q.pitch = up * 0.75 - dip * 0.45;
         q.yaw = 0.62 * dir;
         q.pupil = 1;
@@ -1506,7 +1561,12 @@ export function perform(resident: Resident, q: Pose) {
       q.arch *= 0.1 + 0.9 * k;
       q.hipY += (1 - min(1, k)) * 12;
       q.chestY += (1 - min(1, k)) * 7;
-      q.hipX += t < 2.5 ? sin(t * 44) * 0.5 : 0;
+      if (t < 2.7) {
+        // every hair on end, and all of them tremble
+        q.hipX += sin(t * 44) * 0.9;
+        q.headX += sin(t * 51) * 0.7;
+        q.tail += sin(t * 47) * 0.03;
+      }
       const scared = ease(t / 0.08) * (1 - ease((t - 3.7) / 0.6)),
         hiss = ease((t - 0.2) / 0.1) * (1 - ease((t - (marla ? 0.5 : 2.1)) / 0.4)) * (marla ? 0.5 : 1);
       q.wide = 0.5 * scared;

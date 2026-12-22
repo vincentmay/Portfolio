@@ -227,20 +227,20 @@ export class Fx {
       ),
     );
   }
-  /** Purring you can see. Rings, like round a phone on a table. */
+  /** Purring you can see: the ground hums on either side of her. */
   rumble(x: number, y: number, size: number) {
     if (this.calm()) return;
-    const r = 58 * size,
-      arc = (d: number) =>
-        `<path d="M${(d * r * 0.8).toFixed(1)} ${(-r * 0.6).toFixed(1)}q${(d * r * 0.42).toFixed(1)} ${(r * 0.6).toFixed(1)} 0 ${(r * 1.2).toFixed(1)}" fill="none" stroke="${this.look.lead}" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="${(8 * size).toFixed(1)} ${(3 * size).toFixed(1)}"/>`,
-      el = sprite(this.layer, x, y, r * 4, arc(1) + arc(-1));
+    const w = 3.4 * size,
+      hum = (d: number, y: number, n: number) =>
+        `<path d="M${(d * (50 - y * 0.4) * size).toFixed(1)} ${(y * size).toFixed(1)}q${(d * w) / 2} ${-w} ${d * w} 0${`t${d * w} 0`.repeat(n)}" fill="none" stroke="${this.look.lead}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+      el = sprite(this.layer, x, y, 260 * size, [1, -1].map((d) => hum(d, 0, 5) + hum(d, -11, 3)).join(""));
     gone(
       el,
       el.animate(
         [
-          { transform: "scale(.94)", opacity: 0 },
-          { transform: "scale(1)", opacity: 0.34, offset: 0.3 },
-          { transform: "scale(1.12)", opacity: 0 },
+          { transform: "scaleX(.92)", opacity: 0 },
+          { transform: "scaleX(1)", opacity: 0.6, offset: 0.3 },
+          { transform: "scaleX(1.14)", opacity: 0 },
         ],
         { duration: 1100, easing: "ease-out" },
       ),

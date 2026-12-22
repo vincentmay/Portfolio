@@ -393,8 +393,11 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       // cheek to cheek
       q.yaw = side * 0.85;
       q.pitch = -0.05;
-      q.roll = side * (0.08 + s * 0.05);
-      q.headX = side * dir * 18;
+      // one goes up while the other one goes down
+      q.roll = side * (0.12 + s * 0.09);
+      q.headX = side * dir * 24 + s * 1.5;
+      q.headY += (marla ? -1 : 1) * s * 3.5 + 3;
+      q.chestX += side * dir * 3;
     } else {
       // nobody to lean on. she treads on the spot instead, one paw and then the other, and looks at you every now and then
       const w = cat.time * (marla ? 3 : 4),

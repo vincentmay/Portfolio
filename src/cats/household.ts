@@ -389,7 +389,7 @@ export class Household {
     if (calm.matches || !c.perch) return;
     const { toy, marla: m } = this,
       s = c.size;
-    this.fx.rumble(c.x, c.y - 26 * s, s);
+    this.fx.rumble(c.x, c.y - 9 * s, s);
     if (
       toy.mode === "lie" &&
       toy.drop < 0.3 &&

@@ -64,6 +64,8 @@ export function drawResident(resident: Resident, dt: number) {
     resident.ghosted = small ? 0.14 : 0.1; // a few faint ones: more look like a fault in the picture
     resident.world.fx.ghost(resident.canvas, resident.canvas.style.transform, resident.cat.facing);
   } // too fast for one picture
+  // Fishy leaves her paws and the picture of her at the same moment, or there are two of him
+  if (cat.prop && resident.world.toy.mode !== "lap") resident.frame = 1;
   resident.frame +=
     dt *
     (calm.matches

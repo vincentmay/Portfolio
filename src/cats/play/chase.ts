@@ -20,8 +20,8 @@ export function teasing(home: Household, dt: number) {
     return;
   }
   if ((q.next -= dt) < 0) {
-    q.next = between(0.5, 0.95);
-    q.n.cat.poke((q.n0++ % 2 ? -1 : 1) * between(9, 15));
+    q.next = between(0.36, 0.7);
+    q.n.cat.poke((q.n0++ % 2 ? -1 : 1) * between(15, 25));
   }
 }
 
@@ -83,7 +83,7 @@ export function chase(home: Household) {
     if (n.mode !== "ground" || n.perch !== m.perch) return m.do("front", 2);
     n.emote("note");
     n.dent(7);
-    home.tag = { a: n, b: m, t: 0, laps: 2, back: false };
+    home.tag = { a: n, b: m, t: 0, laps: 1, back: false };
     walk(
       n,
       room > 200 * n.size
@@ -141,9 +141,9 @@ export function tagging(home: Household, dt: number) {
       skid(home, b);
       a.face(b.x - a.x);
       b.face(a.x - b.x);
-      a.emote("what");
-      a.do("big", 1.9, () =>
-        a.do("wiggle", 0.5, () => {
+      a.emote("note");
+      a.do("bow", 1.5, () =>
+        a.do("wiggle", 0.4, () => {
           b.emote("wow");
           home.tag = { a: b, b: a, t: 0, laps: 1, back: true };
           walk(b, b.along > (lo + hi) / 2 ? lo : hi, "run");

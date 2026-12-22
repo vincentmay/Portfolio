@@ -462,7 +462,17 @@ const groups: [string, Entry[]][] = [
           keep(0.1, () => cats().begin(h, c, "star"));
         },
       },
-      act("circle", 2.4, "Round and round before lying down"),
+      {
+        name: "circle",
+        note: "Round and round before lying down",
+        who: "both",
+        at: "crest",
+        play: (h, c) =>
+          c.do("circle", 2.4, () => {
+            if (c.marla) c.face(-c.cat.facing);
+            c.do("sleep", 3.5, () => cats().decide(h, c));
+          }),
+      },
       act("shake", 0.9, "Back to reality"),
       ...[
         ["face", 0.1],

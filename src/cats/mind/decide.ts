@@ -218,7 +218,10 @@ export function appetite(home: Household, c: Resident, what: string) {
 export function begin(home: Household, c: Resident, what: string): boolean {
   const l = ledge(c.perch!),
     doze = () => {
-      const lie = () => c.do("sleep", between(14, 24));
+      const lie = () => {
+        if (c.marla && c.act === "circle") c.face(-c.cat.facing); // once round too many, and now she lies the other way. fine
+        c.do("sleep", between(14, 24));
+      };
       if (l.width > 190 * c.size && kindOf(c.perch!) !== "branch")
         c.do("circle", between(1.7, 2.5), lie);
       else lie();
@@ -239,9 +242,10 @@ export function begin(home: Household, c: Resident, what: string): boolean {
           c.do("stand", 1, () => {
             c.face(d);
             c.emote("what");
-            c.do("sit", between(3, 5), () => {
+            // it was important. it is gone. there is a paw here, though
+            c.do("sit", between(2, 3), () => {
               c.blep = 3;
-              c.do("front", 3);
+              c.do("front", 2, () => c.do("groom", 4));
             });
           });
         });
