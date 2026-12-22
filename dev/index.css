@@ -1,0 +1,202 @@
+/* On top of the paper, pencil and type of src/pages/case.css. */
+.dev {
+  --side: clamp(20px, 4vw, 64px);
+}
+.dev > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 32px;
+  padding: 36px var(--side) 40px;
+}
+.dev h1 {
+  width: min(330px, 80vw);
+}
+.dev main {
+  padding-bottom: 96px;
+}
+.dev p {
+  max-width: 60ch;
+  color: var(--dim);
+}
+.dev h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  font-weight: 750;
+}
+.dev h3 {
+  font-size: 18px;
+  line-height: 1.35;
+  font-weight: 700;
+}
+.dev p a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--indigo);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* The cats: two pictures to click, and one to play with. */
+.dev .cats {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr 1fr;
+  gap: 40px clamp(24px, 3vw, 48px);
+}
+.dev .tool,
+.dev .cats section {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  gap: 6px;
+}
+.dev .picture,
+.dev .table {
+  position: relative;
+  height: 300px;
+  margin-bottom: 14px;
+}
+.dev .picture > :is(canvas, img) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.dev .tool .frame path {
+  transition: stroke 0.2s;
+}
+.dev .tool:is(:hover, :focus-visible) .frame path {
+  stroke: var(--indigo);
+}
+.dev .tool h2 {
+  text-decoration: underline transparent 3px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 0.2s;
+}
+.dev .tool:is(:hover, :focus-visible) h2 {
+  text-decoration-color: var(--indigo);
+}
+.dev .table {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto auto / 1fr 1fr;
+  align-items: center;
+  gap: 10px 16px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dev .table canvas {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  cursor: grab;
+  touch-action: pan-y;
+}
+.dev .table canvas:active {
+  cursor: grabbing;
+}
+.dev .table label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dev .table .turn {
+  min-width: 0;
+}
+.dev select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 7px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+}
+.dev input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--indigo);
+}
+.dev .turn input {
+  flex: 1;
+  min-width: 0;
+  cursor: grab;
+}
+
+.dev .pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.dev .pick button {
+  padding: 6px 14px;
+  border: 1.5px solid transparent;
+  background: rgb(20 18 15 / 0.07);
+  color: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.dev .pick button:hover {
+  border-color: var(--ink);
+}
+.dev .pick button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.dev main > section {
+  margin-top: 72px;
+}
+.dev main > section > h2 {
+  margin-bottom: 18px;
+}
+.dev .pages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 24px;
+  padding: 0;
+  list-style: none;
+}
+.dev .pages img {
+  outline: 1.5px solid rgb(20 18 15 / 0.2);
+  transition: outline-color 0.2s;
+}
+.dev .pages a:hover img {
+  outline: 3px solid var(--indigo);
+}
+.dev .pages h3 {
+  margin-top: 12px;
+}
+.dev .others {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  max-width: none;
+  margin-top: 22px;
+}
+.dev .reports {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 32px;
+  padding: 0;
+  list-style: none;
+}
+.dev .reports h3 {
+  margin-top: 12px;
+}
+
+@media (max-width: 1100px) {
+  .dev .cats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .dev .cats > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 700px) {
+  .dev .cats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

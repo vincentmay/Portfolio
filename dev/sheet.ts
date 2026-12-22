@@ -3,8 +3,7 @@
  * in front of what. Development only: /dev/sheet.html?coat=calico&poses=stand,sit&w=170&s=1.1
  */
 import { Cat } from "../src/cats/rig/cat";
-import { poses, type Shape } from "../src/cats/rig/poses";
-import { gait } from "../src/cats/rig/gait";
+import { all as poses, heading } from "./poses";
 
 const q = new URLSearchParams(location.search),
   dressed = q.has("dressed"),
@@ -13,16 +12,7 @@ const q = new URLSearchParams(location.search),
   H = Number(q.get("h") ?? 150),
   S = Number(q.get("s") ?? 1.05),
   angles = (q.get("a") ?? "0,30,60,90,120,150,180,210,240,270,300,330").split(",").map(Number);
-const walk = (t: number): Shape => ({ ...gait(t, 0, coat === "tabby" ? 1 : 0) });
-const all: Record<string, Shape> = {
-  ...(poses as Record<string, Shape>),
-  walk1: walk(0.1),
-  walk2: walk(0.35),
-  walk3: walk(0.6),
-  trot: { ...gait(0.3, 0.3, 0.5) },
-  run: { ...gait(0.2, 1, 0.5) },
-  wrapped: { ...poses.sit, wrap: 1 },
-};
+const all = poses(coat === "tabby");
 // ?wrap=6: every pose once, seen from the first angle, side by side
 const wrap = Number(q.get("wrap") ?? 0);
 const rows = (q.get("poses") ?? "stand,walk1,walk2,sit,crouch,loaf,front,groom,stretch,peer,rear")
@@ -58,11 +48,7 @@ for (const name of rows) {
     cat.dressed = dressed;
     cat.set(all[name]);
     cat.time = 1.3;
-    cat.turn = Math.cos(phi);
-    if (Math.abs(cat.turn) > 0.999) cat.turn = Math.sign(cat.turn);
-    cat.away = Math.sin(phi) < -0.03;
-    cat.facing = Math.cos(phi) < 0 ? -1 : 1;
-    cat.nape = phi;
+    heading(cat, phi);
     c.scale(dpr, dpr);
     c.translate(W / 2 - Number(q.get("dx") ?? 0), H - 14 + Number(q.get("dy") ?? 0));
     c.strokeStyle = "#0002";
