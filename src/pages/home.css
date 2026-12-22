@@ -7,6 +7,8 @@ html:has(.hill) {
   --bone: #e7e5dc;
   --ink: #14120f;
   --indigo: #6f72dc;
+  /* The same pencil pressed harder, for words small enough to need it. */
+  --violet: #4f52c4;
   --dim: #625d52;
   --side: clamp(20px, 6vw, 96px);
   color-scheme: light;
@@ -144,9 +146,48 @@ html:has(.hill) {
 
 /* The hill. */
 .hill .top {
+  --tall: max(100svh, 380px);
+  --foot: clamp(18px, 3.2vh, 34px);
+  /* From the grass to the name, as scene.ts has it. */
+  --rise: calc(var(--tall) * 0.115);
+  --crest: max(54px, var(--rise));
+  /* The name's width, the lines under it, and how far the hill has gone down at the sign. */
+  --wide: min(76vw, 1120px);
+  --lines: 2;
+  --dip: 0.38;
   position: relative;
-  height: 100svh;
-  min-height: 620px;
+  height: var(--tall);
+}
+/* Until scene.ts has drawn the hill, a plain one stands in its place: the same sky, the same curve,
+   so that the name on it can be read from the first moment, and without JavaScript too. */
+.hill:not([data-drawn]) .top::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 74%;
+  background: linear-gradient(
+    rgb(70 70 168 / 0.36),
+    rgb(92 93 196 / 0.17) 42%,
+    rgb(111 114 220 / 0.04) 80%,
+    transparent
+  );
+}
+.hill:not([data-drawn]) .name::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  translate: -50%;
+  width: 100vw;
+  top: calc(var(--foot) - var(--crest));
+  bottom: calc(-1 * var(--foot) - min(11svh, 16vw, 110px));
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q50-10 100 10Z' fill='%2314120f'/%3E%3C/svg%3E")
+      0 0 / 100% var(--rise) no-repeat,
+    linear-gradient(#14120f, #14120f) 0 calc(var(--rise) - 1px) / 100%
+      calc(100% - var(--rise) - min(11svh, 16vw, 110px) + 2px) no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 0Q50 20 100 0Z' fill='%2314120f'/%3E%3C/svg%3E")
+      0 100% / 100% min(11svh, 16vw, 110px) no-repeat;
 }
 .hill #land {
   position: absolute;
@@ -160,14 +201,14 @@ html:has(.hill) {
   inset: 0 0 auto;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   padding: 26px clamp(20px, 3.4vw, 52px);
   font-weight: 600;
   font-size: 15.5px;
-  line-height: 1.45;
 }
-.hill .bar p {
-  margin: 0 auto 0 18px;
+/* The violet ring is too faint on the evening sky. */
+.hill :is(.bar, .top) :focus-visible {
+  outline-color: var(--ink);
 }
 .hill .bar nav {
   display: flex;
@@ -192,15 +233,35 @@ html:has(.hill) {
 .hill .name {
   position: absolute;
   left: 50%;
-  bottom: clamp(18px, 3.2vh, 34px);
-  width: min(76vw, 1120px);
+  bottom: var(--foot);
+  width: var(--wide);
   transform: translateX(-50%);
   color: var(--bone);
   z-index: 2;
 }
+.hill .name h1:focus {
+  outline: none;
+}
+.hill .name p {
+  margin-top: clamp(12px, 2vh, 20px);
+  text-align: center;
+  text-wrap: balance;
+  font-size: clamp(16px, 1.35vw, 19px);
+  line-height: 1.5;
+}
+.hill .name p b {
+  display: block;
+  font-weight: 800;
+}
 .hill .sign {
   position: absolute;
   width: 176px;
+  /* About where scene.ts puts it. */
+  left: calc(50% + min(31vw, 430px));
+  top: calc(
+    100% - var(--wide) * 0.123 - clamp(12px, 2vh, 20px) - var(--lines) * 1.5 *
+      clamp(16px, 1.35vw, 19px) - var(--crest) + var(--rise) * var(--dip) + 8px
+  );
   translate: -50% -100%;
   z-index: 41;
   transform-origin: 48% 100%;
@@ -309,7 +370,8 @@ html:has(.hill) {
 .hill .deep {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding-top: 60svh;
+  /* Clear of the earth and the crumbs that hang down from the hill. */
+  padding-top: max(46svh, 320px);
   padding-bottom: 14vh;
   row-gap: 6vh;
 }
@@ -334,7 +396,7 @@ html:has(.hill) {
 .hill .seed {
   position: absolute;
   left: 50%;
-  top: 38svh;
+  top: max(30svh, 226px);
   width: clamp(96px, 9vw, 150px);
   translate: -50% -50%;
   color: var(--indigo);
@@ -351,16 +413,19 @@ html:has(.hill) {
   padding-block: 13vh;
 }
 .hill .work header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 10px 32px;
-  margin-bottom: 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-bottom: 26px;
 }
 .hill .work .kind b {
-  color: var(--indigo);
+  color: var(--violet);
   margin-right: 6px;
+}
+/* Above the grain: a screenshot is not paper. What is paper here gets the shade the grain gives. */
+.hill .work {
+  --bone: #e4e2d9;
+  z-index: 4;
 }
 .hill .fig figcaption {
   position: relative;
@@ -371,12 +436,12 @@ html:has(.hill) {
   font-size: 13.5px;
 }
 .hill .say {
+  margin-top: 18px;
+}
+.hill .say .go {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0 48px;
-  margin-top: 18px;
+  gap: 0 34px;
 }
 .hill .shot {
   display: block;
@@ -404,7 +469,7 @@ html:has(.hill) {
   overflow: hidden;
 }
 .hill .work :is(header, .say),
-.hill .fig figcaption,
+.hill .fig :is(figcaption, .notes),
 .hill .end > p,
 .hill .about .me > div,
 .hill .deep p {
@@ -432,16 +497,23 @@ html:has(.hill) {
   margin-top: 14px;
   font-weight: 750;
 }
-.hill .more::after {
+.hill .more:not(.live)::after {
   content: " →";
-  color: var(--indigo);
+  color: var(--violet);
+}
+.hill .live .out {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 8px;
+  color: var(--violet);
 }
 .hill .more .under {
   clip-path: inset(-50% 100% -50% 0);
   transition: clip-path 0.45s ease-out;
 }
 .hill .more:is(:hover, :focus-visible) .under,
-.hill .work:has(.shot:hover) .more .under {
+.hill .work:has(.shot:hover) .more:not(.live) .under {
   clip-path: inset(-50% 0 -50% 0);
 }
 
@@ -523,7 +595,7 @@ html:has(.hill) {
   color: var(--ink);
 }
 .hill .cdd s {
-  text-decoration-color: #4f52c4;
+  text-decoration-color: var(--violet);
   text-decoration-thickness: 2px;
 }
 .hill .team > svg {
@@ -556,7 +628,7 @@ html:has(.hill) {
   line-height: 1.2;
 }
 .hill .plate span {
-  color: #4f52c4;
+  color: var(--violet);
   font-weight: 700;
   font-size: 14px;
   white-space: nowrap;
@@ -634,11 +706,26 @@ html:has(.hill) {
   max-width: 30em;
   font-size: 19px;
 }
+.hill .end > .write {
+  max-width: none;
+  margin-top: -14px;
+}
 .hill .field {
   position: relative;
   /* 150px deeper for the pond; scene.ts lifts the hill by the same amount */
   height: clamp(550px, calc(52svh + 150px), 690px);
   margin: -6vh calc(var(--side) * -1) 0;
+}
+/* The second hill, plain, until scene.ts has drawn it. */
+.hill:not([data-drawn]) .soil::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -206px 0 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 10Q56-10 100 8V10Z' fill='%2314120f'/%3E%3C/svg%3E")
+      0 0 / 100% 81px no-repeat,
+    linear-gradient(#14120f, #14120f) 0 80px / 100% 100% no-repeat;
 }
 .hill .field canvas {
   position: absolute;
@@ -648,6 +735,8 @@ html:has(.hill) {
 }
 .hill .post {
   position: absolute;
+  left: 66%;
+  top: 39%;
   width: clamp(186px, 15vw, 236px);
   translate: -50% -100%;
   z-index: 41;
@@ -738,17 +827,19 @@ html:has(.hill) {
     margin-inline: auto;
   }
 }
+@media (max-width: 1199px) {
+  .hill .fig .notes {
+    margin-top: calc(7.5% + 6px);
+  }
+}
+@media (min-width: 641px) and (max-width: 1199px) {
+  .hill .board:has(.notes) + figcaption {
+    margin-top: 22px;
+  }
+}
 @media (max-width: 820px) {
   .hill .bar {
     padding-top: 18px;
-  }
-  .hill .bar p {
-    margin-left: 10px;
-    align-self: center;
-    font-size: 13px;
-  }
-  .hill .bar p span {
-    display: none;
   }
   .hill footer span {
     flex-basis: 100%;
@@ -759,17 +850,22 @@ html:has(.hill) {
   .hill .mark {
     width: 42px;
   }
-  .hill .name {
-    width: 86vw;
+  .hill .top {
+    --wide: 86vw;
+    --lines: 3;
+    --dip: 0.68;
   }
   .hill .sign {
-    width: 118px;
+    width: 128px;
+    left: calc(100% - 66px);
   }
   .hill .sign span {
-    font-size: 10.5px;
+    font-size: 12.5px;
   }
   .hill .post {
     width: 156px;
+    left: 70%;
+    top: 26%;
   }
   .hill .post > span:not(.art) {
     font-size: 14px;
@@ -780,7 +876,6 @@ html:has(.hill) {
     grid-template-columns: minmax(0, 1fr);
   }
   .hill .deep {
-    padding-top: 60svh;
     padding-bottom: 6vh;
   }
   .hill .work {
@@ -835,6 +930,12 @@ html:has(.hill) {
   }
   .hill .field {
     height: 644px; /* 84px deeper for the pond, as in scene.ts */
+  }
+}
+@media (max-width: 480px) {
+  .hill .top {
+    --lines: 4;
+    --dip: 0.44;
   }
 }
 @media (prefers-reduced-motion: reduce) {

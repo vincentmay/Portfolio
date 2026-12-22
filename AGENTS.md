@@ -38,8 +38,8 @@ before breaking it.
 
 Before calling a change done, say which of these applied:
 
-- **Pages.** Home (`/`), the five case studies (`/work/lemma`, `kiming`, `povline`, `blockwright`,
-  `gfos-code`), `/legal-notice`, `/privacy` and the 404 page.
+- **Pages.** Home (`/`), the four case studies (`/work/lemma`, `kiming`, `povline`,
+  `blockwright`), `/legal-notice`, `/privacy` and the 404 page.
 - **Without JavaScript.** Words, links and pictures are in the prerendered HTML; the landscape and
   cats load after it.
 - **Motion.** Reduced motion keeps everything still; the cats and Lenis rest when nothing moves.

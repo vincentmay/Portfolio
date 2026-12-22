@@ -32,17 +32,10 @@
     <meta name="twitter:card" content="summary_large_image" />
     <!-- /head -->
 
-    <!-- Without JavaScript nothing draws the two hills: put what stands on them on the paper. -->
+    <!-- Without JavaScript the two hills stay plain (home.css) and nothing can be copied by a button. -->
     <noscript>
       <style>
-        html .hill .top { height: auto; min-height: 0; padding: 150px 0 0; }
-        html .hill .name { position: static; transform: none; margin: 0 auto; color: #14120f; }
-        html .hill .sign, html .hill .post { position: relative; display: block; margin: 28px auto 0; translate: none; }
-        html .hill .deep { padding-top: 12vh; }
-        html .hill .seed { display: none; }
-        html .hill .field { height: auto; margin-top: 0; }
-        html .hill .soil { position: static; padding-top: 48px; color: #14120f; }
-        html .hill :is(.work header, .work .say, .fig figcaption, .end > p, .about .me > div, .deep p) { box-shadow: none; }
+        html .copy { display: none; }
       </style>
     </noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

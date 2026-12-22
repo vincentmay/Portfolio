@@ -37,6 +37,16 @@ const rendered = router.subscribe("onRendered", () => {
   rendered();
 });
 router.stores.resolvedLocation.set(router.stores.location.get());
+// Without a page load a screen reader hears nothing and Tab goes on from nowhere: the focus moves
+// to the new page's heading, or to the section the link pointed at.
+router.subscribe("onRendered", ({ pathChanged, toLocation }) => {
+  if (!pathChanged) return;
+  const place =
+    (toLocation.hash && document.getElementById(toLocation.hash)) || document.querySelector("h1");
+  if (!place) return;
+  if (!place.hasAttribute("tabindex")) place.tabIndex = -1;
+  place.focus({ preventScroll: true });
+});
 // The router discards the native transition object. Consume its `ready`
 // rejection when the browser skips an animation (rapid navigation, hidden tab).
 // Route updates still run; callback failures are not suppressed.

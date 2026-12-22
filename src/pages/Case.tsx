@@ -1,10 +1,11 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useDocument } from "../app/page";
-import { showcase, work, words as t, type CaseStudy } from "../portfolio";
+import { work, words as t, type CaseStudy } from "../portfolio";
 import { Art, Words } from "../hill/drawn";
 import { brand, exitArrow, frame, patch, underline } from "../hill/sketch";
 import { logoFor } from "../hill/logos";
+import { CopyMail, EMAIL } from "./Mail";
 import { Marked } from "./Marked";
 import { Sheet, Title } from "./Sheet";
 
@@ -22,7 +23,10 @@ const Cta = ({
 }) => (
   <a className={main ? "cta main" : "cta"} href={href} target="_blank" rel="noreferrer">
     {main && <Art svg={patch(300, 80, seed, 9, 4, 8)} />}
-    <span>{children}</span>
+    <span>
+      {children}
+      <span className="sr"> (opens in a new tab)</span>
+    </span>
     <Art svg={exitArrow(seed)} />
     <Art svg={frame(seed)} />
   </a>
@@ -36,19 +40,19 @@ export function Case() {
 
 function Study({ project }: { project: CaseStudy }) {
   useDocument();
-  const at = showcase.indexOf(project),
-    count = showcase.length,
-    prev = showcase[(at < 0 ? count - 1 : at - 1 + count) % count],
-    next = showcase[(at + 1) % count],
+  const at = work.indexOf(project),
+    count = work.length,
+    prev = work[(at - 1 + count) % count],
+    next = work[(at + 1) % count],
     s = project.name.length * 7,
     go = useNavigate();
-  // Left and right arrow keys turn the pages, like the arrows in the bar.
+  // Left and right arrow keys turn the pages, but only where the links that say so are in view:
+  // in the middle of a text a key pressed by mistake would lose the place.
   useEffect(() => {
     const turn = (e: KeyboardEvent) => {
       const to = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
       if (
         !to ||
-        at < 0 ||
         e.defaultPrevented ||
         e.altKey ||
         e.ctrlKey ||
@@ -56,6 +60,11 @@ function Study({ project }: { project: CaseStudy }) {
         e.shiftKey ||
         e.repeat ||
         (visualViewport?.scale ?? 1) > 1 ||
+        document.querySelector("dialog[open]") ||
+        ![...document.querySelectorAll(".pager, .next")].some((el) => {
+          const { top, bottom } = el.getBoundingClientRect();
+          return bottom > 0 && top < innerHeight;
+        }) ||
         (e.target as Element).closest?.("input, textarea, select, [contenteditable]")
       )
         return;
@@ -64,24 +73,17 @@ function Study({ project }: { project: CaseStudy }) {
     };
     addEventListener("keydown", turn);
     return () => removeEventListener("keydown", turn);
-  }, [go, prev, next, at]);
+  }, [go, prev, next]);
   const links = [
-    project.demo && { href: project.demo, label: project.demoLabel ?? t.demo },
+    project.demo && { href: project.demo, label: project.demoLabel ?? project.name },
     project.source && { href: project.source, label: t.source },
-    project.id === "gfos-code" && {
-      href: "https://github.com/pingdotgg/t3code",
-      label: "T3 Code on GitHub",
-    },
   ].filter((link): link is { href: string; label: string } => !!link);
 
   return (
     <Sheet
-      back={at < 0 ? "work" : `work-${project.id}`}
       cats
       pager={
-        // A project that is not in the list has no place in its order.
-        at >= 0 && (
-          <nav className="pager" aria-label="Projects">
+        <nav className="pager" aria-label="Projects">
             <Link
               to="/work/$project"
               params={{ project: prev.id }}
@@ -90,11 +92,9 @@ function Study({ project }: { project: CaseStudy }) {
             >
               <span aria-hidden="true">←</span> <span className="name">{prev.name}</span>
             </Link>
-            {at >= 0 && (
-              <span className="count">
-                {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-              </span>
-            )}
+            <span className="count">
+              {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            </span>
             <Link
               to="/work/$project"
               params={{ project: next.id }}
@@ -104,13 +104,29 @@ function Study({ project }: { project: CaseStudy }) {
               <span className="name">{next.name}</span> <span aria-hidden="true">→</span>
             </Link>
           </nav>
-        )
       }
     >
       <section className="lead">
-        <Title text={project.name} seed={20 + s} level="h1" />
-        <p className="kind">{project.kind}</p>
-        <p className="summary">{project.summary}</p>
+        <div className="what">
+          <Title text={project.name} seed={20 + s} level="h1" />
+          <p className="kind">{project.kind}</p>
+          <p className="summary">{project.summary}</p>
+          <div className="ctas">
+            {links.map((link, i) => (
+              <Cta key={link.href} href={link.href} seed={s + 40 + i} main={i === 0}>
+                {link.label}
+              </Cta>
+            ))}
+            <a className="more" href="#decisions">
+              {t.how} <span aria-hidden="true">↓</span>
+              <Art svg={underline(s + 45)} />
+            </a>
+          </div>
+        </div>
+        {/* On a phone the picture comes before the facts, on a wide screen after them. */}
+        <div className="hero">
+          <Marked image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
+        </div>
         <dl className="facts">
           <div>
             <dt>My contribution</dt>
@@ -138,20 +154,7 @@ function Study({ project }: { project: CaseStudy }) {
             </dd>
           </div>
         </dl>
-        {links.length > 0 && (
-          <div className="ctas">
-            {links.map((link, i) => (
-              <Cta key={link.href} href={link.href} seed={s + 40 + i} main={i === 0}>
-                {link.label}
-              </Cta>
-            ))}
-          </div>
-        )}
       </section>
-
-      <div className="hero">
-        <Marked image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
-      </div>
 
       {project.features && (
         <section className="features" aria-label={`${project.name} in use`}>
@@ -210,14 +213,26 @@ function Study({ project }: { project: CaseStudy }) {
             <section key={section.title}>
               <h3>{section.title}</h3>
               <p>{section.body}</p>
+              {section.link && (
+                <a className="more" href={section.link.href}>
+                  {section.link.label}
+                  <Art svg={underline(s + 70)} />
+                </a>
+              )}
             </section>
           ))}
         </div>
       </section>
 
-      <section className={at < 0 ? "next more" : "next"}>
-        {at >= 0 && (
-          <>
+      <section className="invite" aria-label={t.contact}>
+        <p>{t.invite}</p>
+        <p className="write">
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <CopyMail />
+        </p>
+      </section>
+
+      <section className="next">
             <Link
               to="/work/$project"
               params={{ project: next.id }}
@@ -230,18 +245,12 @@ function Study({ project }: { project: CaseStudy }) {
             <p className="kind">
               <b>{t.next}</b> {next.kind}
             </p>
-          </>
-        )}
         <div className="also">
-          {at >= 0 ? (
-            <Link to="/work/$project" params={{ project: prev.id }}>
-              ← {t.previous}: <b>{prev.name}</b>
-            </Link>
-          ) : (
-            <b>{t.more}</b>
-          )}
+          <Link to="/work/$project" params={{ project: prev.id }}>
+            ← {t.previous}: <b>{prev.name}</b>
+          </Link>
           <ol aria-label={t.back}>
-            {showcase.map((p, i) => (
+            {work.map((p, i) => (
               <li key={p.id}>
                 <Link
                   to="/work/$project"
@@ -271,7 +280,7 @@ export function Missing() {
           There is nothing at this address. My projects are one click away.
         </p>
         <ol className="index" aria-label="Projects">
-          {showcase.map((p, i) => (
+          {work.map((p, i) => (
             <li key={p.id}>
               <Link to="/work/$project" params={{ project: p.id }}>
                 <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b> {p.name}

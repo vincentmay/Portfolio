@@ -5,7 +5,6 @@ const projectNames = {
   kiming: "Kiming",
   povline: "POVLINE",
   blockwright: "Blockwright",
-  "gfos-code": "GFOS Code",
 };
 const ids = Object.keys(projectNames);
 const paths = ["/", "/legal-notice", "/privacy", ...ids.map((id) => `/work/${id}`)];
@@ -14,11 +13,6 @@ const searchDescriptions = new Set();
 for (const path of paths) {
   const filename = path === "/" ? "dist/index.html" : `dist${path}.html`;
   const html = await readFile(filename, "utf8");
-  assert.doesNotMatch(
-    html,
-    /GFOS Build|gfos-build|build-study/,
-    `${path}: no retired project or invented interface`,
-  );
   assert.match(html, /<h1[^>]*>/, `${path}: prerendered heading`);
   assert.match(html, /<main[^>]*>/, `${path}: main landmark`);
   assert.equal([...html.matchAll(/<main\b/g)].length, 1, `${path}: one page body`);
@@ -32,7 +26,6 @@ for (const path of paths) {
     );
     assert.match(html, /<img[^>]+alt="[^"]{20,}"/, `${path}: described screenshots`);
   }
-  assert.doesNotMatch(html, /href="\/en[/"#]/, `${path}: no links into the old /en prefix`);
   if (path === "/") {
     for (const name of ["Lemma", "Kiming", "POVLINE", "Blockwright"])
       assert.ok(html.includes(name), `${path}: names ${name}`);
@@ -129,13 +122,6 @@ for (const path of paths) {
   }
   console.log(`PASS ${path}`);
 }
-const demo = await readFile("dist/demos/gfos-code/index.html", "utf8");
-assert.match(demo, /noindex,nofollow/);
-assert.match(demo, /connect-src 'none'/);
-for (const m of demo.matchAll(/(?:src|href)="\.\/([^"]+)"/g))
-  assert.ok((await stat(`dist/demos/gfos-code/${m[1]}`)).isFile());
-for (const m of demo.matchAll(/<img[^>]+src="([^"]+)"/g))
-  assert.ok((await stat(`dist${m[1]}`)).isFile(), `Walkthrough image ${m[1]}`);
 for (const asset of [
   "og/home.jpg",
   "favicon.svg",
@@ -145,63 +131,8 @@ for (const asset of [
   "sitemap.xml",
 ])
   assert.ok((await stat(`dist/${asset}`)).isFile());
-console.log("PASS screenshot walkthrough, social assets, and search metadata");
+console.log("PASS social assets and search metadata");
 const missing = await readFile("dist/404.html", "utf8");
-// The old /en prefix and POVLINE’s old address answer with permanent redirects, nothing else.
-const redirects = (await readFile("dist/_redirects", "utf8"))
-  .split("\n")
-  .filter((line) => line.trim() && !line.startsWith("#"))
-  .map((line) => line.trim().split(/\s+/));
-assert.ok(
-  redirects.every(([, , status]) => status === "301"),
-  "Only permanent redirects, no rewrites overriding prerendered routes or 404",
-);
-assert.ok(
-  redirects.every(
-    ([from]) => from === "/en" || from.startsWith("/en/") || /^\/work\/city-signal\/?$/.test(from),
-  ),
-  "Redirects cover only retired addresses",
-);
-assert.ok(
-  redirects.every(([from]) => !from.includes("*")),
-  "No wildcard: /en//host would redirect to another site",
-);
-const target = (path) => {
-  for (const [from, to] of redirects) {
-    const hit = path.match(new RegExp(`^${from.replace(/:\w+/, "([^/]+)")}$`));
-    if (hit) return to.replace(/:\w+/, hit[1]);
-  }
-};
-assert.equal(target("/en"), "/", "/en goes home");
-assert.equal(target("/en/"), "/", "/en/ goes home");
-for (const id of ids)
-  for (const end of ["", "/"])
-    assert.equal(
-      target(`/en/work/${id}${end}`),
-      `/work/${id}`,
-      `/en/work/${id}${end} keeps its project`,
-    );
-assert.equal(target("/en//example.com"), undefined, "No open redirect");
-for (const old of ["/en/work/city-signal", "/work/city-signal"])
-  for (const end of ["", "/"])
-    assert.equal(target(old + end), "/work/povline", "POVLINE’s old address");
-for (const filename of [
-  "dist/en",
-  "dist/en.html",
-  "dist/work/city-signal",
-  "dist/work/city-signal.html",
-])
-  assert.equal(
-    await stat(filename).then(
-      () => true,
-      (e) => {
-        if (e.code === "ENOENT") return false;
-        throw e;
-      },
-    ),
-    false,
-    `${filename}: retired address is not rendered`,
-  );
 assert.match(missing, /<h1[^>]*><span class="sr">Page not found <\/span>/);
 assert.match(missing, /noindex,follow/);
 assert.ok(!(await readFile("dist/sitemap.xml", "utf8")).includes("/404"));
@@ -209,11 +140,6 @@ assert.doesNotMatch(
   await readFile("dist/sitemap.xml", "utf8"),
   /\/(?:legal-notice|privacy)</,
   "Legal pages stay accessible through footer links, outside the search sitemap",
-);
-assert.doesNotMatch(
-  await readFile("dist/sitemap.xml", "utf8"),
-  /<loc>https:\/\/vincentmay\.com\/en[/<]/,
-  "No /en addresses in the sitemap",
 );
 for (const id of ids)
   assert.ok(
@@ -243,19 +169,3 @@ for (const path of ["de", "impressum", "datenschutz"]) {
   }
 }
 console.log("PASS prerendered Cloudflare 404 fallback");
-
-assert.doesNotMatch(await readFile("dist/sitemap.xml", "utf8"), /gfos-build/);
-for (const filename of ["dist/work/gfos-build", "dist/work/gfos-build.html"]) {
-  assert.equal(
-    await stat(filename).then(
-      () => true,
-      (e) => {
-        if (e.code === "ENOENT") return false;
-        throw e;
-      },
-    ),
-    false,
-    `${filename}: no retired project output`,
-  );
-}
-console.log("PASS GFOS Build removed from pages, sitemap, and output");

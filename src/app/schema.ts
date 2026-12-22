@@ -3,7 +3,7 @@
  * is. Prerendering only (scripts/prerender.mjs), so none of it ships to the browser.
  */
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
-import { showcase, work } from "../portfolio";
+import { work } from "../portfolio";
 import { SITE, headFor, type Head } from "./head";
 
 const person = { "@id": `${SITE}/#person` };
@@ -57,7 +57,7 @@ export function schemaFor(path: string) {
         inLanguage: "en",
         isPartOf: website,
         mainEntity: person,
-        hasPart: showcase.map((p) => ({ "@id": `${SITE}/work/${p.id}#work` })),
+        hasPart: work.map((p) => ({ "@id": `${SITE}/work/${p.id}#work` })),
       },
       me,
     ];

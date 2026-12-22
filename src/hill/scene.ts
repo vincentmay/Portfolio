@@ -492,7 +492,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       });
     };
     along("#bough", low.slice(1, 5), 16 * k);
-    const post = small ? w - 64 : cx + Math.min(w * 0.31, 430);
+    const post = small ? w - 66 : cx + Math.min(w * 0.31, 430);
     Object.assign($("#go").style, { left: `${post}px`, top: `${dome(post) + 8}px` });
     const moon = moonAt(w, h);
     heaven = {
@@ -511,6 +511,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     };
     topAt = $(".top").getBoundingClientRect().top + scrollY;
     birds?.fit(heaven);
+    root.dataset.drawn = ""; // the plain hill in home.css has done its job
   }
 
   // ------------------------------------------------------------------ the star on its thread
