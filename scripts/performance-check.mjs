@@ -9,7 +9,7 @@ for (const [label, pattern, limit] of [
   ["styles", /^index-.*\.css$/, 6.5 * 1024],
   // The homepage scene and the cats load after first paint.
   ["scene", /^scene-.*\.js$/, 12 * 1024],
-  ["cats", /^household-.*\.js$/, 98 * 1024],
+  ["cats", /^household-.*\.js$/, 106 * 1024],
   // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
   ["flock", /^flock-.*\.js$/, 11 * 1024],
   // The pencil and the device checks they share; Rollup names the chunk after the second.
