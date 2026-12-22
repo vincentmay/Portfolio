@@ -34,9 +34,10 @@ React components. The site is English-only, with home at `/`, project studies at
   them; on wide homepages the notes sit in the margins with arrows, elsewhere they are a numbered
   list under the picture. Notes describe only what the screenshot shows or the case study says.
   A phone cannot show a whole desktop screen: there a picture shows the part in `phone`, and on a
-  case study each note brings its own part along. `src/pages/Zoom.tsx` opens the whole picture.
+  case study each note brings its own part along. `src/pages/Zoom.tsx` opens the picture, on a phone
+  close up at the mark.
 - Case studies have a previous/next switcher in the bar, the same at the end with an index of
-  all projects, and the left and right arrow keys turn the pages while one of the two is in view.
+  all projects, and the left and right arrow keys turn the pages in the first window and at the end.
 - Before `scene.ts` has drawn the two hills, `home.css` shows plain ones in the same places, so
   that the name can be read from the first moment and without JavaScript. Change the shape of the
   hill in both. Print styles are at the end of `src/styles.css`.

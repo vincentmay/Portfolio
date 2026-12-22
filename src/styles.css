@@ -40,6 +40,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scroll-padding-bottom: 24px;
   -webkit-text-size-adjust: 100%;
   /* A thin pencil line for a scrollbar, with nothing behind it. */
   scrollbar-width: thin;
@@ -104,6 +105,9 @@ img {
   scale: 0.98;
   opacity: 0.75;
 }
+:root .shot:active {
+  opacity: 1;
+}
 /* A link that leaves the site (src/pages/Out.tsx). */
 .stay {
   white-space: nowrap;
@@ -114,6 +118,9 @@ img {
   height: 0.72em;
   margin-left: 0.35em;
   color: var(--violet);
+}
+.write .out {
+  margin-inline: 4px;
 }
 footer .out {
   color: inherit;
@@ -142,7 +149,7 @@ footer .out {
 }
 .copy,
 .zoom button {
-  padding: 8px 16px 9px;
+  padding: 9px 16px;
   border: 2px solid var(--ink);
   border-radius: 6px 9px 5px 8px;
   background: #f1eee6;
@@ -153,17 +160,25 @@ footer .out {
   cursor: pointer;
 }
 /* Room for a finger around the small links, without moving anything. */
-:is(.bar nav, footer, .go, .write) a {
+:is(.bar nav, footer, .go, .write, .also, .contents) a,
+a:is(.mark, .who),
+.fig .tap {
   position: relative;
 }
-:is(.bar nav, footer, .go, .write) a::before {
+:is(.bar nav, footer, .go, .write, .also, .contents) a::before,
+a:is(.mark, .who)::before,
+.case .more::before,
+.fig .tap::before {
   content: "";
   position: absolute;
-  inset: -10px -7px;
+  inset: -11px -7px;
 }
-.copy:hover,
+/* The words on it change; the place beside it does not. */
+.copy {
+  min-width: 9.2em;
+}
 @media (hover: hover) {
-  .zoom button:hover {
+  :is(.copy, .zoom button):hover {
     background: #c9caf3;
   }
 }
@@ -189,15 +204,18 @@ footer .out {
   display: grid;
   place-items: center;
   padding: 6%;
+  overflow: visible;
+  aspect-ratio: var(--shape);
 }
 .marked .pic.failed img {
   position: static;
+  width: 100%;
   color: var(--ink);
   font-size: 15.5px;
   line-height: 1.5;
 }
-/* Nothing to circle. */
-.marked:has(.failed) .marks {
+/* Nothing to circle and nothing to enlarge. */
+.marked:has(.failed) :is(.marks, .peek, .tap) {
   display: none;
 }
 .marks {
@@ -268,11 +286,18 @@ footer .out {
 @media (hover: none) {
   .fig .tap {
     display: block;
+    width: fit-content;
+    margin-top: 4px;
     color: var(--violet);
     font-weight: 700;
+    text-decoration: underline 2px var(--indigo);
+    text-underline-offset: 4px;
   }
 }
 @media (min-width: 641px) and (max-width: 1199px) {
+  .notes:has(li:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .notes:has(li:nth-child(4)) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -379,11 +404,12 @@ html:has(.zoom[open]) {
   cursor: zoom-in;
 }
 .zoom .table:not(.near) {
+  padding: clamp(0px, 1.7vw, 24px);
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
 }
 /* Near enough to read, and to be moved about. */
 .zoom .near img {
-  width: clamp(1200px, 160vw, 2600px);
+  width: min(clamp(1200px, 160vw, 2600px), 1.5 * var(--natural));
   max-width: none;
   max-height: none;
   cursor: zoom-out;
@@ -436,13 +462,14 @@ html:has(.zoom[open]) {
     background: var(--bone);
     box-shadow: 0 0 8px 6px var(--bone);
   }
+  /* The arrows end a twentieth of the picture beside it (Marked.tsx), the words 10px further. */
   .margin .notes .left {
-    right: calc(100% + 40px);
+    right: calc(105% - 1.1 * var(--pad) + 10px);
     justify-content: flex-end;
     text-align: right;
   }
   .margin .notes .right {
-    left: calc(100% + 40px);
+    left: calc(105% - 1.1 * var(--pad) + 10px);
   }
 }
 .marked.later .marks path {
@@ -513,6 +540,13 @@ html:has(.zoom[open]) {
     transition: none !important;
   }
 }
+/* Bright words on the dark hills stay bright when the system picks the colours. */
+@media (forced-colors: active) {
+  .hill :is(.name, .soil, .sign, .post),
+  .case .foot > div {
+    forced-color-adjust: none;
+  }
+}
 /* On paper: the words and the pictures, without the scene. */
 @media print {
   .skip,
@@ -525,7 +559,7 @@ html:has(.zoom[open]) {
   .star,
   .copy,
   .tap,
-  .foot .ground,
+  .case .foot,
   .hill .top::before,
   .hill .name::before,
   .hill .soil::before {
@@ -587,6 +621,19 @@ html:has(.zoom[open]) {
   }
   .case :is(.features, .feature) {
     gap: 8px !important;
+  }
+  .case .decisions,
+  .case .why {
+    gap: 20px !important;
+  }
+  .case .decisions {
+    break-before: page;
+  }
+  .case .two {
+    width: 50%;
+  }
+  .case .why section {
+    margin-top: 0 !important;
   }
   .hill .team > svg,
   .hill .field,

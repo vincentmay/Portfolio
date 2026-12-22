@@ -47,8 +47,8 @@ function Study({ project }: { project: CaseStudy }) {
     next = work[(at + 1) % count],
     s = project.name.length * 7,
     go = useNavigate();
-  // Left and right arrow keys turn the pages, but only where the links that say so are in view:
-  // in the middle of a text a key pressed by mistake would lose the place.
+  // Left and right arrow keys turn the pages, but only at the top and at the end, where the links
+  // say so: in the middle of a text a key pressed by mistake would lose the place.
   useEffect(() => {
     const turn = (e: KeyboardEvent) => {
       const to = e.key === "ArrowLeft" ? prev : e.key === "ArrowRight" ? next : null;
@@ -62,10 +62,8 @@ function Study({ project }: { project: CaseStudy }) {
         e.repeat ||
         (visualViewport?.scale ?? 1) > 1 ||
         document.querySelector("dialog[open]") ||
-        ![...document.querySelectorAll(".pager, .next")].some((el) => {
-          const { top, bottom } = el.getBoundingClientRect();
-          return bottom > 0 && top < innerHeight;
-        }) ||
+        (scrollY > innerHeight &&
+          document.querySelector(".next")!.getBoundingClientRect().top > innerHeight) ||
         (e.target as Element).closest?.("input, textarea, select, [contenteditable]")
       )
         return;
@@ -163,11 +161,11 @@ function Study({ project }: { project: CaseStudy }) {
         <section className="features" aria-label={`${project.name} in use`}>
           {project.features.map((feature, i) => (
             <article className="feature" key={feature.image}>
-              <Marked image={feature} seed={s + 11 + i} sizes="(max-width: 1240px) 92vw, 1140px" />
               <div className="note">
                 <h2>{feature.title}</h2>
                 <p>{feature.body}</p>
               </div>
+              <Marked image={feature} seed={s + 11 + i} sizes="(max-width: 1240px) 92vw, 1140px" />
             </article>
           ))}
         </section>
@@ -230,6 +228,11 @@ function Study({ project }: { project: CaseStudy }) {
         <p className="write">
           <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
           <CopyMail />
+          {links.map((link) => (
+            <Out key={link.href} href={link.href}>
+              {link.label}
+            </Out>
+          ))}
         </p>
       </section>
 
@@ -244,7 +247,7 @@ function Study({ project }: { project: CaseStudy }) {
           <Art svg={underline(s + 60)} />
         </Link>
         <p className="kind">
-          <b>{t.next}</b> {next.kind}
+          <b>{at + 1 < count ? t.next : t.first}</b> {next.kind}
         </p>
         <div className="also">
           <Link to="/work/$project" params={{ project: prev.id }}>

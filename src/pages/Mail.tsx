@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 export const EMAIL = "contact@vincentmay.com";
 
-/** Copies the address, and says for a moment how that went. */
+/** Copies the address, and says for a moment how that went. Refused, it marks the address on the page and says so until the next try. */
 function useCopy() {
   const [state, setState] = useState<"" | "done" | "failed">(""),
     timer = useRef(0);
@@ -16,7 +16,11 @@ function useCopy() {
     }
     setState(done ? "done" : "failed");
     clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState(""), 2500);
+    if (done) timer.current = window.setTimeout(() => setState(""), 2500);
+    else {
+      const address = document.querySelector('.write a[href^="mailto"]');
+      if (address) getSelection()?.selectAllChildren(address);
+    }
   };
   return [state, copy] as const;
 }
@@ -30,7 +34,7 @@ export function CopyMail() {
   return (
     <>
       <button type="button" className="copy" onClick={copy}>
-        {state === "done" ? "Copied" : state === "failed" ? "Please copy it by hand" : "Copy address"}
+        {state === "done" ? "Copied" : state === "failed" ? "Copy by hand" : "Copy address"}
       </button>
       <span className="sr" role="status">
         {state === "done" ? "Address copied" : state === "failed" ? "Please copy it by hand" : ""}

@@ -155,7 +155,7 @@ html:has(.hill) {
   --wide: min(76vw, 1120px);
   --lines: 2;
   --dip: 0.38;
-  --tag: clamp(16px, 1.35vw, 25px);
+  --tag: clamp(16px, 1.35vw, 20px);
   --gap: clamp(12px, 2vh, 24px);
   position: relative;
   height: var(--tall);
@@ -381,7 +381,6 @@ html:has(.hill) {
   /* Clear of the earth and the crumbs that hang down from the hill. */
   padding-top: max(46svh, 320px);
   padding-bottom: 14vh;
-  row-gap: 6vh;
 }
 .hill .deep h2 {
   grid-column: 1 / -1;
@@ -390,12 +389,14 @@ html:has(.hill) {
   display: grid;
   justify-items: center;
   gap: clamp(16px, 2.6vw, 40px);
+  padding-bottom: 6vh;
 }
 .hill .deep h2 > span {
   width: 100%;
 }
 /* The pencil line passes behind the drawn words, not through them. */
-.hill :is(.deep, .end) h2 .words {
+.hill .deep h2,
+.hill .end h2 .words {
   background: var(--bone);
   box-shadow: 0 0 12px 10px var(--bone);
 }
@@ -404,6 +405,7 @@ html:has(.hill) {
   margin-inline: auto;
   max-width: 30em;
   text-align: center;
+  text-wrap: balance;
   font-size: clamp(19px, 1.75vw, 25px);
 }
 .hill .seed {
@@ -538,6 +540,7 @@ html:has(.hill) {
 }
 .hill .about .me p {
   max-width: 34em;
+  text-wrap: pretty;
   margin-bottom: 1.1em;
   font-size: clamp(17px, 1.05vw, 20px);
 }
@@ -840,6 +843,10 @@ html:has(.hill) {
     max-width: max(calc((100svh - 270px) * 1.5), 620px);
     margin-inline: auto;
   }
+  /* Half as strong where the notes stand on it. */
+  .hill .margin .patch {
+    opacity: 0.5;
+  }
 }
 @media (max-width: 1199px) {
   .hill .fig .notes {
@@ -849,6 +856,11 @@ html:has(.hill) {
 @media (min-width: 641px) and (max-width: 1199px) {
   .hill .board:has(.notes) + figcaption {
     margin-top: 22px;
+  }
+}
+@media (max-width: 1000px) {
+  .hill .top {
+    --lines: 3;
   }
 }
 @media (max-width: 820px) {
@@ -866,13 +878,12 @@ html:has(.hill) {
   }
   .hill .top {
     --wide: 86vw;
-    --lines: 3;
     --dip: 0.63;
     /* Flatter than on a wide screen, so that the name stays inside the hill (scene.ts). */
     --rise: calc(var(--tall) * 0.08);
   }
   .hill .sign {
-    left: calc(100% - 78px);
+    left: calc(100% - clamp(78px, 12.5vw, 96px));
   }
   .hill .post {
     width: 156px;
@@ -947,7 +958,12 @@ html:has(.hill) {
 @media (max-width: 480px) {
   .hill .top {
     --lines: 4;
-    --dip: 0.36;
+    --dip: 0.48;
+  }
+}
+@media (max-width: 370px) {
+  .hill .top {
+    --lines: 5;
   }
 }
 @media (max-width: 820px), (max-height: 480px) {
@@ -994,8 +1010,14 @@ html:has(.hill) {
   }
 }
 @media (min-width: 1600px) {
+  .hill .top {
+    --dip: 0.2;
+  }
   .hill .about .me {
     grid-template-columns: minmax(0, 36em) minmax(0, 1fr);
+  }
+  .hill .about .me figure {
+    justify-self: end;
   }
 }
 @media (prefers-reduced-motion: reduce) {

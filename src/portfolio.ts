@@ -60,7 +60,7 @@ const blockwright: CaseStudy = {
   contribution:
     "Solo: the studio in the game, the local agent runtime, the Python geometry toolkit, the block data read from the game, and the checks behind every delivered build.",
   stage: "Personal toolchain · private repository",
-  kind: "Minecraft studio for coding agents",
+  kind: "Minecraft studio for coding agents · personal tool",
   summary:
     "A studio inside Minecraft where AI agents design, render and check large builds. Describe what you want in the game, and get back a schematic: a plan of every block, which you can still edit and which the Litematica mod shows in your world.",
   seo: {
@@ -207,7 +207,7 @@ const povline: CaseStudy = {
   demoLabel: "Try POVLINE",
   contribution:
     "Solo: product, design, the viewer and its layouts, the live-data backend, the library, the city map and the broadcast history.",
-  stage: "Independent fan project · live",
+  stage: "Independent fan project · live · closed source",
   kind: "Multi-stream viewer for GTA V roleplay · live web app",
   summary:
     "On NoPixel, a roleplay server for the game GTA V, streamers play characters who share one city, so every story is on several streams at once. POVLINE shows who of a crew, a group that plays together, is live. It puts up to four streams side by side the way you like, and finds the same moment again in the recordings.",
@@ -225,7 +225,7 @@ const povline: CaseStudy = {
   phone: [12.5, 9, 87.5, 86],
   marks: [
     {
-      at: [12.5, 9.7, 36, 3.5],
+      at: [13.2, 9.9, 34.6, 3.2],
       no: [31, 4.6],
       note: "Switch the layout, undo a change, add a stream.",
       side: "left",
@@ -270,7 +270,7 @@ const povline: CaseStudy = {
     },
     {
       title: "The limit that took the site down",
-      body: "At first that object saved everything it held on every read. With a few tabs open all day it reached the free plan’s 100,000 written rows, and from then on every request failed. Now it saves at most every five minutes, or at once when its list of sources changes. If the storage refuses, it answers from memory instead of not at all.",
+      body: "At first that object saved everything it held on every read. With a few tabs open all day it reached the free plan’s 100,000 written rows a day, and from then on every request failed. Now it saves at most every five minutes, or at once when its list of sources changes. If the storage refuses, it answers from memory instead of not at all.",
     },
     {
       title: "Saved scenes that stay private",
@@ -299,7 +299,7 @@ const povline: CaseStudy = {
         "/projects/povline-crews-960.webp 960w, /projects/povline-crews-1440.webp 1440w, /projects/povline-crews.webp 1920w",
       imageWidth: 1920,
       imageHeight: 1080,
-      alt: "POVLINE’s Brick Bois page for the crew Brick Bois: five members, four of them live with a preview of their stream, and a button that opens all four.",
+      alt: "POVLINE’s page for the crew Brick Bois: five members, four of them live with a preview of their stream, and a button that opens all four.",
       caption: "A crew with four members live · public community data · October 2026",
       phone: [13.4, 29.6, 34, 45.6],
       marks: [{ at: [89.8, 34.4, 6.9, 3.7] }],
@@ -348,7 +348,7 @@ const lemma: CaseStudy = {
   name: "Lemma",
   kind: "AI study app for Moodle and lectures · private beta",
   summary:
-    "Lemma brings a student’s material from Moodle, their university’s course site, and the transcripts of their lectures onto their own computer. It finds anything in there and cites the exact slide or minute. The AI agent the student already pays for, Claude Code or Codex, turns it into practice exams, flashcards and a study plan.",
+    "What a student needs for an exam is spread over course pages in Moodle, slide decks and hours of recorded lectures. Lemma brings it onto their own computer, finds anything in it and cites the exact slide or minute. The AI agent they already pay for, Claude Code or Codex, turns it into practice exams, flashcards and a study plan.",
   seo: {
     title: "Lemma: AI study app for Moodle and lectures | Vincent May",
     description:
@@ -356,7 +356,7 @@ const lemma: CaseStudy = {
   },
   contribution:
     "Product, design and full-stack engineering: 97% of the commits. A second contributor made the other 28 commits.",
-  stage: "Independent product · private beta, v1.4",
+  stage: "Independent product · private beta, v1.4 · closed source",
   stack: [
     "Electron",
     "React 19",
@@ -446,7 +446,7 @@ const lemma: CaseStudy = {
     },
   ],
   intro:
-    "Course material is spread over Moodle pages, slide decks, lecture recordings and a campus portal. Lemma is a desktop app that brings it all onto the student’s computer and indexes it there. It has no AI of its own to sell: Claude Code or Codex do the writing, on the subscription the student already pays for. A phone or browser reaches that computer over an end-to-end encrypted channel, an MCP server opens the same material to other agents, and study groups can share what they make.",
+    "Lemma is a desktop app. It syncs Moodle, the lecture recordings and the campus portal into one folder on the student’s computer and indexes them there. It has no AI of its own to sell: Claude Code or Codex do the writing, on the subscription the student already pays for. A phone or browser reaches that computer over an end-to-end encrypted channel, an MCP server opens the same material to other agents, and study groups can share what they make.",
   flow: [
     "Moodle and Panopto sync into one folder",
     "An index on the student’s computer",
@@ -479,7 +479,7 @@ const kiming: CaseStudy = {
   name: "Kiming",
   kind: "Esports and chess tracker · live web app",
   summary:
-    "Live matches, schedules, brackets and rankings for seven esports and chess in one calm view, in your own time zone. All but one of the games also have a rating from Kiming’s own model.",
+    "Following esports means many games at once, each with its own sites, time zones and tournament formats. Kiming puts live matches, schedules, brackets and rankings for seven esports and chess into one calm view, in your own time zone. Its own model rates all but one of the games.",
   seo: {
     title: "Kiming: esports and chess tracker | Vincent May",
     description:
@@ -561,7 +561,7 @@ const kiming: CaseStudy = {
     },
   ],
   intro:
-    "Keeping up with esports means following many games at once, each with its own sites, time zones and tournament formats. Kiming covers Counter-Strike 2, League of Legends, Rocket League, Valorant, Dota 2, Rainbow Six Siege, Trackmania and chess. It works out each stage’s format from who played whom and in what order, and draws brackets, Swiss stages, tables, duels, heats and lists each their own way. Lichess broadcasts play move by move with Stockfish in a browser worker, Twitch streams play in the page, and all of it is open source under AGPL‑3.0.",
+    "Kiming covers Counter-Strike 2, League of Legends, Rocket League, Valorant, Dota 2, Rainbow Six Siege, Trackmania and chess. It works out each stage’s format from who played whom and in what order, and draws brackets, Swiss stages, tables, duels, heats and lists each their own way. Lichess broadcasts play move by move with Stockfish in a browser worker, Twitch streams play in the page, and all of it is open source under AGPL‑3.0.",
   flow: [
     "Gather public match data",
     "One data model for every game",
@@ -572,7 +572,7 @@ const kiming: CaseStudy = {
   sections: [
     {
       title: "An edge snapshot to stay on free plans",
-      body: "Convex builds one snapshot of the whole world from cached parts. Cloudflare keeps it at the edge for a few minutes, so the backend is asked once per window instead of once per visitor. That keeps a live site with eight games inside free plans.",
+      body: "Convex builds one snapshot of all matches, events and rankings from cached parts. Cloudflare keeps it at the edge for a few minutes, so the backend is asked once per window instead of once per visitor. That keeps a live site with eight games inside free plans.",
     },
     {
       title: "One canonical model, one mapper per source",
@@ -580,7 +580,7 @@ const kiming: CaseStudy = {
     },
     {
       title: "Ratings driven by research",
-      body: "The first rating was Glicko-2. It ranked teams from isolated leagues too high, because they mostly played each other: T1 Academy, a second team, stood first in the world. The model that replaced it was tested on matches it was never tuned on. Its favourite won 65.6% of 11,703 Counter-Strike series, up from 63.2%, and 69.5% of 3,083 in League of Legends, up from 66.1%. Since December a second version adds regions and players. It is not finished: Galions and Solary from the French league still stand high, on few matches against the bigger leagues.",
+      body: "The first rating was Glicko-2. It ranked teams from isolated leagues too high, because they mostly played each other: T1 Academy, a second team, stood first in the world. The model that replaced it was tested on matches it was never tuned on. Its favourite won 65.6% of 11,703 Counter-Strike series, up from 63.2%, and 69.5% of 3,083 in League of Legends, up from 66.1%. Since December a second version adds regions and a separate player rating, and a map counts half after 180 days instead of the study’s 120. It is not finished: Galions and Solary from the French league still stand high, on few matches against the bigger leagues.",
       link: {
         href: "https://github.com/vincentmay/Kiming/blob/master/docs/research/RATINGS.md",
         label: "Read the study",
@@ -605,7 +605,7 @@ export const words = {
   /** Under the name on the first screen: who, where and what they build. */
   tag: [
     "Product engineer in Hattingen, Germany.",
-    "I design and build whole products: a study app, an esports tracker, a stream viewer, a Minecraft studio.",
+    "I design and build whole products: a\u00a0study\u00a0app, an\u00a0esports\u00a0tracker, a\u00a0stream\u00a0viewer, a\u00a0Minecraft\u00a0studio.",
   ],
   metaTitle: "Vincent May, product engineer and full-stack developer",
   metaDescription:
@@ -613,7 +613,7 @@ export const words = {
   /** The drawn statement under the hill, in two lines. */
   hero: ["From first sketch", "to working software"],
   intro:
-    "By day I’m a full-stack developer at GFOS, a company that makes software for time tracking and manufacturing. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them. Next, I’d like a product engineering role.",
+    "I’m a full-stack developer, and next I’d like a product engineering role. By day I work at GFOS, a company that makes software for time tracking and manufacturing. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them.",
   cta: "See my work",
   read: "How I built",
   source: "Source code",
@@ -653,4 +653,6 @@ export const words = {
   /** The drawn heading over each case study's technical part, in two lines. */
   engineering: ["Under the", "hood"],
   next: "Next project",
+  /** After the last one it goes round again. */
+  first: "Back to the first project",
 } as const;

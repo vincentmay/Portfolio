@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 import type { Mark, ProjectImage } from "../portfolio";
 import { Art } from "../hill/drawn";
 import { arrow, frame, patch, ring, strike } from "../hill/sketch";
@@ -86,7 +93,8 @@ export function Marked({
 }) {
   const root = useRef<HTMLElement>(null),
     pic = useRef<HTMLImageElement>(null),
-    [big, setBig] = useState(false),
+    /** The picture is open large, with this place in it to look at first. */
+    [big, setBig] = useState<[number, number]>(),
     marks = image.marks ?? [],
     noted = marks.filter((m) => m.note),
     h = Math.round((W * image.imageHeight) / image.imageWidth),
@@ -95,16 +103,19 @@ export function Marked({
     [failed, setFailed] = useState(false);
   // The open picture is a step in the history, so that Back puts it away, as on every phone, and
   // does not leave the page. The router does not hear of it: for it nothing has changed.
-  const open = () => {
+  const open = ([x, y, w, h]: Mark["at"]) => (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window, as asked
+      e.preventDefault();
       History.prototype.pushState.call(window.history, { ...window.history.state, zoom: true }, "");
-      setBig(true);
+      setBig([(x + w / 2) / 100, (y + h / 2) / 100]);
     },
-    close = () => (window.history.state?.zoom ? window.history.back() : setBig(false));
+    close = () => (window.history.state?.zoom ? window.history.back() : setBig(undefined)),
+    here = open(part ?? marks[0]?.at ?? [0, 0, 100, 60]);
   useEffect(() => {
     if (!big) return;
     const back = (e: PopStateEvent) => {
       e.stopImmediatePropagation();
-      setBig(false);
+      setBig(undefined);
     };
     addEventListener("popstate", back, true);
     return () => {
@@ -115,17 +126,7 @@ export function Marked({
   const hold =
     shot ??
     ((children: ReactNode) => (
-      <a
-        className="shot"
-        href={image.image}
-        title="Open larger"
-        data-perch=""
-        onClick={(e) => {
-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window, as asked
-          e.preventDefault();
-          open();
-        }}
-      >
+      <a className="shot" href={image.image} title="Open larger" data-perch="" onClick={here}>
         <span className="sr">Open larger: </span>
         {children}
       </a>
@@ -218,8 +219,11 @@ export function Marked({
               >
                 <span>{m.note}</span>
                 {notes === "legend" && (
-                  <i
+                  <a
                     className="peek"
+                    href={image.image}
+                    aria-label={`Enlarge: ${m.note}`}
+                    onClick={open(m.peek ?? m.at)}
                     style={peek(m.peek ?? around(m, image), image)}
                   />
                 )}
@@ -231,10 +235,12 @@ export function Marked({
       <figcaption>
         {image.caption}
         {!shot && (
-          <span className="tap">{part ? "Tap for the whole picture" : "Tap to enlarge"}</span>
+          <a className="tap" href={image.image} onClick={here}>
+            Tap to enlarge
+          </a>
         )}
       </figcaption>
-      {big && <Zoom image={image} onClose={close} />}
+      {big && <Zoom image={image} at={big} onClose={close} />}
     </figure>
   );
 }

@@ -64,6 +64,7 @@ export const router = createRouter({
   scrollRestoration: true,
   // The page scrolls smoothly to its own sections, but a new page starts where it starts.
   scrollRestorationBehavior: "instant",
+  defaultHashScrollIntoView: { behavior: "instant", block: "start" },
 });
 
 declare module "@tanstack/react-router" {
