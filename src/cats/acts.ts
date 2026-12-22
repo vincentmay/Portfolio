@@ -427,7 +427,7 @@ export const feels: Partial<Record<Act, Mood>> = {
   emerge: "curious",
   hero: "proud",
   strut: "proud",
-  brood: "unsure",
+  brood: "content",
   held: "unsure",
   hang: "unsure",
   duck: "unsure",

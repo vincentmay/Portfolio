@@ -271,6 +271,7 @@ export function fishyGame(home: Household, kind: string): boolean {
           grabFishy(home, m, "brood");
           m.glide = d * 150 * s;
         }),
+        false,
       ); // and she sits down, on him
     case "parade":
       return (
@@ -459,13 +460,14 @@ export function toss(home: Household, m: Resident): boolean {
         if (toy.mode !== "lie") return m.do("front", 1);
         toy.mode = "mouth";
         m.cat.carrying = true;
-        m.do("crouch", 0.35, () => {
+        m.do("await", 0.29, () => {
+          const [x, y] = m.cat.held ?? [m.cat.facing * 24, -66];
           m.cat.carrying = false;
           m.dent(7);
           toy.thrown = false;
           toy.fall(
-            m.x + m.cat.facing * 24 * m.size,
-            m.y - 76 * m.size,
+            m.x + x * m.size,
+            m.y + (y + 10) * m.size,
             m.cat.facing * between(-30, 46),
             -between(960, 1120),
           );

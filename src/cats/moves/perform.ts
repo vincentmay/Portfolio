@@ -279,10 +279,10 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "brood": {
-      // nothing to see here. is anything moving? nothing is moving
+      // warm, warm, warm. she hums. is anything moving? nothing is moving
       const c = t % 2.9,
         b = ease((c - 1.7) / 0.28) * (1 - ease((c - 2.35) / 0.35)),
-        look = Math.floor(resident.dice(resident.turn(t, 1.4)) * 3.99);
+        look = b > 0.25 ? 0 : Math.floor(resident.dice(resident.turn(t, 2.9)) * 2.99);
       q.pX = 25 + b * 3;
       q.pY = -6;
       q.pA = 0.12 + sin((c - 1.7) * 9) * 0.16 * b;
@@ -290,15 +290,18 @@ export function perform(resident: Resident, q: Pose) {
       q.chestY -= 2.5 + b * 2;
       q.headY -= 3 + b * 2.5;
       q.neat = 1;
-      q.yaw = [0.15, 0.7, 0, -0.65][look] * dir;
-      q.gazeX = [0, 1, 0, -1][look] * dir;
+      q.yaw = [0.15, 0.55, -0.3][look] * dir;
+      q.gazeX = 0.2 * dir;
       q.gazeY = b > 0.5 ? -0.9 : 0.15;
-      q.open = 1;
-      q.pupil = mix(0.75, 1, b);
+      q.open = b > 0.25 ? 1 : 0;
+      q.happy = 1 - q.open;
+      q.pupil = 1;
+      q.roll += sin(t * 4.3) * 0.07 * (1 - b) * dir;
+      q.headX += sin(t * 4.3) * 1.5 * (1 - b);
       break;
     }
     case "kick": {
-      // got him. the front two hold him under her chin, the back two do the rest. that is love
+      // got him. the front two hold him up over her belly, the back two do the rest. that is love
       const n = Math.floor(max(0, t - 0.8) / 2.2),
         c = max(0, t - 0.8) % 2.2,
         last = 1.15 + resident.dice(n) * 0.45,
@@ -314,24 +317,28 @@ export function perform(resident: Resident, q: Pose) {
         b = leg(0.5),
         sway = sin(t * 2.3);
       // along her, and out of her belly: whichever way round she lies, that is where he and her feet are
-      q.pX += (a + b) * 1.5 + bite * 3;
-      q.pY += (a - b) * 1.2 - bite * 2;
-      q.pA += (a - b) * 0.1 + sway * 0.05;
-      q.fnX += bite * 3;
-      q.ffX += bite * 3;
-      q.hnX += a * 9 - cock * 4;
-      q.hnY += a * 5 - cock * 7;
-      q.hfX += b * 9 - cock * 4;
-      q.hfY += b * 5 - cock * 7;
-      q.hipX += cock * 2;
+      q.pX += max(a, b) * 2 + bite * 5;
+      q.pY += max(a, b) * 2.5 - bite * 3 + sway * 0.8;
+      q.pA += (a + b) * 0.16 - bite * 0.2 + sway * 0.06;
+      q.fnX += bite * 4 + max(a, b) * 1.5;
+      q.ffX += bite * 4 + max(a, b) * 1.5;
+      q.fnY += max(a, b) * 2 + sway * 0.8;
+      q.ffY += max(a, b) * 2 + sway * 0.8;
+      // drawn right up to her belly, and then the whole leg goes out through the middle of him
+      q.hnX += a * 5 - cock * 3;
+      q.hnY += a * 19 - (cock + go * (1 - a)) * 5;
+      q.hfX += b * 5 - cock * 3;
+      q.hfY += b * 19 - (cock + go * (1 - b)) * 5;
+      q.hipX += cock * 2 - (a + b) * 1.5;
       q.lie += sway * 0.04 + (a - b) * 0.03;
-      q.headX -= bite * 5;
-      q.headY += bite * 2;
-      q.roll -= bite * 0.2 * dir;
-      q.gazeX = -0.6 * dir;
-      q.gazeY = 0.6;
+      q.headX -= bite * 7;
+      q.headY += bite * 1 - go * 1.5;
+      q.roll -= bite * 0.25 * dir;
+      q.gazeX = -0.7 * dir;
+      q.gazeY = -0.5;
       q.open = bite > 0.5 ? 0 : 1;
       q.happy = 1 - q.open;
+      q.earL = q.earR = (cock + go) * 0.55;
       q.lock = go * 0.45;
       q.wave = 0.4;
       break;
@@ -1264,6 +1271,19 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "await": {
       // he has to come down at some point
+      if (resident.cat.carrying) {
+        // down with him, and up, and gone
+        const dip = ease(t / 0.18) * (1 - ease((t - 0.2) / 0.1)),
+          up = ease((t - 0.2) / 0.1);
+        q.chestY += dip * 7 - up * 4;
+        q.headX += dip * 9 + up * 2;
+        q.headY += dip * 17 - up * 7;
+        q.pitch = up * 0.75 - dip * 0.45;
+        q.yaw = 0.62 * dir;
+        q.pupil = 1;
+        q.lock = 0.6;
+        break;
+      }
       const dx = clamp((world.toy.x - resident.x) / size, -60, 60);
       q.chestY -= 3;
       q.headY -= 2;

@@ -320,7 +320,11 @@ export class Toy {
       shown || (this.carrier && s > 30 && s < view.h) ? "visible" : "hidden";
     this.handle.style.transform = `translate3d(${this.x - 22}px,${this.y - 32}px,0)`;
     if (!shown) return;
-    this.canvas.style.zIndex = up ? "2" : ""; // in your hand or in the air he is in front of the cats
+    // in your hand or in the air he is in front of the cats, and in front of a nose that comes down to him
+    this.canvas.style.zIndex =
+      up || world.cats.some((c) => ["pick", "sniff"].includes(c.act) && abs(c.x - this.x) < 70 * size)
+        ? "2"
+        : "";
     const rest = this.mode === "held" ? 0.15 : 0;
     if (calm.matches) [this.squash, this.squashV] = [rest, 0];
     [this.squash, this.squashV] = spring(this.squash, this.squashV, rest, 170, 9, dt);
