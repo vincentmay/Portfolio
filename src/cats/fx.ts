@@ -42,10 +42,11 @@ export class Fx {
     const { paper, lead } = this.look;
     for (let i = 0; i < 4; i++) {
       const r = between(5, 10) * size,
-        dx = (dir ? -dir * between(8, 30) : (i - 1.5) * 14) * size,
+        side = i < 2 ? -1 : 1,
+        dx = (dir ? -dir * between(8, 30) : side * between(12, 26)) * size,
         el = sprite(
           this.layer,
-          x + dx * 0.3,
+          x + (dir ? dx * 0.3 : side * between(26, 38) * size), // out from under her on both sides, not over her
           y - r * 0.6,
           r * 2.6,
           `<path d="${blob(r)}" fill="${paper}" stroke="${lead}" stroke-width="1.6" stroke-linejoin="round"/>`,
@@ -846,7 +847,7 @@ export class Fly {
       p.t = min(p.T, p.t + dt);
       const k = p.t / p.T,
         e = k * k * (3 - 2 * k),
-        w = sin(k * PI) * 26,
+        w = sin(k * PI) * min(26, 5 + hypot(p.x - p.x0, p.y - p.y0) / 5), // hovering, it only trembles
         x = p.x0 + (p.x - p.x0) * e + sin(p.t * 31) * w,
         y = p.y0 + (p.y - p.y0) * e + cos(p.t * 23) * w * 0.7;
       this.x = x;

@@ -79,6 +79,7 @@ export function wag(resident: Resident, q: Pose, moving: boolean, mood?: Mood) {
     q.quiver = quiver;
     if (sits && wrap) q.wrap = 1;
   } // the same thing her face says
+  if (act === "sleep" && resident.marla) q.wrap = 0; // hers just lies wherever it fell
   if (act === "strut" || act === "hero" || act === "rub" || (resident.fond > 0 && !sits))
     q.quiver = 0.8;
   else if (q.puff > 0.6) {

@@ -6,7 +6,7 @@ import { knock, reach } from "../play/cue";
 import { prey, swat } from "../play/chase";
 import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
-import { patterSteps, ringing } from "../acts";
+import { faceOf, patterSteps, ringing } from "../acts";
 import { clawMarks } from "../play/star";
 
 const { hypot, max, atan2, min, sin, PI, sign, abs } = Math;
@@ -75,11 +75,11 @@ export function awaitPunch(resident: Resident, lead: number, pause: number, forc
 export function perform(resident: Resident, q: Pose) {
   const t = resident.clock,
     dir = resident.cat.facing,
-    { size, world } = resident;
+    { size, world, marla } = resident;
   switch (resident.act) {
     case "loaf":
       if (resident.other.act !== "wash")
-        q.neat = resident.variant > 0.78 ? 1 : resident.variant > 0.45 ? 0.5 : 0;
+        q.neat = resident.variant > (marla ? 0.92 : 0.4) ? 1 : resident.variant > (marla ? 0.6 : 0.15) ? 0.5 : 0;
       if (resident.variant > 0.78 && t > 0.7) q.stow = 1;
       if (resident.other.act === "wash" && resident.other.clock > 0.6) {
         // washed: her head gives way to every lick, and she could not be happier
@@ -147,12 +147,13 @@ export function perform(resident: Resident, q: Pose) {
       const P = 1.95,
         s = t % P,
         round = Math.floor(t / P),
-        hits = [0.72, 0.98, 1.2].slice(0, 1 + Math.floor(resident.dice(round) * 2.6)),
+        // Manuka is on it at once, twice or three times. Marla has to think about it, and then she means it
+        hits = marla ? [1.16] : [0.72, 0.95, 1.16].slice(0, 2 + Math.floor(resident.dice(round) * 1.8)),
         // only at what she can reach. the rest she just looks at
         j = (v: number) =>
           resident.aim.far ? 0 : hits.reduce((sum, a) => sum + stroke(v - t + s, a, 0.05, 0.17), 0),
         up = ease((s - (round ? 0.1 : 0.22)) / 0.26) * (1 - ease((s - 1.66) / 0.26) * 0.75),
-        wind = up * ease((s - 0.42) / 0.2) * (1 - ease((s - 0.72) / 0.06)),
+        wind = up * ease((s - hits[0] + 0.3) / 0.2) * (1 - ease((s - hits[0]) / 0.06)) * (marla ? 1.7 : 1),
         m = prey(world, resident),
         n = hits.filter((a) => s > a).length + round * 4;
       // the paw goes where it was a moment ago
@@ -160,7 +161,7 @@ export function perform(resident: Resident, q: Pose) {
         resident.aim = {
           x: clamp(m.x, 24, 50),
           y: clamp(m.y, -86, -6),
-          far: hypot(m.x - 36, m.y + 46) > 62,
+          far: s < hits[0] ? hypot(m.x - 36, m.y + 46) > 62 : resident.aim.far, // once she is at it, she is at it
         };
       const { x: dx, y: dy } = resident.aim,
         a = strike(
@@ -188,6 +189,7 @@ export function perform(resident: Resident, q: Pose) {
       q.pupil = 1;
       q.twitch = 1;
       q.wave = 0.14;
+      if (marla) q.roll = up * 0.16 * dir;
       if (n !== resident.pulls) {
         resident.pulls = n;
         if (j(t))
@@ -623,12 +625,19 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "hero": {
-      const up = ease((t - 0.42) / 0.36);
+      // Manuka knew it. Marla is as surprised as everybody else
+      const up = ease((t - (marla ? 0.95 : 0.42)) / 0.36),
+        luck = marla ? ease((t - 0.2) / 0.1) * (1 - up) : 0;
       q.headY += (1 - up) * 13;
       q.headX -= (1 - up) * 2;
       q.pitch = -0.4 + up * 0.55;
       q.yaw = (0.6 - up * 0.45) * dir;
-      q.wink = ease((t - 0.78) / 0.12) * 0.64;
+      if (!marla) q.wink = ease((t - 0.78) / 0.12) * 0.64;
+      else if (luck) {
+        q.pitch += luck * 0.42;
+        q.yaw = mix(q.yaw, 0.35 * sin(t * 9) * dir, luck);
+        Object.assign(q, faceOf("startled", true), { wide: 0.3, lid: 0 });
+      } else if (t > 1) q.tongue = 0.45;
       // and then all of her stands up out of it, chest first, as tall as she goes
       q.hipX = mix(q.hipX, -19, up);
       q.hipY = mix(q.hipY + 3, -34, up);
@@ -653,7 +662,7 @@ export function perform(resident: Resident, q: Pose) {
       q.gazeX = 0.3 * dir;
       break;
     case "peer": {
-      const n = resident.turn(t, resident.marla ? 1.25 : 0.95),
+      const n = resident.turn(t, marla ? 1.25 : 0.95),
         to =
           [0.6, 1, 0, 0.45, 0.8, 0.2][
             (n * (resident.luck < 0.5 ? 1 : 5) + Math.floor(resident.luck * 12)) % 6
@@ -676,7 +685,8 @@ export function perform(resident: Resident, q: Pose) {
         from = 1.5 + resident.dice(1) * 0.9,
         w = nap
           ? 0
-          : ease((t - from) / 0.5) * (1 - ease((t - from - 1.7 - resident.dice(2) * 1.1) / 0.7)),
+          : ease((t - from) / 0.5) *
+            (1 - ease((t - from - (marla ? 2.4 : 1.4) - resident.dice(2) * 1.1) / 0.7)), // Marla forgets to roll back
         k = sin((t - from) * (3.1 + resident.dice(3))) * w,
         slow = sin(t * 1.3) * (nap ? 0.5 : 1);
       // round onto her back, paws in the air and curled up, a wriggle, and over onto her side again
@@ -777,18 +787,25 @@ export function perform(resident: Resident, q: Pose) {
       break;
     case "groom": {
       // a paw, then the face with it. or the chest. or that one spot on her side
-      const turn = Math.floor(t / 4.6),
-        u = t % 4.6,
+      const long = marla ? 6.1 : 4.6,
+        turn = Math.floor(t / long),
+        u = t % long,
         kind = turn ? resident.dice(turn) : resident.variant,
+        // Marla forgets what she was doing, every time, with her tongue out. Manuka looks who is watching
+        at = marla ? 2.55 : 3.5,
+        gone = marla ? 1.5 : 0.85,
         stop =
-          resident.dice(turn + 9) < 0.6 ? ease((u - 3.5) / 0.15) * (1 - ease((u - 4.35) / 0.2)) : 0,
-        k = sin(t * 7.2) * (1 - stop),
+          marla || resident.dice(turn + 9) < 0.5
+            ? ease((u - at) / 0.15) * (1 - ease((u - at - gone) / 0.2))
+            : 0,
+        busy = marla ? min(u, at) + max(0, u - at - gone) : u, // her paw stays where it was
+        k = sin(busy * (marla ? 6.2 : 8.4)) * (1 - stop),
         l = max(0, k);
       q.tongue = l > 0.1 ? 0.5 + l * 0.6 : 0;
       q.happy = q.open = 0;
       if (kind < 0.5) {
         // a few licks, and then round behind her ear and down over her eye to her nose, further back every time
-        const s = t % 3.9,
+        const s = busy % 3.9,
           c = (s - 1.75) / 0.62,
           n = min(2, max(0, Math.floor(c))),
           go = c - n,
@@ -835,12 +852,16 @@ export function perform(resident: Resident, q: Pose) {
       }
       if (stop) {
         q.open = stop > 0.5 ? 1 : 0;
-        q.tongue = 0.42;
-        q.headY -= stop * 7;
-        q.pitch = mix(q.pitch, 0.04, stop);
-        q.yaw = mix(q.yaw, (resident.dice(turn + 5) - 0.3) * dir, stop);
-        q.roll *= 1 - stop;
-      } // what was that. and her tongue is still out
+        q.tongue = marla ? 0.45 : 0;
+        q.headY -= stop * (marla ? 4 : 7);
+        q.pitch = mix(q.pitch, marla ? 0.16 : 0.04, stop);
+        q.yaw = mix(q.yaw, marla ? 0.2 * dir : (resident.dice(turn + 5) - 0.3) * dir, stop);
+        q.roll = mix(q.roll, marla ? 0.2 * dir : 0, stop);
+        if (marla) {
+          q.gazeX = 0.5 * dir;
+          q.gazeY = 0.7;
+        } else q.sly = 0.4 * stop;
+      }
       break;
     }
     case "wash": {
@@ -866,7 +887,7 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "knead": {
       // one, and two, and press. the letter feels it
-      const w = t * 1.15,
+      const w = t * (marla ? 0.95 : 1.3), // both of them mean it. one of them is in a hurry
         n = Math.floor(w * 2 - 0.8) + 1,
         near = n % 2 === 1,
         paw = (v: number) => {
@@ -945,7 +966,7 @@ export function perform(resident: Resident, q: Pose) {
       // all the way up, and then the whole cat hangs off it and pulls. Every pull leaves a mark.
       const k = sin(t * 6.4),
         up = resident.act === "scratch",
-        w = t * 1.02,
+        w = t * (marla ? 0.84 : 1.12),
         n = Math.floor((w - 0.32) * 2),
         paw = (v: number) => {
           const c = v % 1;
@@ -1036,7 +1057,7 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "wiggle": {
       const back = ease((t - resident.until + 0.17) / 0.13),
-        k = sin(t * (resident.marla ? 12 : 18)) * (1 - back) * (resident.marla ? 1.35 : 1),
+        k = sin(t * (marla ? 12 : 18)) * (1 - back) * (marla ? 1.35 : 1),
         slow = ease(t / 0.3);
       q.hipX += k * 2.8 - slow * 2 - back * 5;
       q.hipY += -5 * slow - abs(k) * 1.6 + back * 8;
@@ -1164,18 +1185,23 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "yawn": {
       const k = ease(t / 0.8) * (1 - ease((t - resident.until + 0.55) / 0.4));
-      q.jaw = k * 2.2;
+      q.jaw = k * (marla ? 1.35 : 2.4);
       q.open = 1 - min(1, k * 1.6);
       q.happy = k > 0.5 ? 1 : 0;
-      q.pitch = k * 0.62;
+      q.pitch = k * (marla ? 0.34 : 0.7);
+      q.roll = marla ? k * 0.2 * dir : 0;
       q.headY -= k * 3;
       q.headX -= k * 3;
       q.chestY -= k * 3;
       q.earL = q.earR = k * 0.85;
       q.fnX += k * 4;
       if (t > resident.until - 0.35) q.tongue = 0.6;
+      if (k > 0.9 && !marla && resident.pulls !== -3) {
+        resident.pulls = -3;
+        world.fx.bzz(resident.x + dir * 62 * size, resident.y - 74 * size, size, "mraaa");
+      }
       break;
-    } // all the way
+    } // all the way. everybody has to know how tired Manuka is
     case "hang": {
       // from behind: two paws on the edge, the rest of her kicking at nothing. one paw slips. a pull that is not enough. and then everything she has
       const slip = track(t, 0.62, 0, 0.72, 1, 0.98, 1, 1.1, 0),
@@ -1392,7 +1418,7 @@ export function perform(resident: Resident, q: Pose) {
       q.chestY += (1 - min(1, k)) * 7;
       q.hipX += t < 2.5 ? sin(t * 44) * 0.5 : 0;
       const scared = ease(t / 0.08) * (1 - ease((t - 3.7) / 0.6)),
-        hiss = ease((t - 0.2) / 0.1) * (1 - ease((t - 2.1) / 0.4));
+        hiss = ease((t - 0.2) / 0.1) * (1 - ease((t - (marla ? 0.5 : 2.1)) / 0.4)) * (marla ? 0.5 : 1);
       q.wide = 0.5 * scared;
       q.pupil = mix(0.85, 0.34, scared);
       q.open = 1;
@@ -1400,9 +1426,10 @@ export function perform(resident: Resident, q: Pose) {
       q.pitch = mix(0, 0.04, scared);
       q.yaw = 0.42 * dir;
       q.gazeX = 0.2 * dir; // not a cute face. this is the last face a vacuum cleaner ever saw. it outlasts the fur
-      if (hiss > 0.5 && resident.pulls !== -3) {
+      if (hiss > 0.45 && resident.pulls !== -3) {
         resident.pulls = -3;
-        world.fx.bzz(resident.x + dir * 86 * size, resident.y - 44 * size, size, "hsss"); // in front of her mouth, under the "!"
+        const [k, say] = marla ? [0.7, "mip"] : [1, "hsss"]; // she did try
+        world.fx.bzz(resident.x + dir * 86 * size, resident.y - 44 * size, size * k, say); // in front of her mouth, under the "!"
       }
       break;
     }

@@ -174,6 +174,7 @@ export function buzz(home: Household, dt: number) {
     } // that is it. that is the one
     if (
       !c.busy &&
+      c.act !== "bat" &&
       side < 100 * c.size &&
       above > 40 * c.size &&
       above < 230 * c.size &&
@@ -190,8 +191,10 @@ export function batAt({ fly: f }: Household, c: Resident, then?: () => void) {
   c.face(side);
   c.chatter = 0;
   c.do("bat", 1.95, then);
-  f.lure(c.x + side * between(34, 50) * c.size, c.y - between(52, 80) * c.size, 0.74, () =>
-    f.dodge(c.x, c.size),
+  const x = c.x + side * between(36, 48) * c.size,
+    y = c.y - between(50, 74) * c.size;
+  f.lure(x, y, 0.5, () =>
+    f.lure(x + side * 3, y - 5, c.marla ? 0.68 : 0.24, () => f.dodge(c.x, c.size)),
   );
 }
 
