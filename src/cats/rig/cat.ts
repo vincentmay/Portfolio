@@ -6,6 +6,7 @@
  * round it, and head.ts draws her face on top.
  * Units: a standing cat is about 100 tall. y = 0 is the ground, up is negative.
  */
+import { hackles } from "./hackles";
 import { type Pose, poses, rest, type Shape } from "./poses";
 import { Pencil, type Pt } from "./pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
@@ -352,6 +353,7 @@ export class Cat {
       held = [from, clay.corners];
     }
     if (halo) shoot([all], { halo: rgb(this.look.paper) });
+    if (p.puff > 0.12) hackles(this, c, bones, tail, shot.coat);
     if (this.prop === "under") hold();
     if (this.cover || this.prop === "mid") {
       shoot([cuts.far]);

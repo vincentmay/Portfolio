@@ -230,24 +230,24 @@ export function scramble(
   then: () => void = () => resident.do("front", between(1.5, 3)),
   from?: number,
 ) {
-  // in one long leap from below the window, and she only just gets hold of its front, her
-  // back to you. Or out of the water at `from`, just under the edge she fell off, back to
-  // where she was, already reaching for it
+  // in one long leap straight up from below the window, her back to you and both arms up already,
+  // and she only just gets hold of it. Or out of the water at `from`, just under the edge she
+  // fell off, back to where she was
   const at = resident.along,
     water = from !== undefined,
     { size } = resident;
   place(resident, el);
   if (water) resident.along = at;
-  if (water) Object.assign(resident.cat.pose, poses.hang, reachUp);
+  Object.assign(resident.cat.pose, poses.hang, reachUp);
   const l = ledge(el),
     { along } = resident;
-  resident.x = l.left + along - resident.cat.facing * (water ? between(10, 60) : between(70, 140)) * size;
+  resident.x = l.left + along - resident.cat.facing * between(6, 24) * size;
   resident.y = from ?? max(view.y + view.h, l.y + 200 * size) + 90 * size;
   resident.was = { x: resident.x, y: resident.y };
   resident.errand = then;
   leap(resident, el, "front", along, true, true, 0.5);
   if (resident.flight)
-    Object.assign(resident.flight, { short: true, grab: water ? 1 : 2, low: GRAB * size });
+    Object.assign(resident.flight, { short: true, grab: 1, low: GRAB * size });
 }
 
 /** Further down the page, where nobody has looked yet: she is already hanging there when you arrive, and has been for a while. */
@@ -311,7 +311,7 @@ export function drop(resident: Resident, el: HTMLElement, aside = false) {
 
 /** She comes up with her back to you, turns round, and needs a moment. */
 export function climbUp(resident: Resident, then: () => void) {
-  resident.do("hang", 1.4, () => {
+  resident.do("hang", 2.5, () => {
     resident.phi = -PI / 2 + resident.cat.facing * 0.06;
     resident.dent(-4);
     resident.do("sit", 1.1, () => resident.do("phew", 2.1, then));

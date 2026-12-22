@@ -235,8 +235,10 @@ export function skeleton(cat: Cat): Bones {
       raised = mix(clamp01((-Y - 11) / 34) * (1 - lie), clamp01((-Y - 3) / 8), sq),
       hangs = clamp01((Y - 2) / 5) * (1 - sq),
       loose = cat.loose[near ? 0 : 1];
+    // facing you, a paw up at her face is in front of it
+    const face = sq * clamp01((-Y - 40) / 18) * clamp01((30 - abs(X)) / 8);
     let F = blend(
-      round4(lift(X, Y, deep(mix(12, 20, raised), 13, 5), z * m * side), right ? 0 : 0.5),
+      round4(lift(X, Y, deep(mix(12, 20, raised) + 15 * face, 13, 5), z * m * side), right ? 0 : 0.5),
       rolling(chest, leads, X, Y, z * side),
       clamp01(p.lie * 6),
     );

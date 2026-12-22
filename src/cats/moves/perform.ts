@@ -1324,14 +1324,9 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "big": {
+      // she came down like this, or she makes herself big where she is. Once, all the way up: then she
+      // stands there, very large, and hopes it was convincing
       const flew = resident.landed < t + 0.1;
-      {
-        const h = sin(clamp((t - 1.1) / 0.2, 0, 1) * PI) * 7;
-        if (h > 0 && flew)
-          for (const key of ["hipY", "chestY", "headY", "fnY", "ffY", "hnY", "hfY"] as const)
-            q[key] -= h;
-        if (t >= 1.3 && t - resident.step < 1.3 && flew) resident.squashV = -3;
-      } // one stiff little bounce on the spot, all four legs at once. her feet stay where they landed // once, all the way up. then she stands there, very large, and hopes it was convincing.
       const up = max(flew ? 0.7 : 0, ease(t / 0.16)),
         down = 1 - ease((t - 2.5) / 1),
         k = up * down * (1 + Math.exp(-t * 6) * sin(t * 20) * 0.25);

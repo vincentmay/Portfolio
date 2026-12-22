@@ -11,10 +11,9 @@ import {
   blend,
   type Clay,
   cross,
-  dot,
   far,
   mul,
-  type Patch,
+
   type Ring,
   square,
   sub,
@@ -22,7 +21,7 @@ import {
   type V3,
 } from "./solid";
 
-const { min, max, PI, atan2, abs, sin } = Math;
+const { min, max, PI, sin } = Math;
 
 /** Where each part of her starts and ends in the clay. */
 export type Cuts = {
@@ -83,81 +82,6 @@ function closed(rings: Ring[], k = 0.9): Ring[] {
   return [...end(rings[0], rings[1], -1), ...rings, ...end(rings[n - 1], rings[n - 2], 1)];
 }
 
-/**
- * Fur standing on end: a row of tufts down the edge of her, wherever her edge is from where you
- * look, each one a small leaf that leans the way her fur grows. `way` is which way that is along
- * the rings, `both` for a tail with an edge on either side; her back has one, on top.
- */
-function bristle(
-  clay: Clay,
-  rings: Ring[],
-  view: V3,
-  {
-    patch,
-    id,
-    long,
-    gap,
-    way,
-    both,
-  }: { patch: Patch; id: number; long: number; gap: number; way: 1 | -1; both: boolean },
-) {
-  const walked = [0];
-  for (let i = 1; i < rings.length; i++) walked.push(walked[i - 1] + far(rings[i].at, rings[i - 1].at));
-  const total = walked[walked.length - 1],
-    n = max(1, Math.round(total / gap));
-  let last: V3 = [0, -1, 0];
-  const leaf = (from: V3, out: V3, lean: V3, size: number, fat: number, u: number, round: number) => {
-    const line = [0, 0.3, 0.65, 1].map((t, i): [V3, number, number] => [
-      add(add(from, out, size * t), lean, size * (0.3 * t + 0.7 * t * t)),
-      fat * [1, 0.84, 0.46, 0.02][i],
-      1,
-    ]);
-    const [x, y, w, h] = patch;
-    clay.tube(wrapped(line, view), 6, {
-      // the fur of the place it grows out of
-      patch: [x + w * max(0.01, min(0.94, u)), y + h * max(0.02, min(0.94, round)), w * 0.05, h * 0.06],
-      id,
-      grows: (t) => t * 2.4 - 0.7,
-    });
-  };
-  for (const side of both ? [-1, 1] : [0])
-    for (let k = 0, i = 0; k < n; k++) {
-      const d = ((k + (side > 0 ? 0.5 : 0) + 0.3) / n) * total;
-      if (d >= total) break;
-      while (walked[i + 1] < d) i++;
-      const a = rings[i],
-        b = rings[i + 1],
-        t = (d - walked[i]) / (walked[i + 1] - walked[i] || 1),
-        at = blend(a.at, b.at, t),
-        along = unit(sub(b.at, a.at)),
-        edge = cross(along, view);
-      // seen end on it has no edge to speak of, and keeps the one it had
-      last = Math.hypot(...edge) > 0.2 ? unit(edge) : square(last, along);
-      const out = mul(last, side || (last[1] > 0 ? -1 : 1)),
-        c = dot(out, a.up),
-        s = dot(out, a.out),
-        [top, wide] = [mix(a.top, b.top, t) - 1.2, mix(a.wide, b.wide, t) - 1.2],
-        // the outermost place of an oval is not straight out from its middle
-        r = Math.hypot(top * c, wide * s) || 1,
-        size = long * (0.86 + 0.28 * abs(sin(k * 7.3 + side * 2))) * min(1, r / 5);
-      leaf(
-        add(add(at, a.up, (top * top * c) / r), a.out, (wide * wide * s) / r),
-        out,
-        mul(along, way * 0.9),
-        size,
-        min(gap * 0.76, r * 0.7),
-        d / total,
-        (atan2(s, c) + PI) / (2 * PI),
-      );
-    }
-  if (!both) return;
-  // and a few more out of the very end of it
-  const e = rings[rings.length - 1],
-    end = unit(sub(e.at, rings[rings.length - 2].at));
-  for (const a of [-0.8, 0.8, 0])
-    leaf(add(e.at, last, a * 3.4), unit(add(end, last, a)), [0, 0, 0], long * 1.15, gap * 0.6, 0.97, 0.5);
-}
-
 /** Half a ball in rows of rings: out of her, along the bone and up, and where that is on a round patch. */
 const DOME = Array.from({ length: 9 * 25 }, (_, k): [number, number, number, number, number] => {
   const i = Math.floor(k / 25),
@@ -176,8 +100,6 @@ const DOME = Array.from({ length: 9 * 25 }, (_, k): [number, number, number, num
 export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: number): Cuts {
   const { pose: p, build } = cat,
     fat = build.limb,
-    bristles = p.puff > 0.15 ? 6 * p.puff : 0,
-    view: V3 = [Math.sin(bones.phi), 0, Math.cos(bones.phi)],
     start = () => clay.corners;
   const leg = (l: Leg) => {
     const side = l.right ? 1 : -1,
@@ -278,23 +200,11 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
     patch: patches.trunk,
     id: 1,
     floor,
-    // her tufts grow out of her back: no line between the two
-    grows: bristles ? (_, round) => abs(round - 0.5) * 8 - 1 : undefined,
   });
   clay.tube(bones.neck, 16, { patch: patches.neck, id: 2 });
   putOn(cat, clay, "trunk", bones.trunk, 24, { patch: patches.trunk, id: 1, floor });
   putOn(cat, clay, "neck", bones.neck, 16, { patch: patches.neck, id: 2 });
   hangTie(cat, clay, bones, floor);
-  if (bristles)
-    // not through her clothes
-    bristle(clay, bones.trunk.slice(4, cat.dressed ? 10 : -5), view, {
-      patch: patches.trunk,
-      id: 1,
-      long: bristles * 0.72,
-      gap: 3.3,
-      way: -1,
-      both: false,
-    });
   cuts.body = [at, start()];
   at = start();
   for (const l of bones.legs) if (l.right === near) leg(l);
@@ -303,20 +213,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
   if (p.stow < 0.985) {
     const r = girth(cat),
       rings = wrapped(tail.map((q, i) => [q, r[i], 1]), [0, -1, 0.2]);
-    clay.tube(closed(rings), 12, {
-      patch: patches.tail,
-      id: 13,
-      grows: bristles ? () => 0 : undefined,
-    });
-    if (bristles)
-      bristle(clay, rings.slice(2), view, {
-        patch: patches.tail,
-        id: 13,
-        long: bristles,
-        gap: 5.2,
-        way: 1,
-        both: true,
-      });
+    clay.tube(closed(rings), 12, { patch: patches.tail, id: 13 });
   }
   cuts.tail = [at, start()];
   Object.assign(cuts, head(cat, clay, bones.head, bones.phi));

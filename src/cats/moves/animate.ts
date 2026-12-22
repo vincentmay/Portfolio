@@ -687,6 +687,8 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       p[key] = q[key];
       continue;
     }
+    // with her back to you she turns round from there, not to the front and back again
+    if (key === "back" && q.square < 0.5 && q.back < p.back && p.square > 0.04) continue;
     if (aim) r = quick ? 13 : marla ? 8 : 11;
     else if (key === "gazeX" || key === "gazeY") r = marla ? 24 : 34;
     else if (springy.has(key))
@@ -804,7 +806,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.phi = to + (x + m) * e;
     resident.phiV = (resident.phiV - w * m) * e;
     // facing you, neither side is further than the other: she goes straight to the one she wants
-    if (p.square > 0.6) {
+    if (p.square > 0.6 && p.back < 0.5) {
       resident.phi = to;
       resident.phiV = 0;
     }
