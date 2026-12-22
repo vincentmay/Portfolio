@@ -61,8 +61,8 @@ export function drawTongue(cat: Cat, k: Pencil, x: number, y: number, above = 0)
 }
 
 // --------------------------------------------------------------- her face
-/** Her face, on a head whose middle is at (x, y): eyes, nose, mouth and whiskers. Seen from `above`, in radians. */
-export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
+/** Her face, on a head whose middle is at (x, y): eyes, nose, mouth and whiskers. Seen from `above`, in radians. Gives back where the eyes are that show. */
+export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): Pt[] {
   const { pose: p, look, build, coat, ink } = cat,
     calico = coat === "calico",
     ctx = k.c,
@@ -83,13 +83,16 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
   };
   /** Round the other side of her head. */
   const gone = (lon: number, lat: number) => turned(cat, out(lon, lat))[2] < 0.04;
-  if (cos(yaw) < -0.3) return;
+  const eyes: Pt[] = [];
+  if (cos(yaw) < -0.3) return eyes;
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(p.roll);
   // Eyes. Lids only ever come down evenly, so nobody looks cross.
   for (const side of [-1, 1]) {
     if (cos(yaw + side * build.gap * rad) < 0.16) continue;
+    const [ex, ey] = place(side * build.gap, 1);
+    eyes.push([x + ex * cos(p.roll) - ey * sin(p.roll), y + ex * sin(p.roll) + ey * cos(p.roll)]);
     const peeking = p.one > 0.3 && side === (yaw >= 0 ? 1 : -1),
       lon = side * build.gap,
       lat = 1,
@@ -115,9 +118,13 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
         ctx.stroke(q);
       }
       if (hot > 0.05) {
-        ctx.globalAlpha = hot * 0.5;
-        ctx.fillStyle = LASER;
-        ctx.fill(poly(ring({ lon, lat, a: a * 1.9, b: tall * 1.7 }, 18)));
+        const glow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 19);
+        glow.addColorStop(0, "#ffb347");
+        glow.addColorStop(0.45, "#e2563c70");
+        glow.addColorStop(1, "#e2563c00");
+        ctx.globalAlpha = hot;
+        ctx.fillStyle = glow;
+        ctx.fillRect(ex - 19, ey - 19, 38, 38);
         ctx.globalAlpha = 1;
       } // it glows through the fur
       ctx.fillStyle = p.wide > 0.5 ? look.paper : ink.eye;
@@ -127,7 +134,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
         ctx.fillStyle = LASER;
         ctx.fill(q);
         ctx.fillStyle = "#fff4d8";
-        ctx.fill(poly(ring({ lon, lat, a: a * 0.5, b: tall * 0.5 }, 14)));
+        ctx.fill(poly(ring({ lon, lat, a: a * 0.72, b: tall * 0.72 }, 14)));
         ctx.globalAlpha = 1;
       }
       const slit = clamp01((0.62 - p.pupil) * 5) * clamp01(1 - p.wide * 3),
@@ -264,7 +271,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
 
   if (cos(yaw) < 0.12) {
     ctx.restore();
-    return;
+    return eyes;
   }
   // Nose, and a mouth that turns up at the ends
   const up = p.nose * 2.2,
@@ -317,19 +324,19 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
       );
       k.line([place(14, -22), place(18, -25)], 1.2, look.lead, { passes: 1, wobble: 0.1 });
       ctx.restore();
-      return;
+      return eyes;
     } // she has a plan
     if (p.lock > 0.5) {
       k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
       k.line([place(-8, -35), place(0, -33), place(8, -35)], 1.5, look.lead, { wobble: 0.15 });
       ctx.restore();
-      return;
+      return eyes;
     }
     if (p.sly > 0.4 || p.fan < -0.22) {
       k.line([place(0, -25), place(0, -33)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
       k.line([place(-9, -36), place(0, -33.5), place(9, -35.5)], 1.4, look.lead, { wobble: 0.2 });
       ctx.restore();
-      return;
+      return eyes;
     } // not amused
     k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
     k.line(
@@ -356,4 +363,5 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
     );
   }
   ctx.restore();
+  return eyes;
 }

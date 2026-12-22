@@ -219,7 +219,7 @@ const groups: [string, Entry[]][] = [
       {
         name: "laser",
         note: "Rare, after the fly got away",
-        who: "both",
+        who: "manuka",
         at: "crest",
         play: (h, c) => {
           h.fly.start(cats().flyMark(h, c), false);

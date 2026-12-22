@@ -3,13 +3,13 @@ import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { calm } from "../device";
 import { view } from "../../lib/view";
-import { CHARGE, crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
-import { between, clamp, ease, mix } from "../motion";
+import { crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
+import { between, ease } from "../motion";
 import { fright } from "../moves/zoom";
 import { footing } from "../mind/decide";
-import { kindOf, spot } from "../ledges";
+import { kindOf, ledge, spot } from "../ledges";
 
-const { random, max, min, abs, sign } = Math;
+const { random, max, min, abs, sign, sin, hypot } = Math;
 
 /** Something a laser can knock over, where it is in the document. */
 export type Target = {
@@ -44,9 +44,7 @@ export function fireLaser(home: Household, c: Resident): boolean {
     t: 0,
     glare: 0,
     firing: false,
-    a0: 0,
-    a1: 0,
-    beat: -1,
+    power: 0,
     tick: 0,
     boomed: false,
     hit: new Set(),
@@ -61,12 +59,14 @@ export function fireLaser(home: Household, c: Resident): boolean {
   return true;
 }
 
-/** Where the beam comes out. Roughly between her eyes, a little forward. */
-export function eyesOf(c: Resident) {
-  const p = c.cat.pose,
-    s = c.size,
-    d = c.cat.facing;
-  return { x: c.x + (p.headX + 7) * d * s, y: c.y + (p.headY + 3) * s };
+/** Seconds until it goes off, and how long it burns. */
+const CHARGE = 0.8,
+  BURN = 0.9;
+
+/** Where her eyes are, in the document. */
+function eyesOf(c: Resident): [number, number][] {
+  const { eyes, facing } = c.cat;
+  return (eyes.length ? eyes : [[facing * 30, -70]]).map(([x, y]) => [c.x + x * c.size, c.y + y * c.size]);
 }
 
 export function zapping(home: Household, dt: number) {
@@ -75,18 +75,20 @@ export function zapping(home: Household, dt: number) {
   const { c } = z,
     f = home.fly,
     s = c.size,
-    o = eyesOf(c),
+    d = c.cat.facing,
+    eyes = eyesOf(c),
+    [ox, oy] = eyes[0],
     m = c.other;
   if (c.act !== "laser" || c.mode !== "ground") return unzap(home, false); // somebody picked her up. lucky fly
-  if (!(z.firing && home.impact.running)) z.t += dt;
-  const t = z.t; // time stops for the impact frames
+  c.watch = { x: f.x, y: f.y, t: 0.3 };
+  if (z.firing && home.impact.running) return; // time stops for the impact frames
+  const t = (z.t += dt);
   if (t < CHARGE) {
     // charging
-    z.glare = ease(t / CHARGE);
-    c.watch = { x: f.x, y: f.y, t: 0.3 };
-    if ((z.tick -= dt) < 0) {
+    z.glare = ease((t - 0.15) / (CHARGE - 0.15));
+    if ((z.tick -= dt) < 0 && t > 0.15) {
       z.tick = 0.09;
-      home.fx.charge(o.x, o.y, s);
+      home.fx.charge(ox, oy, s);
     }
     if (m.visible && t > 0.3 && m.watch) m.watch = { x: c.x, y: c.y - 60 * m.size, t: 0.4 };
     return;
@@ -95,16 +97,11 @@ export function zapping(home: Household, dt: number) {
     // and there it goes
     z.firing = true;
     z.glare = 1;
-    const aim = Math.atan2(f.y - o.y, f.x - o.x),
-      side = random() < 0.5 ? 1 : -1;
-    z.a0 = aim - side * 0.035;
-    z.a1 = aim + side * 0.015; // a small sweep: the scar is as wide as the sweep, far away
-    z.beam = home.fx.beam(o.x, o.y, s);
+    z.beams = home.fx.beams(s);
     z.things = targets(home, c);
     home.slam(c, 150);
     c.dent(-9);
     c.yell = 0.4;
-    z.scar = home.fx.scar(beamLength(o.x, o.y, Math.cos(aim), Math.sin(aim)) + 260, s);
     if (m.visible && m.mode !== "away") {
       m.aghast = 3;
       m.dent(-7);
@@ -118,78 +115,83 @@ export function zapping(home: Household, dt: number) {
         }
       }, 3100);
     } // what. just. happened
+    return;
   }
   const u = t - CHARGE,
-    k = clamp(u / 0.75, 0, 1),
-    a = mix(z.a0, z.a1, ease(k)),
-    power = u < 0.06 ? u / 0.06 : u < 0.8 ? 1 : max(0, 1 - (u - 0.8) / 0.22),
-    dx = Math.cos(a),
-    dy = Math.sin(a),
-    L = beamLength(o.x, o.y, dx, dy),
-    pad = 13 * s * power + 6;
-  z.beam!.aim(o.x, o.y, a, L, max(0.03, power), dt);
-  c.watch = { x: o.x + dx * 300, y: o.y + dy * 300, t: 0.3 };
-  if (m.aghast > 0) m.watch = { x: o.x + dx * min(L, 400), y: o.y + dy * min(L, 400), t: 0.3 };
-  if (power > 0.4) {
-    z.scar?.cut(o.x, o.y, a);
-    const off = (x: number, y: number) => {
-        const u = (x - o.x) * dx + (y - o.y) * dy;
-        return u < 0 || u > L ? 1e9 : abs((x - o.x) * dy - (y - o.y) * dx);
+    end = u - BURN;
+  // it comes all at once, and goes with a splutter
+  z.power = min(1, u / 0.05) * (end < 0 ? 1 : max(0, 1 - end / 0.3) * (sin(end * 70) > 0 ? 1 : 0.35));
+  z.glare = max(z.power, 1 - max(0, end) / 0.4);
+  if (end < 0.3) z.beams!.aim(eyes, f, z.power, dt);
+  else if (z.beams) {
+    // out. a little smoke, and she does not move
+    z.beams.remove();
+    z.beams = undefined;
+    for (const [i, [x, y]] of eyes.entries()) for (const wait of [0, 620]) home.fx.wisp(x, y - 5 * s, s, wait + i * 180);
+  }
+  const dx = f.x - ox,
+    dy = f.y - oy,
+    L = hypot(dx, dy) || 1,
+    pad = 13 * s;
+  if (z.power > 0.4) {
+    // it pushes back
+    const edge = 26 * s,
+      to = c.along - d * 30 * s * dt;
+    if (to > edge && to < ledge(c.perch!).width - edge) c.along = to;
+    if ((z.tick -= dt) < 0) {
+      z.tick = 0.16;
+      home.fx.puff(c.x - d * 20 * s, c.y, s * 0.5, d);
+    }
+    const near = (x: number, y: number, far: number) => {
+        const v = ((x - ox) * dx + (y - oy) * dy) / L;
+        return v > 0 && v < L && abs((x - ox) * dy - (y - oy) * dx) / L < pad + far * s;
       },
-      d = sign(dx) || c.cat.facing,
       once = (key: object, then: () => void) => {
-        if (!z.hit.has(key)) {
-          z.hit.add(key);
-          then();
-        }
+        if (z.hit.has(key)) return;
+        z.hit.add(key);
+        then();
       };
-    if (!z.boomed && (off(f.x, f.y) < pad + 12 || k > 0.85)) {
-      z.boomed = true;
-      home.fx.boom(f.x, f.y, s);
-      f.vanish();
-    } // gone
+    if (!z.boomed && u > BURN * 0.55) finish(home); // gone
     for (const q of z.things)
-      if (!q.done && crosses(q, o.x, o.y, dx, dy, L, pad)) {
+      if (!q.done && crosses(q, ox, oy, dx / L, dy / L, L, pad)) {
         q.done = true;
-        q.hit(d);
+        q.hit(sign(dx) || d);
       }
-    const toy = home.toy;
-    if (toy.visible && off(toy.x, toy.y - 14) < pad + 24 * s)
+    const { toy, star } = home;
+    if (toy.visible && near(toy.x, toy.y - 14, 24))
       once(toy, () => {
         toy.thrown = false;
-        toy.fall(toy.x, toy.y - 10, dx * 900, -520 + dy * 300);
+        toy.fall(toy.x, toy.y - 10, (dx / L) * 900, -520 + (dy / L) * 300);
       });
-    const star = home.star;
     if (star) {
       const at = star.at();
-      if (off(at.x, at.y) < pad + 30 * s) once(star, () => star.hit(d * 2.6));
+      if (near(at.x, at.y, 30)) once(star, () => star.hit(d * 2.6));
     }
-    if (m.mode === "ground" && off(m.x, m.y - 40 * m.size) < pad + 34 * m.size)
-      once(m, () => fright(m, o.x)); // not her. NOT HER
+    if (m.mode === "ground" && near(m.x, m.y - 40 * m.size, 34)) once(m, () => fright(m, ox)); // not her. NOT HER
   }
-  if (u > 1.1) unzap(home, true);
+  if (end > 1.15) unzap(home, true);
 }
 
-/** Lights off. A little smoke. Did you see that. */
+/** That was the fly. */
+function finish(home: Household) {
+  const { fly: f, zap: z } = home;
+  z!.boomed = true;
+  home.fx.boom(f.x, f.y, z!.c.size);
+  home.fx.ash(f.x, f.y, 16, 10, z!.c.cat.facing);
+  f.vanish();
+}
+
+/** Lights off. Did you see that. */
 export function unzap(home: Household, done: boolean) {
   const z = home.zap;
   if (!z) return;
   home.zap = undefined;
-  z.beam?.remove();
-  const { c } = z,
-    s = c.size,
-    o = eyesOf(c);
-  z.scar?.heal();
+  z.beams?.remove();
+  const { c } = z;
   if (!done) {
-    home.fly.wake();
+    if (!z.boomed) home.fly.wake();
     return;
   }
-  if (!z.boomed) {
-    home.fx.boom(home.fly.x, home.fly.y, s);
-    home.fly.vanish();
-  }
-  home.fx.puff(o.x, o.y - 6 * s, s * 0.5, -c.cat.facing);
-  setTimeout(() => home.fx.puff(o.x, o.y - 14 * s, s * 0.4), 260);
   c.do("shake", 0.8, () => {
     c.aghast = 1.5;
     c.do("front", 1.5, () => {
@@ -197,20 +199,6 @@ export function unzap(home: Household, done: boolean) {
       c.do("sit", 1.6, () => c.do("groom", 3.2, () => footing(home, c)));
     });
   }); // ...was that her
-}
-
-/** How far a beam goes from here before it leaves the window. */
-export function beamLength(x: number, y: number, dx: number, dy: number) {
-  let t = 4000;
-  const l = view.x - 40,
-    r = view.x + view.w + 40,
-    top = view.y - 40,
-    b = view.y + view.h + 40;
-  if (dx > 1e-3) t = min(t, (r - x) / dx);
-  else if (dx < -1e-3) t = min(t, (l - x) / dx);
-  if (dy > 1e-3) t = min(t, (b - y) / dy);
-  else if (dy < -1e-3) t = min(t, (top - y) / dy);
-  return max(60, t);
 }
 
 /** Whether a beam crosses a box, padded by its width. */

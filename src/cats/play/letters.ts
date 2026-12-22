@@ -14,8 +14,7 @@ import { goTo, leap, walk } from "../moves/travel";
 const { random, abs, max, sign, PI, sin, min } = Math;
 
 /** How she gets a letter over the edge, second by second: her paw on it or not, her eyes on you or not, and how many degrees that makes. */
-export const SHOVE = 4.9,
-  CHARGE = 0.6;
+export const SHOVE = 4.9;
 
 export const shove = (at: number) => {
   const t = at * 1.4, // the same three pushes, without the wait

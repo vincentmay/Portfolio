@@ -544,27 +544,38 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "laser": {
-      // feet apart, ears back, and her eyes are not eyes any more
+      // very still. then she sinks back on her haunches and something in there winds up, and it goes off
+      // and pushes her backwards with all four feet dug in
       const z = world.zap,
         k = z?.c === resident ? z.glare : 0,
-        firing = !!z?.firing && z.c === resident;
+        firing = !!z?.firing && z.c === resident,
+        on = firing ? z.power : 0,
+        wind = firing ? 0 : ease((t - 0.2) / 0.5);
       q.glare = k;
       q.open = 1;
-      q.lock = 0.5 * k;
-      q.earL = q.earR = 0.8 * k;
-      q.puff = firing ? 0.9 : 0.35 * k;
-      q.hipY += 3 * k;
-      q.chestY += 4 * k;
-      q.fnX += 6;
-      q.ffX += 3;
-      q.hnX -= 6;
-      q.tail = 1.8;
+      q.lock = 0.3 + 0.3 * wind;
+      q.earL = q.earR = 0.35 + 0.6 * max(wind, on);
+      q.puff = 0.5 * wind + on;
+      q.yaw = 0.62 * dir;
+      q.pitch = clamp((resident.y - 64 * size - (resident.watch?.y ?? resident.y)) / size / 420, -0.42, 0.4) - 0.12 * wind;
+      q.hipX -= 7 * wind + 4 * on;
+      q.hipY += 7 * wind + 3 * on;
+      q.chestX -= 8 * wind - 2 * on;
+      q.chestY += 5 * wind + 6 * on;
+      q.headX -= 9 * wind - 4 * on;
+      q.headY += 7 * wind + 5 * on;
+      q.fnX += 6 + 5 * on;
+      q.ffX += 3 + 7 * on;
+      q.hnX -= 6 + 3 * on;
+      q.hfX -= 3 * on;
+      q.tail = mix(1.6, 2.2, wind) + 0.3 * on;
       q.curl = 0.15;
       q.hook = 1;
-      q.wave = 0.05;
-      q.hipX += firing ? sin(t * 70) * 1.4 - 3 : sin(t * 45) * k * 0.9;
-      q.chestX += firing ? sin(t * 63) * 1.1 - 3 : 0;
-      q.headX -= firing ? 3 : 0;
+      q.wave = 0.05 + 0.5 * on;
+      q.jaw = 0.12 * wind + 0.3 * on;
+      const shiver = sin(t * 71) * (wind * wind * 0.9 + on * 1.3);
+      q.hipX += shiver;
+      q.headX += sin(t * 63) * on;
       break;
     }
     case "rear": {

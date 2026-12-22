@@ -62,6 +62,8 @@ export class Cat {
   below = 0;
   /** Where Fishy is while she has him in her mouth: the middle of him, seen from her feet. */
   held?: Pt;
+  /** Where the eyes are that you can see, from her feet. */
+  eyes: Pt[] = [];
   theta: number[] = [];
   swing: number[] = [];
   seen = -1;
@@ -333,15 +335,12 @@ export class Cat {
     // Fishy is as solid as she is: in her mouth or between her paws, whatever is in front of him is in front of him
     clay.warp = undefined;
     if (this.prop || this.carrying) this.fishy(bones, phi, [hx, hy], dir, floor);
-    const all: Cut = [cuts.all[0], clay.corners];
-    if (this.carrying) {
-      // where he is, from her feet
-      const [x, y] = seen(this.at, phi);
-      this.held = [
+    const all: Cut = [cuts.all[0], clay.corners],
+      fromFeet = ([x, y]: readonly number[]): Pt => [
         (now.a * x + now.c * y + now.e - feet.e) / feet.a,
         (now.b * x + now.d * y + now.f - feet.f) / feet.d,
       ];
-    }
+    if (this.carrying) this.held = fromFeet(seen(this.at, phi));
     if (halo) shoot([all], { halo: rgb(this.look.paper) });
     if (p.puff > 0.12) hackles(this, c, bones, tail, shot.coat);
     if (this.cover) {
@@ -352,7 +351,7 @@ export class Cat {
       shoot([[cuts.far[1], all[1]]]);
     } else shoot([all]);
     if (p.blur > 0.5) wheels(this, k, phi);
-    drawFace(this, k, hx, hy, above);
+    this.eyes = drawFace(this, k, hx, hy, above).map(fromFeet);
     shoot([[all[0], cuts.skull[0]], [cuts.ears[0], all[1]]], { behind: cuts.skull });
     drawTongue(this, k, hx, hy, above);
     if (p.hum > 0.4) {

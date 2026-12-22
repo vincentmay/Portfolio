@@ -357,49 +357,6 @@ export class Fx {
       );
     }
   }
-  /** Everything the beam went through is not there any more: the hill, the picture, the tree. Down to the bare paper, with a burnt edge. It grows back. */
-  scar(length: number, size: number) {
-    const svg = document.createElementNS(NS, "svg"),
-      { paper, lead } = this.look,
-      half = 6 * size;
-    svg.style.cssText =
-      "position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none";
-    svg.innerHTML = `<path fill="${paper}" stroke="${LASER}" stroke-width="7" stroke-linejoin="round"/><path fill="${paper}" stroke="${lead}" stroke-width="3.4" stroke-linejoin="round"/>`;
-    this.layer.prepend(svg);
-    const [glow, edge] = [...svg.children] as SVGPathElement[],
-      rag = Array.from({ length: 160 }, () => random() * 6 * size);
-    let lo = 1e9,
-      hi = -1e9;
-    return {
-      cut: (x: number, y: number, a: number) => {
-        if (a >= lo && a <= hi) return;
-        lo = min(lo, a);
-        hi = max(hi, a);
-        const from = 46 * size,
-          n = min(78, Math.ceil(length / 26)),
-          side = (b: number, s: number, o: number) =>
-            Array.from({ length: n + 1 }, (_, i) => {
-              const u = from + ((length - from) * i) / n,
-                w = half * min(1, 0.4 + i / 6) + rag[i + o];
-              return `${(x + cos(b) * u - sin(b) * w * s).toFixed(1)} ${(y + sin(b) * u + cos(b) * w * s).toFixed(1)}`;
-            });
-        const d = `M${[...side(lo, -1, 0), ...side(hi, 1, 80).reverse()].join("L")}Z`;
-        glow.setAttribute("d", d);
-        edge.setAttribute("d", d);
-      },
-      heal: () => {
-        glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" });
-        gone(
-          svg,
-          svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], {
-            duration: 1000,
-            fill: "forwards",
-          }),
-        );
-      },
-    };
-  }
-  /** The faint copy a very fast cat leaves behind. */
   /** Where she just was, a blink ago: only the back of her, which is still catching up. */
   ghost(from: HTMLCanvasElement, transform: string, dir: number) {
     if (this.calm()) return;
@@ -442,75 +399,133 @@ export class Fx {
     );
   }
   /**
-   * A beam, out of a cat. Drawn again every frame with a new ragged edge, so it crackles.
-   * `aim` points it, `power` makes it thick or thin, and `remove` puts it away.
+   * What comes out of her eyes: pencil lines with red and amber crayon between them, and a scribble
+   * of light where they end. Like everything a hand draws, it is a new drawing a few times a second.
    */
-  beam(x: number, y: number, size: number) {
+  beams(size: number) {
     const svg = document.createElementNS(NS, "svg"),
-      { paper, lead } = this.look;
-    let t = 0;
-    svg.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:1px;height:1px;overflow:visible;pointer-events:none`;
-    svg.innerHTML = `<g><path fill="${LASER}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path fill="${HOT}"/><path fill="${paper}"/><path fill="none" stroke="${lead}" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="30 55" opacity=".55"/><path fill="${paper}" stroke="${lead}" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+      { paper, lead } = this.look,
+      stroke = (colour: string, w: number, dim = 1) =>
+        `<path fill="none" stroke="${colour}" stroke-width="${w * size}" stroke-linecap="round" opacity="${dim}"/>`;
+    svg.style.cssText =
+      "position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none";
+    svg.innerHTML = `<radialGradient id="zap"><stop stop-color="#fff3c4"/><stop offset=".3" stop-color="${HOT}" stop-opacity=".85"/><stop offset="1" stop-color="${LASER}" stop-opacity="0"/></radialGradient><circle fill="url(#zap)"/>${stroke(paper, 9)}${stroke(HOT, 3, 0.9)}${stroke(LASER, 2.4, 0.9)}${stroke(lead, 1.5)}`;
     this.layer.append(svg);
-    const g = svg.firstElementChild!,
-      [outer, mid, core, streak, flare] = [...g.children] as SVGPathElement[];
-    const band = (len: number, half: number, rag: number) => {
-      let top = "",
-        bottom = "";
-      const step = 20;
-      for (let u = 0; u <= len + step; u += step) {
-        const flare = min(1, 0.35 + u / (half * 5)),
-          h = half * flare;
-        top += `${u ? "L" : "M"}${u.toFixed(0)} ${(-h - random() * rag).toFixed(1)}`;
-        bottom = `L${u.toFixed(0)} ${(h + random() * rag).toFixed(1)}` + bottom;
-      }
-      return top + bottom + "Z";
-    };
+    const [, light, under, amber, red, line] = [...svg.children] as SVGElement[];
+    let t = 0,
+      due = 0;
     return {
-      aim: (x: number, y: number, angle: number, length: number, power: number, dt: number) => {
+      /** From each of `eyes` to where it hits, as strong as `power`. */
+      aim: (eyes: [number, number][], to: { x: number; y: number }, power: number, dt: number) => {
         t += dt;
-        svg.style.left = `${x.toFixed(1)}px`;
-        svg.style.top = `${y.toFixed(1)}px`;
-        const half = 9 * size * power * (1 + sin(t * 70) * 0.08),
-          rag = 4 * size * power;
-        g.setAttribute("transform", `rotate(${((angle * 180) / PI).toFixed(2)})`);
-        outer.setAttribute("d", band(length, half, rag));
-        mid.setAttribute("d", band(length, half * 0.72, rag * 0.6));
-        core.setAttribute("d", band(length, half * 0.38, rag * 0.3));
-        streak.setAttribute(
-          "d",
-          `M0 ${(-half * 0.55).toFixed(1)}L${length} ${(-half * 0.55).toFixed(1)}M0 ${(half * 0.5).toFixed(1)}L${length} ${(half * 0.5).toFixed(1)}`,
-        );
-        streak.setAttribute("stroke-dashoffset", (-t * 2400).toFixed(0));
-        const f = (17 + sin(t * 50) * 3) * size * max(power, 0.3);
-        let d = "";
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * PI * 2 + t * 3,
-            q = i % 2 ? f * 0.42 : f;
-          d += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
+        if (t < due) return;
+        due = t + 1 / 15;
+        const s = size * (0.35 + 0.65 * power),
+          d = { under: "", amber: "", red: "", line: "" };
+        for (const [x, y] of eyes) {
+          const L = hypot(to.x - x, to.y - y) || 1,
+            [c, n] = [(to.x - x) / L, (to.y - y) / L],
+            at = (u: number, v: number) => `${(x + c * u - n * v).toFixed(1)} ${(y + n * u + c * v).toFixed(1)}`,
+            half = (u: number) => s * min(1, 0.45 + u / 90 / s, 0.5 + (L - u) / 120 / s),
+            /** One lane of strokes that run out along the beam, never quite straight and never quite touching. */
+            lane = (v: number, long: number, gap: number, loose: number) => {
+              let out = "";
+              for (let u = -((t * 1900 + v * 40) % (long + gap)) + gap; u < L; ) {
+                const w = long * between(0.7, 1.3),
+                  [a, b] = [max(0, u), min(L, u + w)];
+                if (b > a) out += `M${at(a, (v + between(-loose, loose)) * half(a))}L${at(b, (v + between(-loose, loose)) * half(b))}`;
+                u += w + gap * between(0.5, 1.5);
+              }
+              return out;
+            };
+          d.under += `M${at(0, 0)}L${at(L, 0)}`;
+          d.amber += lane(0, 80, 12, 0.9);
+          d.red += lane(-2.7, 60, 9, 0.6) + lane(2.7, 70, 9, 0.6);
+          d.line += lane(-4.4, 100, -8, 0.6) + lane(4.4, 90, -8, 0.6);
+          for (let i = 0; i < 7; i++) {
+            // round her eye it sprays
+            const a = random() * PI * 2,
+              [r, R] = [between(7, 10) * s, between(13, 20) * s];
+            d[i % 2 ? "red" : "line"] += `M${(x + cos(a) * r).toFixed(1)} ${(y + sin(a) * r).toFixed(1)}L${(x + cos(a) * R).toFixed(1)} ${(y + sin(a) * R).toFixed(1)}`;
+          }
         }
-        flare.setAttribute("d", d + "Z");
+        for (let i = 0; i < 20; i++) {
+          const a = ((i + random()) / 20) * PI * 2,
+            [r, R] = [between(5, 16) * s, between(i % 3 ? 24 : 38, i % 3 ? 36 : 62) * s];
+          d[i % 4 ? (i % 2 ? "red" : "line") : "amber"] += `M${(to.x + cos(a) * r).toFixed(1)} ${(to.y + sin(a) * r).toFixed(1)}L${(to.x + cos(a) * R).toFixed(1)} ${(to.y + sin(a) * R).toFixed(1)}`;
+        }
+        light.setAttribute("cx", to.x.toFixed(1));
+        light.setAttribute("cy", to.y.toFixed(1));
+        light.setAttribute("r", (54 * s * between(0.9, 1.1)).toFixed(1));
+        under.setAttribute("d", d.under);
+        under.setAttribute("stroke-width", (9 * s).toFixed(1));
+        amber.setAttribute("d", d.amber);
+        red.setAttribute("d", d.red);
+        line.setAttribute("d", d.line);
       },
       remove: () => svg.remove(),
     };
   }
-  /** Where the beam met the fly. There is not a lot left. */
+  /** A thread of smoke: it curls up out of something, and is gone. */
+  wisp(x: number, y: number, size: number, wait = 0) {
+    if (this.calm()) return;
+    const way = random() < 0.5 ? -1 : 1,
+      el = sprite(
+        this.layer,
+        x,
+        y,
+        80 * size,
+        [this.look.paper, this.look.lead]
+          .map(
+            (c, i) =>
+              `<path d="M0 0C${5 * way} -7 ${-7 * way} -12 0 -20C${6 * way} -27 ${-4 * way} -33 ${3 * way} -40" transform="scale(${size})" fill="none" stroke="${c}" stroke-width="${i ? 1.7 : 4.5}" stroke-linecap="round" pathLength="1" stroke-dasharray=".55 3"/>`,
+          )
+          .join(""),
+      );
+    for (const p of el.children)
+      p.animate({ strokeDashoffset: [0.55, 0, -1] }, { duration: 1500, delay: wait, easing: "ease-out", fill: "both" });
+    gone(
+      el,
+      el.animate(
+        [
+          { transform: "none", opacity: 0 },
+          { opacity: 0.9, offset: 0.08 },
+          { transform: `translate(${4 * way}px,${-16 * size}px)`, opacity: 0 },
+        ],
+        { duration: 1500, delay: wait, easing: "ease-in", fill: "backwards" },
+      ),
+    );
+  }
+  /** Where it met the fly. There is not a lot left. */
   boom(x: number, y: number, size: number) {
     if (this.calm()) return;
     const { paper, lead } = this.look,
-      r = 46 * size;
-    let star = "";
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * PI * 2,
-        q = i % 2 ? r * between(0.45, 0.6) : r * between(0.85, 1.15);
-      star += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
-    }
+      r = 46 * size,
+      star = () => {
+        let d = "";
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * PI * 2,
+            q = i % 2 ? r * between(0.5, 0.6) : r * between(0.85, 1.15);
+          d += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
+        }
+        return d + "Z";
+      },
+      /** Crayon, straight across it and back. */
+      hatch = (colour: string, R: number, w: number) => {
+        let d = "";
+        for (let v = -0.85; v < 0.9; v += 0.2) {
+          const h = Math.sqrt(1 - v * v) * R;
+          d += `M${(-h * between(0.7, 1)).toFixed(1)} ${(v * R + 3).toFixed(1)}L${(h * between(0.7, 1)).toFixed(1)} ${(v * R - 3).toFixed(1)}`;
+        }
+        return `<path d="${d}" transform="rotate(-38)" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round"/>`;
+      },
+      outline = star();
     const el = sprite(
       this.layer,
       x,
       y,
       r * 3,
-      `<path d="${star}Z" fill="${LASER}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path d="${blob(r * 0.55)}" fill="${HOT}"/><path d="${blob(r * 0.3)}" fill="${paper}"/>`,
+      `<path d="${outline}" fill="${paper}"/>${hatch(LASER, r * 0.68, r * 0.09)}${hatch(HOT, r * 0.42, r * 0.12)}<path d="${blob(r * 0.22)}" fill="${paper}"/><path d="${outline}" fill="none" stroke="${lead}" stroke-width="1.8" stroke-linejoin="round"/><path d="${outline}" fill="none" stroke="${lead}" stroke-width="1" opacity=".7" transform="rotate(2) scale(1.03)" stroke-linejoin="round"/>`,
     );
     gone(
       el,

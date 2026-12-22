@@ -493,15 +493,13 @@ export class Household {
     t: number;
     glare: number;
     firing: boolean;
-    beam?: ReturnType<Fx["beam"]>;
-    a0: number;
-    a1: number;
-    beat: number;
+    /** How much of it is coming out, 0 to 1. */
+    power: number;
+    beams?: ReturnType<Fx["beams"]>;
     tick: number;
     boomed: boolean;
     hit: Set<object>;
     things: Target[];
-    /** What it cuts out of the page. */ scar?: ReturnType<Fx["scar"]>;
   };
   zapped = 0;
   /** Signs and posts standing about, that a cat in a hurry takes with her. */
