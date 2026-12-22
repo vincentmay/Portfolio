@@ -1,6 +1,6 @@
 /** Off the ground: leaping, falling, swinging on the star, and hanging from your hand. */
 import type { Resident } from "../resident";
-import { between, blend, clamp, ease, mix, toward } from "../motion";
+import { between, blend, clamp, ease, mix, spring, toward } from "../motion";
 import { view } from "../../lib/view";
 import { dip, holds, inView, kindOf, ledge, level } from "../ledges";
 import { leap, remember } from "./travel";
@@ -255,10 +255,10 @@ export function hangFromHand(resident: Resident, dt: number): Shape {
     pull = clamp((v - resident.gripV) / max(dt, 0.004), -9000, 9000);
   resident.gripV = v;
   // The body is a pendulum, the legs are the next one, the tail is the last.
-  resident.swing += (pull / (150 * size) - resident.spin * 46 - resident.swing * 4.2) * dt;
-  resident.spin = clamp(resident.spin + resident.swing * dt, -1.05, 1.05);
-  resident.lagV += ((resident.spin - resident.lag) * 95 - resident.lagV * 7) * dt;
-  resident.lag += resident.lagV * dt;
+  const [spin, swing] = spring(resident.spin, resident.swing, pull / (6900 * size), 46, 4.2, dt);
+  resident.spin = clamp(spin, -1.05, 1.05);
+  resident.swing = swing;
+  [resident.lag, resident.lagV] = spring(resident.lag, resident.lagV, spin, 95, 7, dt);
   resident.late += (resident.lag - resident.late) * toward(dt, 5);
   const hind = clamp(resident.lag - resident.spin, -0.8, 0.8),
     tail = clamp(resident.late - resident.spin, -1, 1),

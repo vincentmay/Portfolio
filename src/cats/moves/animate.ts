@@ -1,7 +1,7 @@
 /** From the pose she wants to the pose she is in: weight, gaze, ears, tail and mood. */
 import type { Resident } from "../resident";
 import { type Pose, poses, rest, type Shape } from "../rig/poses";
-import { between, clamp, ease, mix, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../motion";
 import {
   adrift,
   brisk,
@@ -768,18 +768,15 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
               -0.8,
               0.8,
             )
-          : 0,
-      h = min(dt, 0.03);
-    resident.looseV[i] += ((to - cat.loose[i]) * 1100 - resident.looseV[i] * 24) * h;
-    cat.loose[i] += resident.looseV[i] * h;
+          : 0;
+    [cat.loose[i], resident.looseV[i]] = spring(cat.loose[i], resident.looseV[i], to, 1100, 24, dt);
   }
   const fold = p.tuck > 0.5 ? 1 : 0;
   if (fold !== resident.folded) {
     resident.folded = fold;
     resident.squashV -= 1.6;
   }
-  resident.squashV += (-resident.squash * 420 - resident.squashV * 31) * dt;
-  resident.squash += resident.squashV * dt;
+  [resident.squash, resident.squashV] = spring(resident.squash, resident.squashV, 0, 420, 31, dt);
   p.sy = q.sy * (1 + resident.squash);
   p.sx = q.sx * (1 - resident.squash * 0.7);
   p.spin = resident.spin;

@@ -1,5 +1,5 @@
 /** Letters that get pushed over, and Marla, who puts them back. */
-import { between, clamp, ease, mix, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../motion";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import type { Resident } from "../resident";
@@ -396,11 +396,7 @@ export function swaying(home: Household, dt: number) {
       q.to = 0;
       for (const c of home.cats) if (c.perch === el && c.asleep) rouse(home, c, false);
     }
-    for (let left = dt; left > 0; left -= 1 / 120) {
-      const h = min(left, 1 / 120);
-      q.v += ((q.to - q.a) * 110 - q.v * 7) * h;
-      q.a += q.v * h;
-    }
+    [q.a, q.v] = spring(q.a, q.v, q.to, 110, 7, dt);
     if (!q.to && q.t < -1.2 && abs(q.a) < 0.02 && abs(q.v) < 0.1) {
       crooked.delete(el);
       el.style.rotate = "";

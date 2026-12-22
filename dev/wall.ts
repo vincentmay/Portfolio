@@ -1,6 +1,7 @@
 /**
- * Everything the cats do on one page, all at once, so that whatever is wrong jumps out. Click it, say
- * what it is, and the note goes to .preview/review with the last four seconds as a picture.
+ * Everything the cats do on one page, so that whatever is wrong jumps out. The pictures take turns, as
+ * many at a time as the computer can move smoothly, and the one you point at always plays. Click it,
+ * say what is wrong, and the note goes to .preview/review with the last four seconds as a picture.
  * Development only: open /dev/wall.html on the dev server. It is not part of the build.
  */
 import { ready, Household } from "../src/cats/household";
@@ -9,7 +10,7 @@ import type { Resident } from "../src/cats/resident";
 import type { Act } from "../src/cats/acts";
 import { look } from "../src/lib/view";
 
-type Play = (home: Household, cat: Resident, done: () => void) => void;
+type Play = (home: Household, cat: Resident, done: () => void, picture: Picture) => void;
 type Tile = {
   name: string;
   play: Play;
@@ -75,16 +76,29 @@ const act = (name: Act, seconds: number, more: Partial<Tile> = {}, variant?: num
   }),
   turns = (name: Act): Tile => ({
     name: `${plain[name] ?? name}, all round`,
-    play: (_, c) => {
-      c.do(name, 1e9);
-      const from = performance.now(),
-        id = setInterval(() => {
-          if (c.act !== name || c.world.options.signal.aborted) return clearInterval(id);
-          c.view = ((performance.now() - from) / 7000) * 2 * Math.PI;
+    play: (_, c, done, p) => {
+      const from = p.time,
+        turn = () => {
+          c.view = ((p.time - from) / 7) * 2 * Math.PI;
           c.cat.facing = Math.cos(c.view) < 0 ? -1 : 1;
-        }, 16);
+          if (p.time - from < 7) return p.after(0, turn);
+          c.view = undefined;
+          done();
+        };
+      c.do(name, 1e9);
+      turn();
     },
-  });
+  }),
+  /** Coming in from somewhere, she picks a spot of her own. Here she takes the one she has. */
+  arrive = (c: Resident, how: (c: Resident, el: HTMLElement) => void) => {
+    const at = c.along;
+    how(c, c.perch!);
+    const d = at - c.along;
+    c.along += d;
+    c.x += d;
+    c.was.x += d;
+    if (c.flight) c.flight.along += d;
+  };
 const ledgeOf = (c: Resident) => c.perch!.getBoundingClientRect().width;
 
 const wall: [string, Tile[]][] = [
@@ -98,15 +112,15 @@ const wall: [string, Tile[]][] = [
       {
         name: "leap",
         wide: true,
-        play: (_, c, done) => {
+        play: (_, c, done, p) => {
           const half = ledgeOf(c) / 2;
-          cats.leap(c, c.perch!, "hero", c.along < half ? half * 0.85 : half * 1.15, true);
-          setTimeout(done, 3200);
+          cats.leap(c, c.perch!, "hero", c.along < half ? half * 0.82 : half * 1.18, true);
+          p.after(3.2, done);
         },
       },
       { name: "fright", wide: true, play: (_, c) => cats.fright(c, c.x + 50) },
-      { name: "climb up", high: true, play: (_, c) => cats.scramble(c, c.perch!) },
-      { name: "come out", high: true, play: (_, c) => cats.emerge(c, c.perch!) },
+      { name: "climb up", high: true, play: (_, c) => arrive(c, cats.scramble) },
+      { name: "come out", high: true, play: (_, c) => arrive(c, cats.emerge) },
     ],
   ],
   [
@@ -167,12 +181,19 @@ for (const type of ["pointermove", "pointerdown"])
 
 let rate = 1;
 /**
- * Thirty cats at sixty frames a second are too many. The picture under the mouse gets every frame, and
- * the others take turns with the time that is left, so whatever you look at moves the way it does on the site.
+ * One drawing of a cat takes a millisecond or two, so thirty cats at once would be a slide show. So the
+ * pictures take turns: a few of them play, every one of those as smoothly as on the site, and the others
+ * hold still until one is done. How many play is measured as they go. The one under the mouse always does.
  */
 const queue = new Map<FrameRequestCallback, Picture>(),
   nextFrame = window.requestAnimationFrame.bind(window);
-let owner: Picture | undefined, pointed: Picture | undefined;
+let owner: Picture | undefined,
+  pointed: Picture | undefined,
+  seats = 4,
+  busy = 0,
+  drawn = 0,
+  begun = 0,
+  turn = 0;
 window.requestAnimationFrame = (f) => {
   if (!owner) return nextFrame(f);
   queue.set(f, owner);
@@ -182,16 +203,39 @@ const run = (f: FrameRequestCallback, p: Picture, now: number) => {
     queue.delete(f);
     if (!p.running) return;
     owner = p;
+    p.tick(now);
     f(now);
     owner = undefined;
   },
+  /** Whoever has waited longest is next. */
+  usher = () => {
+    const all = [...pictures.values()].filter((p) => p.running && !p.held),
+      now = all.filter((p) => p.playing && p !== pointed);
+    for (const p of now.slice(seats)) p.playing = false;
+    if (pointed?.running) pointed.playing = true;
+    const waiting = all.filter((p) => !p.playing).sort((a, b) => a.turn - b.turn);
+    for (const p of waiting.slice(0, Math.max(0, seats - now.length))) {
+      p.playing = true;
+      p.turn = ++turn;
+    }
+  },
   frames = (now: number) => {
-    const from = performance.now(),
-      waiting = [...queue];
-    for (const [f, p] of waiting) if (p === pointed) run(f, p, now);
-    for (const [f, p] of waiting)
-      if (p !== pointed && performance.now() - from < 11) run(f, p, now);
     nextFrame(frames);
+    const from = performance.now();
+    // a few milliseconds at a time, so that the page itself stays quick; whoever is left over is first next time
+    for (const [f, p] of [...queue]) if (p === pointed) run(f, p, now);
+    for (const [f, p] of [...queue])
+      if (p !== pointed && (p.playing || p.fresh) && performance.now() - from < 7) run(f, p, now);
+    busy += performance.now() - from;
+    drawn++;
+    if (now - begun < 700) return usher();
+    const share = busy / (now - begun),
+      pace = (now - begun) / drawn;
+    if (share > 0.62 || (pace > 24 && drawn > 4)) seats = Math.max(2, seats - 1);
+    else if (share < 0.42) seats = Math.min(14, seats + 1);
+    busy = drawn = 0;
+    begun = now;
+    usher();
   };
 nextFrame(frames);
 const FRAMES = 40;
@@ -208,8 +252,35 @@ class Picture {
   cols = 8;
   cell = [230, 130];
   held = false;
+  /** Whether it is its turn, when that was, and how long it has played altogether, in seconds. */
+  playing = false;
+  turn = 0;
+  time = 0;
+  private last = 0;
+  private filmed = 0;
+  private jobs: { at: number; f: () => void }[] = [];
   get running() {
     return !!this.home;
+  }
+  /** It has only just come into sight: it needs a first picture. */
+  get fresh() {
+    return this.time < 0.1;
+  }
+  /** In so many seconds of its own time, which stands still when it does. */
+  after(seconds: number, f: () => void) {
+    this.jobs.push({ at: this.time + seconds, f });
+  }
+  tick(now: number) {
+    const dt = Math.min((now - this.last) / 1000, 0.05) * (this.held ? 0 : rate);
+    this.last = now;
+    this.time += dt;
+    this.home!.rate = this.held ? 0 : rate;
+    const due = this.jobs.filter((j) => j.at <= this.time);
+    this.jobs = this.jobs.filter((j) => j.at > this.time);
+    for (const j of due) j.f();
+    if ((this.filmed += dt) < 0.1) return;
+    this.filmed = 0;
+    this.beat();
   }
 
   constructor(
@@ -226,8 +297,13 @@ class Picture {
     ask.textContent = tile.name;
     ask.setAttribute("aria-label", `${tile.name}: something is off`);
     ask.onclick = () => open(this);
-    ask.onmouseenter = () => (pointed = this);
-    ask.onmouseleave = () => (pointed = undefined);
+    ask.onmouseenter = ask.onfocus = () => {
+      pointed = this;
+      this.playing = true;
+    };
+    ask.onmouseleave = ask.onblur = () => {
+      if (pointed === this) pointed = undefined;
+    };
     el.append(ledge, ask);
   }
 
@@ -259,11 +335,12 @@ class Picture {
     this.cell = [across, Math.round((across * box.height) / box.width)];
     this.film.width = this.cols * this.cell[0];
     this.film.height = (FRAMES / this.cols) * this.cell[1];
-    this.frame = 0;
+    this.frame = this.time = 0;
+    this.jobs = [];
     const cast =
         tile.who === "marla" ? [h.marla] : tile.who === "manuka" ? [h.manuka] : [h.manuka, h.marla],
       spots = new Map(
-        cast.map((c, i) => [c, width * (cast.length === 1 ? 0.4 : tile.who === "pair" ? 0.36 + i * 0.3 : tile.wide ? 0.15 + i * 0.68 : tile.high ? 0.22 + i * 0.52 : 0.27 + i * 0.47)]),
+        cast.map((c, i) => [c, width * (cast.length === 1 ? 0.4 : tile.who === "pair" ? 0.36 + i * 0.3 : tile.wide ? 0.2 + i * 0.6 : tile.high ? 0.22 + i * 0.52 : 0.27 + i * 0.47)]),
       );
     for (const c of h.cats)
       if (!spots.has(c)) {
@@ -281,31 +358,35 @@ class Picture {
       put(c);
       if (tile.who === "pair") put(c.other);
       if (tile.fishy) h.toy.put(ledge, width * 0.58);
-      setTimeout(() => {
-        if (!stop.signal.aborted) tile.play(h, c, () => again(c));
-      }, 700);
+      this.after(0.6, () => tile.play(h, c, () => again(c), this));
     };
-    const waits = new Set<Resident>(),
+    // each for herself, but they start together
+    const does = tile.who === "pair" ? cast.slice(0, 1) : cast,
+      rested = new Set<Resident>(),
       again = (c: Resident) => {
-        if (waits.has(c)) return;
-        waits.add(c);
+        if (rested.has(c)) return;
+        rested.add(c);
         c.do("front", 1e9);
-        setTimeout(() => {
-          waits.delete(c);
-          begin(c);
-        }, 1100);
+        if (rested.size < does.length) return;
+        this.after(0.9, () => {
+          rested.clear();
+          does.forEach(begin);
+          if (this === pointed) return;
+          this.playing = false; // the next one, please
+          usher();
+        });
       };
     h.debug = {
       rest: (c) => {
         // whoever it is about starts over, the other one waits for her
-        if (c === cast[0] || (tile.who !== "pair" && spots.has(c))) again(c);
+        if (does.includes(c)) again(c);
         else c.do("sit", 1e9);
       },
     };
     owner = this;
     h.start(null, null);
     owner = undefined;
-    for (const c of tile.who === "pair" ? [cast[0]] : cast) begin(c);
+    does.forEach(begin);
   }
 
   hide() {
@@ -313,16 +394,16 @@ class Picture {
     this.stop?.abort();
     this.home?.leave();
     this.home = this.stop = undefined;
+    this.playing = false;
     this.el.prepend(this.ledge);
   }
 
-  beat() {
-    const { home, film, el, cols } = this,
-      [w, h] = this.cell;
-    if (!home) return;
-    home.rate = this.held ? 0 : rate;
-    if (this.held || !rate) return;
-    const c = film.getContext("2d")!,
+  /** Ten times a second, one more picture for the film. */
+  private beat() {
+    const { film, el, cols } = this,
+      home = this.home!,
+      [w, h] = this.cell,
+      c = film.getContext("2d")!,
       i = this.frame++ % FRAMES,
       box = el.getBoundingClientRect(),
       k = w / box.width;
@@ -471,7 +552,6 @@ const seen = new IntersectionObserver((all) => {
   }
 });
 for (const el of pictures.keys()) seen.observe(el);
-setInterval(() => pictures.forEach((p) => p.beat()), 100);
 let later = 0;
 addEventListener("resize", () => {
   clearTimeout(later);

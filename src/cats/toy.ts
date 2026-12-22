@@ -3,7 +3,7 @@ import type { Resident } from "./resident";
 import type { Household } from "./household";
 import { drag } from "../lib/drag";
 import { startDuel } from "./play/together";
-import { between, clamp, toward } from "./motion";
+import { between, clamp, spring, toward } from "./motion";
 import { view } from "../lib/view";
 import { clear, dip, hill, kindOf, ledge } from "./ledges";
 import { fetch } from "./play/fishy";
@@ -325,8 +325,7 @@ export class Toy {
     this.canvas.style.zIndex = up ? "2" : ""; // in your hand or in the air he is in front of the cats
     const rest = this.mode === "held" ? 0.15 : 0;
     if (calm.matches) [this.squash, this.squashV] = [rest, 0];
-    this.squashV += (-170 * (this.squash - rest) - 9 * this.squashV) * dt;
-    this.squash += this.squashV * dt;
+    [this.squash, this.squashV] = spring(this.squash, this.squashV, rest, 170, 9, dt);
     const q = clamp(this.squash, -0.8, 1) * 0.22,
       w = 64 * size;
     this.canvas.style.transform = `translate3d(${this.x - w / 2}px,${this.y - w / 2 - 10 * size}px,0) rotate(${this.angle}rad) scale(${1 - q},${1 + q})`;
