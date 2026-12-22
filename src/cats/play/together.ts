@@ -44,6 +44,7 @@ export function startDuel(home: Household): boolean {
     () => {
       if (toy.mode !== "lie") return m.do("front", 2);
       home.lastDuel = performance.now();
+      home.impact.prepare();
       m.face(-side);
       m.do("crouch", 0.7, () => {
         if (toy.mode !== "lie") return m.do("front", 2);

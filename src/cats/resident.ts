@@ -155,6 +155,7 @@ export class Resident {
   lagV = 0;
   late = 0;
   gripV = 0;
+  zed?: Element;
   petting = 0;
   folded = 0;
   pulls = 0;
@@ -380,8 +381,14 @@ export class Resident {
   }
   /** First the front half, then the back half. It takes as long as it takes. */
   bigStretch(then: () => void = () => decide(this.world, this)) {
-    this.do("stretch", 3.4, () => this.do("reach", 1.9, then));
+    const go = () => this.do("stretch", 3.4, () => this.do("reach", 1.9, then));
+    if (!this.asleep) return go();
+    // one eye. no. both of them, more or less. what day is it
+    this.groggy = this.marla ? 4 : 2.7;
+    this.do("loaf", this.groggy - 0.9, go);
   }
+  /** Not awake yet, for this much longer. */
+  groggy = 0;
   /** Whatever is in her mouth falls out. */
   letGo() {
     if (!this.cat.carrying) return;
@@ -423,11 +430,15 @@ export class Resident {
     this.spook -= dt;
     if (this.act === "sleep" && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
       this.fizz = between(3.4, 5);
-      world.fx.snooze(
-        this.x + (this.cat.pose.headX * this.cat.facing + 10) * this.size,
-        this.y - 48 * this.size,
+      this.zed = world.fx.snooze(
+        this.x + (this.cat.pose.headX + 20) * this.cat.facing * this.size,
+        this.y - 52 * this.size,
         this.size,
       );
+    }
+    if (this.act !== "sleep") {
+      this.zed?.remove(); // nobody says that awake
+      this.zed = undefined;
     }
     if (this.watch) {
       this.watch.t -= dt;

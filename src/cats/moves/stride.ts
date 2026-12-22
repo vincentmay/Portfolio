@@ -93,7 +93,8 @@ export function stride(resident: Resident, dt: number): Shape {
   if (resident.brake) {
     // heels in, behind down, and the rest of her wants to go on
     const b = min(1, resident.brake * 1.6),
-      tips = ease(1 - resident.pace / (marla ? 130 : 190)),
+      // nearly over, and down again before she is standing
+      tips = ease(1 - resident.pace / (marla ? 130 : 190)) * ease((resident.pace - 16) / 45),
       shake = sin(t * 60) * 0.8 * min(1, resident.pace / 200);
     if ((resident.slid -= dt) < 0 && resident.pace > 70) {
       resident.slid = 0.06;
@@ -158,7 +159,8 @@ export function stride(resident: Resident, dt: number): Shape {
       hipY: g.hipY + (frozen ? 3 : 5) - (marla ? 2 : 0),
       chestX: g.chestX - 1,
       chestY: (marla ? -25 : -23) + (g.chestY + 34.5) * 0.7 + (frozen ? 2 : 0),
-      headY: frozen ? -29 : -32,
+      headX: poses.sneak.headX + 3,
+      headY: frozen ? -33 : -36,
       yaw: 0.72,
       pitch: -0.06,
       lock: 0.75,

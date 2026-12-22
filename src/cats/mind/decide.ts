@@ -442,14 +442,15 @@ export function footing(home: Household, c: Resident, then?: () => void) {
 }
 
 export function decide(home: Household, cat: Resident) {
-  if (import.meta.env.DEV && home.debug) return home.debug.rest(cat);
+  const slept = cat.act === "sleep" || cat.act === "nap";
+  if (import.meta.env.DEV && home.debug && !slept) return home.debug.rest(cat);
   if (!cat.perch) return;
   if (footing(home, cat)) return;
   const l = ledge(cat.perch),
     px = home.pointer.x + view.x,
     py = home.pointer.y + view.y;
   if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
-  if (cat.act === "sleep" || cat.act === "nap") return cat.bigStretch(); // nobody gets up without one
+  if (slept) return cat.bigStretch(); // nobody gets up without one
   if (kindOf(cat.perch) === "project" && roofed(home, cat.perch) && begin(home, cat, "move")) return; // there is no spot on it that does not hide the caption
   const spot = clear(cat.perch, cat.along, cat.size);
   if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)

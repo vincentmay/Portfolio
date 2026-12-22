@@ -702,8 +702,28 @@ export function perform(resident: Resident, q: Pose) {
       q.gazeY = -0.8;
       q.roll = (t > 1.5 ? 0.17 * ease((t - 1.5) / 0.4) : 0) * dir;
       q.wave = 0.26;
+      // there. no, there. a paw down after it. one dab. two. and what does that smell of
+      const s = t < 1.3 ? -1 : (t - 1.3) % 3.4,
+        out = ease(s / 0.22) * (1 - ease((s - 1.3) / 0.3)),
+        dabs = (v: number) => {
+          const u = v - t + s;
+          return (stroke(u, 0.5, 0.09, 0.2) + stroke(u, 0.95, 0.07, 0.24)) * (s < 0 ? 0 : 1);
+        },
+        sniffs = s > 1.5 && s < 2.6 ? sin(t * 23) * 0.5 + 0.5 : 0;
+      if (out) {
+        q.chestX += out * 2;
+        q.headX -= out * 5;
+        q.headY -= out * 9;
+        strike(resident, q, true, mix(q.fnX, 34, out), -15 * out, 45, 4, dabs, 5);
+        q.wrist = mix(0, 0.9 - clamp01(dabs(t)) * 0.7, out);
+        q.yaw = mix(q.yaw, 0.66 * dir, out);
+        q.gazeX = mix(q.gazeX, 0.7 * dir, out);
+        q.lock = 0.5 * out;
+      }
+      q.nose = sniffs;
+      q.headY += sniffs * 1.5;
       break;
-    } // there. no, there. or under there
+    }
     case "flop":
     case "nap": {
       // down on one elbow, over the shoulder, and then there is a lot of cat on the floor
@@ -900,8 +920,8 @@ export function perform(resident: Resident, q: Pose) {
         hy = (o.y - resident.y) / size + (o.cat.pose.headY * o.size) / size;
       if (hx > 20 && hx < 90) {
         // her whole front comes along, not only her neck
-        q.headX = mix(q.headX, hx - 33 + up * 3, near);
-        q.headY = mix(q.headY, hy - 17 - up * 8, near);
+        q.headX = mix(q.headX, hx - 27 + up * 3, near);
+        q.headY = mix(q.headY, hy - 26 - up * 8, near);
         q.chestX += near * clamp(hx - 40, 0, 24);
         q.chestY -= near * 5;
         q.hipX += near * clamp(hx - 44, 0, 14);
@@ -1142,10 +1162,10 @@ export function perform(resident: Resident, q: Pose) {
         resident,
         q,
         true,
-        mix(8, 25, up) + itch * 1.2,
+        mix(8, 22, up) + itch * 1.2,
         -30 * up - sin(t * 5.5) * 2.5 * up,
-        34,
-        -6,
+        29,
+        -11,
         hit,
         8,
       );
@@ -1153,17 +1173,16 @@ export function perform(resident: Resident, q: Pose) {
       q.chestY += slap * 3;
       if (last) {
         // both paws flat on it, all her weight on the two of them, and the end of it still going
-        q.fnX = 33;
-        q.fnY = -8;
-        q.ffX = 40;
-        q.ffY = -8;
+        q.fnX = 27;
+        q.ffX = 32;
+        q.fnY = q.ffY = -11;
       }
       if (last) {
         q.happy = t > 4.5 ? 1 : 0;
         q.open = 1 - q.happy;
-        q.chestX += 10;
-        q.chestY += 7;
-        q.headX += 7;
+        q.chestX += 6;
+        q.chestY += 5;
+        q.headX += 3;
         q.hipX += 2;
       }
       break;
@@ -1212,12 +1231,15 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "yawn": {
-      const k = ease(t / 0.8) * (1 - ease((t - resident.until + 0.55) / 0.4));
-      q.jaw = k * (marla ? 1.35 : 2.4);
+      // it comes slowly, it gets bigger than she thought, and at the top all of her trembles
+      const k = ease(t / 0.9) * (0.82 + 0.18 * ease((t - 0.9) / 0.5)) * (1 - ease((t - resident.until + 0.55) / 0.4)),
+        quake = sin(t * 52) * clamp01((k - 0.85) * 8);
+      q.jaw = k * (marla ? 1.95 : 2.4) + quake * 0.05;
+      q.headX += quake * 0.5;
       q.open = 1 - min(1, k * 1.6);
       q.happy = k > 0.5 ? 1 : 0;
-      q.pitch = k * (marla ? 0.34 : 0.7);
-      q.roll = marla ? k * 0.2 * dir : 0;
+      q.pitch = k * (marla ? 0.5 : 0.7);
+      q.roll = marla ? k * 0.24 * dir : 0;
       q.headY -= k * 3;
       q.headX -= k * 3;
       q.chestY -= k * 3;
@@ -1368,15 +1390,18 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "shake": {
       // brrrrr. where was she
-      const k = ease(t / 0.1) * (1 - ease((t - 0.55) / 0.3)),
-        w = sin(t * 34) * k;
-      q.yaw = w * 0.3; // not so far round that her tail has to change sides
-      q.roll = w * 0.24;
-      q.earL = k * (0.5 + w * 0.5);
-      q.earR = k * (0.5 - w * 0.5);
-      q.headX += w * 2;
-      q.chestX += sin(t * 34 - 0.9) * k * 2.6;
-      q.hipX += sin(t * 34 - 1.8) * k * 1.8; // all of her, from the head back
+      // Marla's is slower, there is more of it, and her ears go on for a bit
+      const f = marla ? 25 : 34,
+        k = ease(t / 0.1) * (1 - ease((t - 0.55) / 0.3)),
+        ears = ease(t / 0.1) * (1 - ease((t - 0.7) / 0.35)),
+        w = sin(t * f) * k;
+      q.yaw = w * (marla ? 0.42 : 0.3); // not so far round that her tail has to change sides
+      q.roll = w * (marla ? 0.36 : 0.24);
+      q.earL = ears * (0.5 + sin(t * f - 0.7) * 0.5);
+      q.earR = ears * (0.5 - sin(t * f - 0.7) * 0.5);
+      q.headX += w * (marla ? 3 : 2);
+      q.chestX += sin(t * f - 0.9) * k * 2.6;
+      q.hipX += sin(t * f - 1.8) * k * 1.8; // all of her, from the head back
       q.open = k > 0.3 ? 0 : 1;
       q.puff = k * 0.1; // more and the curled tail turns to scribble
       q.wave = 0.4;

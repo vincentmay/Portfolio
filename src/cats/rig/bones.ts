@@ -426,8 +426,12 @@ function torso(
     along = line.map((_, i) => unit(sub(line[min(n, i + 1)], line[max(0, i - 1)])));
   const ring = (i: number): Ring => {
       const t = i / n,
-        f = frame(along[i], mix(rolls, leads, t * t * (3 - 2 * t)));
-      return { at: line[i], up: f.up, out: f.out, top: top(t), low: under(t), wide: wide(t) };
+        f = frame(along[i], mix(rolls, leads, t * t * (3 - 2 * t))),
+        [a, b] = [max(0, i - 1), min(n, i + 1)],
+        low = under(t),
+        // on the inside of a bend there is only so much room: more belly than that would come out again on the other side
+        tight = (max(0, -dot(sub(along[b], along[a]), f.up)) / far(line[a], line[b])) * low * 1.05;
+      return { at: line[i], up: f.up, out: f.out, top: top(t), low: low / (1 + tight ** 6) ** (1 / 6), wide: wide(t) };
     },
     lump = (t: number) =>
       p.lump > 0.02 ? p.lump * 7 * exp(-(((t - 1 + p.down) / 0.16) ** 4)) : 0;

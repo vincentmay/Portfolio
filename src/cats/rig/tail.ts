@@ -233,7 +233,9 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
     round: V3[] = [];
   if (wraps > 0.002) {
     const side = (p.stow > p.wrap ? -1 : 1) * m,
-      nose = max(...legs.map((l) => l.j[3][0] + 5), trunk[trunk.length - 1].at[0]),
+      chest = trunk[trunk.length - 1].at[0],
+      // round whatever stands on the ground. A paw that is up comes down on top of it
+      nose = max(...legs.map(({ j: [, , , at] }) => mix(at[0] + 5, chest, clamp01((-at[1] - 6) / 5))), chest),
       tail = hip[0] - p.hipR - w * 0.5,
       cx = (nose + tail) / 2,
       rx = (nose - tail) / 2 + w * 0.2,

@@ -229,7 +229,7 @@ export class Fx {
   /** Purring you can see. Rings, like round a phone on a table. */
   rumble(x: number, y: number, size: number) {
     if (this.calm()) return;
-    const r = 46 * size,
+    const r = 58 * size,
       arc = (d: number) =>
         `<path d="M${(d * r * 0.8).toFixed(1)} ${(-r * 0.6).toFixed(1)}q${(d * r * 0.42).toFixed(1)} ${(r * 0.6).toFixed(1)} 0 ${(r * 1.2).toFixed(1)}" fill="none" stroke="${this.look.lead}" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="${(8 * size).toFixed(1)} ${(3 * size).toFixed(1)}"/>`,
       el = sprite(this.layer, x, y, r * 4, arc(1) + arc(-1));
@@ -237,11 +237,11 @@ export class Fx {
       el,
       el.animate(
         [
-          { transform: "scale(.8)", opacity: 0 },
-          { transform: "scale(1.05)", opacity: 0.5, offset: 0.25 },
-          { transform: "scale(1.4)", opacity: 0 },
+          { transform: "scale(.94)", opacity: 0 },
+          { transform: "scale(1)", opacity: 0.34, offset: 0.3 },
+          { transform: "scale(1.12)", opacity: 0 },
         ],
-        { duration: 900, easing: "ease-out" },
+        { duration: 1100, easing: "ease-out" },
       ),
     );
   }
@@ -273,7 +273,7 @@ export class Fx {
     );
   }
   /** One z. The next one takes its time. */
-  snooze(x: number, y: number, size: number) {
+  snooze(x: number, y: number, size: number): Element | undefined {
     if (this.calm()) return;
     const r = between(5, 7) * size,
       el = sprite(
@@ -299,6 +299,7 @@ export class Fx {
         { duration: 2600, easing: "ease-out" },
       ),
     );
+    return el;
   }
   /** The ring of air somebody leaves standing when they go from nothing to far too fast. */
   boomlet(x: number, y: number, size: number) {
@@ -374,7 +375,7 @@ export class Fx {
   /** Power gathering at her eyes: lines rushing in from all round. */
   charge(x: number, y: number, size: number) {
     if (this.calm()) return;
-    const r = 120 * size,
+    const r = 130 * size,
       el = sprite(
         this.layer,
         x,
@@ -387,6 +388,7 @@ export class Fx {
           return `<path d="M${(cos(a) * n).toFixed(1)} ${(sin(a) * n).toFixed(1)}L${(cos(a) * f).toFixed(1)} ${(sin(a) * f).toFixed(1)}" stroke="${random() < 0.5 ? LASER : this.look.lead}" stroke-width="${between(1.4, 2.6).toFixed(1)}" stroke-linecap="round"/>`;
         }).join(""),
       );
+    this.layer.prepend(el); // round behind her, not across her
     gone(
       el,
       el.animate(

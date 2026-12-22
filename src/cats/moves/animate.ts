@@ -275,6 +275,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       q.headY += down;
       q.roll += tilt * dir;
     }
+    if (marla && resident.act === "sleep") (q.headX += 8), (q.headY -= 3); // it is a round head, and her back is round as well
     if (mood === "hunting") q.fan += sin(cat.time * 50) * 0.12;
     if (mood === "startled") {
       q.wide = 0.4;
@@ -379,18 +380,37 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     } else {
       q.purr = 0.42;
       if ((resident.purred -= dt) < 0) {
-        resident.purred = 0.55;
+        resident.purred = 1.25;
         world.rumble(resident);
       }
     }
   } // you have to be very close to hear Marla. you do not have to be in the same house to hear Manuka
   if (resident.fond > 0 && !moving && !self) {
-    const side = sign(other.x - resident.x) || 1;
-    q.yaw = side * 0.85;
-    q.pitch = -0.05;
-    q.roll = side * (0.08 + sin(cat.time * 3.4) * 0.05);
     q.happy = 1;
-    q.headX = side * dir * 18;
+    const side = other.visible && other.perch === resident.perch && abs(other.x - resident.x) < 120 * size ? sign(other.x - resident.x) : 0,
+      s = sin(cat.time * 3.4);
+    if (side) {
+      // cheek to cheek
+      q.yaw = side * 0.85;
+      q.pitch = -0.05;
+      q.roll = side * (0.08 + s * 0.05);
+      q.headX = side * dir * 18;
+    } else {
+      // nobody to lean on. she treads on the spot instead, one paw and then the other, and looks at you every now and then
+      const w = cat.time * (marla ? 3 : 4),
+        [a, b] = [max(0, sin(w)), max(0, -sin(w))];
+      if (q.square > 0.5) {
+        q.fnY = -a * 6;
+        q.ffY = -b * 6;
+        q.chestX += (b - a) * 1.6;
+        q.headX += (b - a) * 2.4;
+        q.headY += abs(sin(w)) * 1.5;
+      }
+      q.yaw = 0.12 * sin(cat.time * 0.7);
+      q.pitch = 0.06;
+      q.roll = (b - a) * 0.07;
+      if (cat.time % 5.5 > 4) [q.happy, q.open, q.lid] = [0, 0.75, 0.4];
+    }
   }
   if (resident.yell > 0) {
     q.jaw = 0.7 + sin(resident.yell * 24) * 0.2;
@@ -511,6 +531,19 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.open = 1;
   }
   perform(resident, q);
+  if ((resident.groggy -= dt) > 0 && !resident.asleep) {
+    // one eye, and it is not convinced. then both, halfway, and they close again
+    const g = resident.groggy / (marla ? 4 : 2.7),
+      k = min(1, g * 2.5);
+    q.happy = 0;
+    q.one = g > 0.62 && g < 0.9 ? 1 : 0;
+    q.open = min(q.open, g > 0.62 ? 0 : g > 0.4 && g < 0.46 ? 0 : 1 - k * 0.45);
+    q.lid = max(q.lid, k * 0.5);
+    q.headY += k * (g > 0.62 ? 7 : 3 + sin(cat.time * 2.4) * 1.5); // it is a heavy head
+    q.roll += k * 0.1 * dir;
+    q.earL = max(q.earL, k * 0.3);
+    q.earR = max(q.earR, k * 0.45);
+  }
   if (resident.mode === "ground" && !moving && !resident.sink && q.over < 0.5)
     for (const k in resident.quirk) q[k as keyof Pose] += resident.quirk[k as keyof Pose]!;
   wag(resident, q, moving, mood);
