@@ -206,7 +206,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     const { to } = b,
       [gx, gy, gz] = [goal.x - b.x, goal.y - b.y, goal.z - b.z],
       g = (all.indexOf(b) < 3 ? 0.95 : 0.3) / (hypot(gx, gy, gz) || 1);
-    to.x += gx * g + over(ahead.x, m, sky.w - m);
+    to.x += gx * g + 2.5 * over(ahead.x, m, sky.w - m);
     to.y += gy * g + 2.5 * over(ahead.y, sky.top + m * 0.5, sky.ground - 1.6 * m) - b.panic * 0.4;
     to.z += gz * g - (b.z / m) * 0.35; // a loose sheet, not a ball
     for (const [x, y, r] of sky.keep) shun(b, x, y, r * 1.1, 2.8, ahead);

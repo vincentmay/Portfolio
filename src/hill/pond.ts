@@ -63,15 +63,14 @@ const PADS = [
 ];
 /** Open water, clear of the pads, the bank and the jetty: where they like to go. */
 const OPEN = [
-  [0.02, 0.12],
-  [0.28, 0.05],
-  [0.14, -0.14],
-  [0.18, 0.36],
-  [-0.12, -0.1],
-  [-0.34, 0.44],
+  [-0.4, 0.42],
+  [0.1, 0.1],
+  [0.6, 0],
+  [-0.2, -0.38],
+  [0.2, 0.3],
 ];
 /** The minnows' rules: closer together than the starlings, and quicker to close up. */
-const SHOAL: Rules = { watch: 5, apart: 46, room: 3, align: 1, cohere: 1.5, depth: 0 };
+const SHOAL: Rules = { watch: 5, apart: 54, room: 4, align: 1.5, cohere: 1.5, depth: 0 };
 
 /** A polygon with points every few pixels, so the pencil keeps its corners instead of rounding them off. */
 const sharp = (pts: Pt[]) =>
@@ -523,7 +522,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       // a minnow is curious from a little way off
       pull = ((kind ? 1 : 0.55) * (curious && !kind && near < 1 ? -1 : min(1, near)) * (flee ? 0.3 : 1)) / l,
       // the bank, before it gets there: along it, and back in
-      edge = max(0, out(f.x + cos(f.a) * 34 * unit, f.y + sin(f.a) * 34 * unit) - 0.82) * 9;
+      edge = max(0, out(f.x + cos(f.a) * 50 * unit, f.y + sin(f.a) * 50 * unit) - 0.82) * 9;
     to.x += dx * pull;
     to.y += dy * pull;
     // whoever else is close is gone round
@@ -571,6 +570,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     const o = max(1, out(f.x + f.vx * dt, f.y + f.vy * dt));
     f.x = (f.x + f.vx * dt) / o;
     f.y = (f.y + f.vy * dt) / o;
+    if (o > 1) f.kick = min(f.kick, 0.2); // nose against the bank: think again
     f.rise -= dt;
     const up = f.rise > 0,
       deep = up ? 0 : lure.t > 0 ? 3 : by(11, 15) + sin(clock * 0.3 + kind * 2 + f.x * 0.01) * 6;
