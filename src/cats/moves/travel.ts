@@ -167,7 +167,7 @@ export function leap(
 const takenOn = ({ other: o }: Resident, el: HTMLElement) =>
   (o.perch ?? o.flight?.to) === el ? o.spot.x - ledge(el).left : undefined;
 /** Neither under the caption nor on top of the other one, if there is such a place. */
-const freeSpot = (c: Resident, el: HTMLElement, along: number) =>
+export const freeSpot = (c: Resident, el: HTMLElement, along: number) =>
   clear(el, along, c.size, takenOn(c, el)) ?? clear(el, along, c.size) ?? along;
 
 /** Put her somewhere nobody is looking. */
@@ -193,6 +193,7 @@ export function place(resident: Resident, el: HTMLElement) {
       undefined;
   resident.loose = resident.feint = false;
   resident.waits = undefined;
+  resident.since = 0; // whatever she does next begins here, even if she was doing it there
   resident.low = resident.sink = resident.wade = resident.vx = resident.vy = resident.spin = 0;
   resident.face(along > l.width / 2 ? -1 : 1);
   remember(resident, el);

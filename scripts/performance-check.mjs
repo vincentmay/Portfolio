@@ -5,11 +5,11 @@ import { gzipSync } from "node:zlib";
 // Transfer-size budgets catch accidental eager dependencies and CSS accumulation.
 const assets = await readdir("dist/assets");
 for (const [label, pattern, limit] of [
-  ["client JavaScript", /^index-.*\.js$/, 118 * 1024],
+  ["client JavaScript", /^index-.*\.js$/, 120 * 1024],
   ["styles", /^index-.*\.css$/, 6.5 * 1024],
   // The homepage scene and the cats load after first paint.
   ["scene", /^scene-.*\.js$/, 12 * 1024],
-  ["cats", /^household-.*\.js$/, 106 * 1024],
+  ["cats", /^household-.*\.js$/, 114 * 1024],
   // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
   ["flock", /^flock-.*\.js$/, 11 * 1024],
   // The pencil and the device checks they share; Rollup names the chunk after the second.

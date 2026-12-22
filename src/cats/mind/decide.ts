@@ -2,11 +2,11 @@
 import type { Household } from "../household";
 import { buttonBox, showTheWay } from "../play/cue";
 import { view } from "../../lib/view";
-import { clear, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
+import { holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
 import { fallen, knead, pushLetter, putBack, stalk, stumble } from "../play/letters";
-import { goTo, hide, leap, walk } from "../moves/travel";
+import { freeSpot, goTo, hide, leap, walk } from "../moves/travel";
 import { choosePerch, isTaken, nearestPerch, roofed } from "./places";
 import { duet } from "../play/together";
 import { between, clamp } from "../motion";
@@ -425,9 +425,8 @@ export function settle(c: Resident) {
     },
     all = quiet[kindOf(c.perch!)].filter((a) => a !== c.recent[0]),
     act = all[Math.floor(random() * all.length)],
-    spot = clear(c.perch!, c.along, c.size);
-  if (spot !== undefined && abs(spot - c.along) > 20 * c.size)
-    return walk(c, spot, "walk", () => settle(c)); // not in front of the caption
+    spot = freeSpot(c, c.perch!, c.along);
+  if (abs(spot - c.along) > 20 * c.size) return walk(c, spot, "walk", () => settle(c)); // not in front of the caption
   c.note(act);
   c.do(act, between(7, 13));
 }
@@ -456,8 +455,8 @@ export function decide(home: Household, cat: Resident) {
   if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
   if (slept) return cat.bigStretch(); // nobody gets up without one
   if (kindOf(cat.perch) === "project" && roofed(home, cat.perch) && begin(home, cat, "move")) return; // there is no spot on it that does not hide the caption
-  const spot = clear(cat.perch, cat.along, cat.size);
-  if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)
+  const spot = freeSpot(cat, cat.perch, cat.along);
+  if (abs(spot - cat.along) > 20 * cat.size)
     return walk(cat, spot, "walk", () => decide(home, cat)); // out from under the caption, or from behind the sign, first
   if (
     cat === home.manuka &&

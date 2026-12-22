@@ -106,20 +106,18 @@ const attr = (value: string) =>
 
 /** The head of a prerendered page. JSON-LD is data, not script, so the CSP leaves it alone. */
 export function headTags(head: Head, path: string) {
-  const graph = schemaFor(path),
-    lost = path === "/404";
+  const graph = schemaFor(path);
   return [
     `<title>${attr(head.title)}</title>`,
     `<meta name="description" content="${attr(head.description)}" />`,
     head.noindex && `<meta name="robots" content="noindex,follow" />`,
-    // The missing page has no address of its own to point at.
-    !lost && `<link rel="canonical" href="${head.canonical}" />`,
+    head.canonical && `<link rel="canonical" href="${head.canonical}" />`,
     `<meta property="og:type" content="${head.type}" />`,
     `<meta property="og:site_name" content="Vincent May" />`,
     `<meta property="og:locale" content="en_GB" />`,
     `<meta property="og:title" content="${attr(head.title)}" />`,
     `<meta property="og:description" content="${attr(head.description)}" />`,
-    !lost && `<meta property="og:url" content="${head.canonical}" />`,
+    head.canonical && `<meta property="og:url" content="${head.canonical}" />`,
     `<meta property="og:image" content="${head.image}" />`,
     `<meta property="og:image:type" content="image/jpeg" />`,
     `<meta property="og:image:width" content="1200" />`,

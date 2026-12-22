@@ -205,14 +205,21 @@ export function zoomies(home: Household): boolean {
       if (c.mode === "ground") c.do("sit", 1.2, () => c.do("groom", between(3, 5)));
     }
   };
+  /** The side of the runner with room to run into her and bounce off again, the near one first. */
+  const side = () => {
+    if (!runner.perch) return 0;
+    const near = sign(chaser.x - runner.x) || 1,
+      w = ledge(runner.perch).width;
+    return [near, -near].find((d) => runner.along + d * 122 * z > 34 * z && runner.along + d * 122 * z < w - 34 * z) ?? 0;
+  };
   const finale = () => {
     // she stops. he does not.
     if (!run.on) return;
     run.on = false;
-    if (runner.mode !== "ground" || chaser.mode !== "ground" || !runner.perch) return calmDown();
+    const s = side();
+    if (runner.mode !== "ground" || chaser.mode !== "ground" || !runner.perch || !s) return calmDown();
     runner.face(chaser.x - runner.x);
     runner.do("sit", 8);
-    const s = sign(chaser.x - runner.x) || 1;
     const bonk = () => {
       for (const c of home.cats) c.zoomies = 0;
       if (abs(chaser.x - runner.x) > 150 * z) return calmDown();
@@ -220,17 +227,19 @@ export function zoomies(home: Household): boolean {
       home.fx.daze(chaser.x, chaser.y - 96 * z, z);
       runner.dent(5);
       chaser.dent(-8);
+      chaser.glide = s * 360 * z;
       runner.emote("what");
       chaser.emote("what");
       chaser.do("flop", 2.6, () => chaser.do("shake", 0.9, () => chaser.do("groom", 4)));
       runner.do("shake", 0.9, () => runner.do("groom", 4.5)); // nothing happened. nobody saw that
     };
-    if (!goTo(chaser, runner.x + s * 50 * z, runner.y, true, bonk, runner.perch)) calmDown();
+    // any nearer and she would only be passing by, and stop in time
+    if (!goTo(chaser, runner.x + s * 62 * z, runner.y, true, bonk, runner.perch)) calmDown();
   };
   const leg = () => {
     if (!run.on) return;
     if (runner.mode !== "ground" || !runner.perch) return calmDown();
-    if (--legs < 0) return finale();
+    if (--legs < 0 && (side() || legs < -4)) return finale(); // not on a branch with room for one
     const next = random() < 0.4 ? choosePerch(home, runner, runner.perch) : undefined;
     if (next) {
       runner.errand = leg;

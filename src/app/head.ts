@@ -10,7 +10,8 @@ export const SITE = "https://vincentmay.com";
 export type Head = {
   title: string;
   description: string;
-  canonical: string;
+  /** The missing page has no address of its own to point at. */
+  canonical?: string;
   /** The share picture, 1200 × 630, from public/og (cards made by dev/og.tsx). */
   image: string;
   imageAlt: string;
@@ -68,7 +69,6 @@ export function headFor(pathname: string): Head {
     ...site,
     title: "Page not found | Vincent May",
     description: "There is nothing at this address. Vincent May’s projects are one click away.",
-    canonical,
     noindex: true,
   };
 }

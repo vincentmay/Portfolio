@@ -28,7 +28,14 @@ await router.load();
 if (prerendered) hydrateRoot(root, app);
 else createRoot(root).render(app);
 // Hydrating, the router never resolves a first location, so leaving this page would not write
-// down how far it was scrolled, and Back would start it at the top.
+// down how far it was scrolled, and Back would start it at the top. It then puts this page where
+// it was last time, too: not if somebody has been reading it already while this script loaded.
+let first = true;
+router.update({ scrollRestoration: () => !(first && window.scrollY > 0) });
+const rendered = router.subscribe("onRendered", () => {
+  first = false;
+  rendered();
+});
 router.stores.resolvedLocation.set(router.stores.location.get());
 // The router discards the native transition object. Consume its `ready`
 // rejection when the browser skips an animation (rapid navigation, hidden tab).

@@ -566,7 +566,7 @@ export function putBack(home: Household, c: Resident) {
   const up = home.restore.get(g);
   home.restore.delete(g);
   setTimeout(() => {
-    if (!up || !g.dataset.flat || home.lift?.g === g) return;
+    if (!up || !g.dataset.flat || home.lift?.g === g || home.restore.has(g)) return; // it fell over again since, and gets up by itself
     home.restore.set(g, up);
     up();
   }, 16000);

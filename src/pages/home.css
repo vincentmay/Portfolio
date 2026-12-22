@@ -731,9 +731,10 @@ html:has(.hill) {
   .hill .work {
     padding-inline: calc(var(--side) + var(--note) + 48px);
   }
-  /* The name, the whole picture and its notes fit on one screen, however tall the picture is. */
+  /* The name, the whole picture and its notes fit on one screen, however tall the picture is. A
+     window too low for that gets a picture that can still be read. */
   .hill .work > * {
-    max-width: calc((100svh - 290px) * var(--ratio));
+    max-width: max(calc((100svh - 290px) * var(--ratio)), 620px);
     margin-inline: auto;
   }
 }
