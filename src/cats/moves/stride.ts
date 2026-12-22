@@ -79,7 +79,7 @@ export function stride(resident: Resident, dt: number): Shape {
   if (mad && resident.pace > 300)
     return {
       ...g,
-      blur: 1,
+      blur: 2,
       sx: 1.16,
       sy: 0.9,
       headX: 40,
@@ -98,10 +98,10 @@ export function stride(resident: Resident, dt: number): Shape {
     if ((resident.slid -= dt) < 0 && resident.pace > 70) {
       resident.slid = 0.06;
       resident.world.fx.puff(
-        resident.x + resident.cat.facing * 30 * size,
+        resident.x + resident.cat.facing * 36 * size,
         resident.y,
         size * 0.6,
-        resident.cat.facing,
+        -resident.cat.facing,
       );
     }
     return {

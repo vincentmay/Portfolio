@@ -513,7 +513,7 @@ export function feast(home: Household, c: Resident, seated = false) {
           } else {
             f.mode = "gone";
             home.fx.bzz(c.x + c.cat.facing * 34 * s, c.y - 62 * s, s * 1.2, "burp");
-            home.fx.puff(c.x + c.cat.facing * 26 * s, c.y - 48 * s, s * 0.6, -c.cat.facing);
+            home.fx.puff(c.x + c.cat.facing * 26 * s, c.y - 48 * s, s * 0.6, -c.cat.facing, true);
             c.yell = 0.3;
             c.do("front", 0.7, () => {
               c.blep = 2.4;

@@ -37,8 +37,8 @@ export class Fx {
     private readonly calm: () => boolean,
   ) {}
 
-  /** A little cloud of dust where somebody braked or landed. */
-  puff(x: number, y: number, size: number, dir = 0) {
+  /** A little cloud of dust where somebody braked or landed, behind their feet. `over`: in front of them, because it is no dust. */
+  puff(x: number, y: number, size: number, dir = 0, over = false) {
     if (this.calm()) return;
     const { paper, lead } = this.look;
     for (let i = 0; i < 4; i++) {
@@ -52,6 +52,7 @@ export class Fx {
           r * 2.6,
           `<path d="${blob(r)}" fill="${paper}" stroke="${lead}" stroke-width="1.6" stroke-linejoin="round"/>`,
         );
+      if (!over) this.layer.prepend(el);
       gone(
         el,
         el.animate(

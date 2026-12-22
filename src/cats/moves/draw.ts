@@ -50,7 +50,7 @@ export function drawResident(resident: Resident, dt: number) {
   if (working !== cat.dressed) {
     cat.dressed = working;
     resident.frame = 1;
-    if (shown) resident.world.fx.puff(resident.x, resident.y - 70 * size, size);
+    if (shown) resident.world.fx.puff(resident.x, resident.y - 70 * size, size, 0, true);
   } // a puff of smoke, and she is dressed for it; out of sight she just changes
   resident.canvas.style.visibility = shown ? "visible" : "hidden";
   resident.handle.style.visibility =

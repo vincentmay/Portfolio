@@ -348,13 +348,15 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "rev": {
       // lean back. the legs start, slowly, then faster than legs can go. the rest of her has not left yet
+      // Marla's back legs have decided. it takes her front legs a moment to hear about it
       const w = min(1, t / 0.5),
+        news = marla ? clamp01((t - 0.6) / 0.35) : w,
         fast = w > 0.8;
       resident.phase += resident.tick * mix(1.2, 5.5, w * w);
       const g = gait(resident.phase, mix(0.5, 1, w));
-      for (const k of ["fnX", "fnY", "ffX", "ffY", "hnX", "hnY", "hfX", "hfY"] as const)
-        q[k] = g[k]!;
-      q.blur = fast ? 1 : 0;
+      for (const k of ["hnX", "hnY", "hfX", "hfY"] as const) q[k] = g[k]!;
+      if (news > 0) for (const k of ["fnX", "fnY", "ffX", "ffY"] as const) q[k] = g[k]!;
+      q.blur = fast ? (news > 0.8 ? 2 : 1) : 0;
       q.hipX = mix(-20, -27, w);
       q.chestX = mix(17, 12, w);
       q.hipY = mix(-33, -27, w) + (fast ? sin(t * 70) * 1.1 : 0);
@@ -362,9 +364,12 @@ export function perform(resident: Resident, q: Pose) {
       q.headX = mix(30, 27, w);
       q.headY = mix(-58, -49, w);
       q.pupil = 1;
-      q.lock = w;
+      q.lock = marla ? news : w;
+      if (marla && news < 1) {
+        q.yaw = -0.5 * dir * w; // what is going on back there
+        q.wide = 0.3 * w * (1 - news);
+      } else q.yaw = 0.78 * dir;
       q.earL = q.earR = w * 0.6;
-      q.yaw = 0.78 * dir;
       q.tail = 2.6;
       q.curl = -0.2;
       q.wave = 0.7;
@@ -373,7 +378,7 @@ export function perform(resident: Resident, q: Pose) {
       const n = Math.floor(t / 0.09);
       if (fast && n !== resident.pulls) {
         resident.pulls = n;
-        world.fx.puff(resident.x - dir * 34 * size, resident.y, size * 0.6, -dir);
+        world.fx.puff(resident.x - dir * 38 * size, resident.y, size * 0.6, dir);
       }
       break;
     }
@@ -1304,7 +1309,7 @@ export function perform(resident: Resident, q: Pose) {
       if (t > 1.55 && resident.pulls !== 1) {
         resident.pulls = 1;
         resident.lips = 0.7;
-        world.fx.puff(resident.x + 8 * size, resident.y - 52 * size, size * 0.5, -dir);
+        world.fx.puff(resident.x + 8 * size, resident.y - 52 * size, size * 0.5, -dir, true);
       }
       break;
     }

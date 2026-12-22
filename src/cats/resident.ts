@@ -539,7 +539,7 @@ export class Resident {
           hurtle(this, dt, l.left);
           target = {
             ...gait(this.phase, 1),
-            blur: 1,
+            blur: 2,
             sx: 1.15, // no more than this, or her head is a seal's
             sy: 0.93,
             headX: 40,

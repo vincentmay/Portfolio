@@ -202,10 +202,19 @@ export function skeleton(cat: Cat): Bones {
       hinds = [of(p.hnX, p.hfX), of(hnX, hfX)],
       fores = [of(p.fnX, p.ffX), of(fnX, ffX)];
     if (cat.faces) (hinds.reverse(), fores.reverse());
-    legs.push(
-      hind(cat, { X: hinds[0], across: hinds[1], Y: of(p.hnY, p.hfY), side, near, right }),
-      fore(cat, { X: fores[0], across: fores[1], Y: of(p.fnY, p.ffY), side, near, right }),
-    );
+    // legs going so fast that there are more of them than she has. Everybody knows this is how running works
+    const many = near && !sq ? [0, 1, 2] : [];
+    if (p.blur > 0.5)
+      for (const i of many) {
+        const a = i * 2.1 - cat.time * 23;
+        legs.push(hind(cat, { X: p.hipX - 3 + cos(a) * 19, across: 0, Y: min(0, sin(a) * 13 - 13), side, near, right }));
+        if (p.blur > 1.5)
+          legs.push(fore(cat, { X: p.chestX + 7 + cos(a + 1) * 19, across: 0, Y: min(0, sin(a + 1) * 13 - 13), side, near, right }));
+      }
+    if (p.blur < 0.5 || !many.length)
+      legs.push(hind(cat, { X: hinds[0], across: hinds[1], Y: of(p.hnY, p.hfY), side, near, right }));
+    if (p.blur < 1.5 || !many.length)
+      legs.push(fore(cat, { X: fores[0], across: fores[1], Y: of(p.fnY, p.ffY), side, near, right }));
   }
 
   type Which = { X: number; across: number; Y: number; side: number; near: boolean; right: boolean };

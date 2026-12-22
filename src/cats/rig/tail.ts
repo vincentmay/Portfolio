@@ -256,11 +256,23 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
       last = q;
     }
   }
+  /** From where it lies to round her: every bit of it swings out past her side and never over her back. */
+  const swings = (a: V3, b: V3, k: number): V3 => {
+    const side = (p.stow > p.wrap ? -1 : 1) * m,
+      flat = hypot(a[0], a[2]),
+      to = atan2(b[2] * side, b[0]);
+    let from = flat < 0.15 ? to : atan2(a[2] * side, a[0]);
+    if (from < -PI / 2) from += 2 * PI;
+    const h = mix(from, to, k),
+      y = mix(a[1], b[1], k),
+      l = Math.sqrt(max(0, 1 - y * y));
+    return [cos(h) * l, y, sin(h) * l * side];
+  };
   const line: V3[] = [first];
   for (let i = 0; i < N; i++) {
     const t = i / N,
       k = wraps > 0.002 ? ease(wraps * 1.9 - t * 0.9) : 0,
-      d = k ? unit(blend(free(i), round[i], k)) : free(i),
+      d = k ? swings(free(i), round[i], k) : free(i),
       from = line[i];
     // round her, it comes down from her rump and lies on the ground
     const falls = k && grounded ? (-w * 0.85 - from[1]) * 0.09 * k : 0;

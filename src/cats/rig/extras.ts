@@ -248,41 +248,26 @@ export function drawBubble(cat: Cat, k: Pencil) {
   c.restore();
 }
 
-/** Legs going so fast they turn into two wheels. Everybody knows this is how running works. */
+/** A few quick strokes round legs that go too fast to be drawn one at a time. */
 export function wheels(cat: Cat, k: Pencil, phi: number) {
-  const { pose: p, ink, look } = cat,
+  const { pose: p, look } = cat,
     c = k.c,
     t = cat.time;
   for (const [x, r, belly] of [
     [p.hipX - 2, 15, p.hipY + p.hipR],
     [p.chestX + 6, 14, p.chestY + p.chestR],
-  ]) {
+  ].slice(0, p.blur > 1.5 ? 2 : 1)) {
     const y = min(-r + 1, belly + r - 2);
     c.save();
     c.scale(cos(phi), 1);
-    c.fillStyle = ink.far;
-    c.globalAlpha = 0.16;
-    c.beginPath();
-    c.ellipse(x, y, r * 1.15, r, 0, 0, 7);
-    c.fill();
-    c.globalAlpha = 1;
     c.strokeStyle = look.lead;
     c.lineCap = "round";
-    for (let i = 0; i < 4; i++) {
-      const a = -t * 34 + i * 1.7 + x,
-        q = r * (0.55 + i * 0.16);
-      c.lineWidth = 2.6 - i * 0.35;
+    for (let i = 0; i < 3; i++) {
+      const a = -t * 34 + i * 2.1 + x,
+        q = r * (1.05 + i * 0.12);
+      c.lineWidth = 1.5 - i * 0.25;
       c.beginPath();
-      c.ellipse(x, y, q * 1.15, q, 0, a, a + 2.1);
-      c.stroke();
-    }
-    for (const o of [0, 2.4]) {
-      const a = -t * 34 + o + x;
-      c.fillStyle = cat.coat === "calico" ? ink.white : ink.paw;
-      c.beginPath();
-      c.ellipse(x + cos(a) * r, y + sin(a) * r, 4.6, 3.4, a, 0, 7);
-      c.fill();
-      c.lineWidth = 1.4;
+      c.ellipse(x, y, q * 1.3, q, 0, a, a + 0.9);
       c.stroke();
     }
     c.restore();
