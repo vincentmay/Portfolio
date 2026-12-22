@@ -1,17 +1,18 @@
 /**
  * Starlings over the hill. At dusk a small flock comes in from the side and turns over the sky
- * together, flapping and gliding the way starlings do. Now and then something frightens one of
- * them and the fright runs through the rest. After a while they come down into the tree and sit
- * there, looking about, preening, fluffing up, until a cat, a click or their own restlessness
+ * together. Three of them have somewhere to go; the rest only watch the birds next to them (see
+ * `boids.ts`), and all of them have to bank to turn, flap to climb and may glide on the way down,
+ * so a turn runs through them from the front to the back. Now and then something frightens one
+ * and the fright runs through the rest. After a while they come down into the tree one by one and
+ * sit there, looking about, preening, fluffing up, until a cat, a click or their own restlessness
  * sends them up again.
  *
- * They are the cats' kind of drawing: every pose is drawn once with the same pencil (see
- * `birds.ts`) and the lines boil five times a second. A wingbeat is six drawings, shown about
- * twelve times a second, so they move like something drawn and not like something computed.
+ * They are the cats' kind of drawing: the same pencil, and lines that boil five times a second.
  */
-import { boid, startle, step, type Boid, type Rules } from "./boids";
-import { BEAT, drawBirds, FLUFF, FOOT, GLIDE, LAND, LOOK, PREEN, SING, SIT } from "./birds";
+import { boid, heed, startle, type Boid, type Rules } from "./boids";
+import { flying, LIFT, PAPER, perched, SINK, type Air, type Perch } from "./birds";
 import { small } from "../cats/device";
+import { Pencil } from "../cats/rig/pencil";
 
 export type Sky = {
   w: number;
@@ -30,27 +31,44 @@ export type Sky = {
   k: number;
 };
 
-type Mode = "fly" | "land" | "sit" | "gone";
-type Bird = Boid & {
-  mode: Mode;
-  seat: number;
-  face: number;
-  /** Drawings into the wingbeat, and seconds of gliding left. */
-  flap: number;
-  glide: number;
-  /** On a branch: what she is doing, and for how much longer. */
-  pose: number;
-  until: number;
-  /** Nose up or down, eased, so she banks instead of twitching. */
-  tilt: number;
-  /** Her place behind the one in front: how far back, and how far to the side. */
-  back: number;
-  side: number;
-};
+type Bird = Boid &
+  Air & {
+    mode: "fly" | "land" | "sit" | "gone";
+    /** How fast she goes, how fast she likes to go, and whether she is flapping to get there. */
+    sp: number;
+    pace: number;
+    power: boolean;
+    seat: number;
+    face: number;
+    /** How she sits, and how she is about to. */
+    is: Perch;
+    want: Perch;
+    /** Until she does something else; until she is off; how much of a hop is left. */
+    until: number;
+    off: number;
+    hop: number;
+    /** On her way down: from where, how fast, and how far along she is. */
+    way: number[];
+    t: number;
+    long: number;
+  };
 
-const DEPTH = 120;
-const { random, min, max, hypot, sin, cos, abs, atan2, floor, PI } = Math;
-const between = (a: number, b: number) => a + random() * (b - a);
+const { random, min, max, hypot, sin, cos, tan, abs, atan2, floor, sign, PI } = Math;
+const between = (a: number, b: number) => a + random() * (b - a),
+  clamp = (v: number, a: number) => max(-a, min(a, v)),
+  round = (a: number) => atan2(sin(a), cos(a)),
+  /** How much of the way to go in this step, for something that eases at `rate`. */
+  ease = (rate: number) => 1 - Math.exp(-rate);
+const SIT: Perch = { x: 3.4, y: -15.6, look: 1, nod: 0.08, gape: 0, fluff: 0, crouch: 0, tail: 0.65, open: 0 },
+  POSES: Partial<Perch>[] = [
+    { look: -1, x: 2.6 },
+    { look: -1, x: 2.6 },
+    { nod: 0.5, x: 4.6, y: -14.6 },
+    { look: -0.55, nod: 1.1, x: 0.8, y: -13.4, fluff: 0.3 },
+    { fluff: 1, y: -14.4, tail: 0.4 },
+    { nod: -0.55, gape: 1, y: -16.6, x: 3.8, fluff: 0.35 },
+  ];
+const RULES: Rules = { watch: 7, apart: 78, room: 3, align: 1.5, cohere: 1, depth: 0.15 };
 
 export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean) {
   const canvas = document.createElement("canvas");
@@ -58,15 +76,18 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
   canvas.style.cssText =
     "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1";
   host.querySelector("#land")!.after(canvas);
-  const c = canvas.getContext("2d")!;
+  const c = canvas.getContext("2d")!,
+    k = new Pencil(c, PAPER);
   let sky: Sky | undefined,
-    art: ReturnType<typeof drawBirds> | undefined,
+    /** The spots with nothing right above them, where a bird can be seen. */
+    seats: [number, number][] = [],
     birds: Bird[] = [],
-    rules: Rules,
+    rules = RULES,
     unit = 1,
     /** CSS pixels per drawing unit, in the air and on a branch. */
     air = 0.5,
     perch = 0.6,
+    speed = 100,
     d = 1,
     state: "away" | "fly" | "roost" | "sat" = "away",
     /** Seconds in the air while anyone could see it, and how long that lasts this time. */
@@ -81,86 +102,98 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     timer = 0,
     from = 1,
     pointer = { x: -1e4, y: -1e4, t: 0 };
-  /** The one in front. She flies long curves round the sky and the others follow her a little late, so every turn runs back through them. */
-  const lead = { x: 0, y: 0, a: 0, w: 0, want: 0, next: 0 };
+  /** Where the three in front would like to go. `next` is how long until they think of somewhere else. */
+  const goal = { x: 0, y: 0, z: 1, next: 0 };
 
   function fit(next: Sky) {
     const first = !sky,
       moved = !sky || sky.spots.length !== next.spots.length || sky.spots[0]?.join() !== next.spots[0]?.join();
     sky = next;
-    const was = [air, perch, d].join();
     d = min(2, devicePixelRatio || 1);
     canvas.width = next.w * d;
     canvas.height = next.h * d;
     unit = min(1.12, max(0.74, next.w / 1300));
-    air = 0.7 * unit;
-    perch = max(0.46, 0.6 * next.k);
-    if (!art || was !== [air, perch, d].join()) art = drawBirds(air * d, perch * d);
-    rules = {
-      see: 150 * unit,
-      apart: 46 * unit,
-      align: 1.2,
-      cohere: 0.2,
-      separate: 30,
-      min: 84 * unit,
-      max: 116 * unit,
-      steer: 240 * unit,
-    };
+    air = 0.72 * unit;
+    perch = max(0.5, 0.68 * next.k);
+    speed = 135 * unit;
+    rules = { ...RULES, apart: RULES.apart * unit };
+    seats = next.spots.filter(([x, y]) =>
+      next.spots.every(([u, v]) => abs(u - x) > 9 * perch || y - v < 3 || y - v > 24 * perch),
+    );
     if (first) {
-      const n = Math.round(min(16, max(9, (next.w * next.h) / 90000)));
-      birds = Array.from({ length: n }, () =>
-        Object.assign(boid(-1e4, -1e4, 0, 0, 0), {
-          mode: "gone" as Mode,
-          seat: -1,
-          face: random() < 0.5 ? -1 : 1,
-          flap: random() * 6,
-          glide: 0,
-          pose: SIT,
-          until: between(1, 6),
-          tilt: 0,
-          back: between(0, 80) * unit,
-          side: between(-70, 70) * unit,
-        }),
-      );
+      birds = Array.from({ length: Math.round(min(16, max(9, (next.w * next.h) / 90000))) }, () => ({
+        ...boid(-1e4, -1e4),
+        mode: "gone",
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        beat: random() * 7,
+        flap: 1,
+        brake: 0,
+        sp: speed,
+        pace: between(0.95, 1.06),
+        power: true,
+        seat: -1,
+        face: random() < 0.5 ? -1 : 1,
+        is: { ...SIT },
+        want: SIT,
+        until: between(1, 6),
+        off: 0,
+        hop: 0,
+        way: [],
+        t: 0,
+        long: 1,
+      }));
       if (calm) {
-        seat(birds, true);
+        settle(birds);
+        for (const b of birds) if (random() < 0.4) Object.assign(b.is, POSES[floor(random() * 5)]);
         state = "sat";
       } else timer = window.setTimeout(arrive, 1400);
     } else if (moved) {
       // the tree was drawn again and its branches moved
       const down = birds.filter((b) => b.mode === "sit" || b.mode === "land");
       for (const b of down) b.seat = -1;
-      seat(down, true);
+      settle(down);
     }
     paint();
     wake();
   }
 
-  /** Give everyone a place on a branch, highest first, not too close together. Whoever finds none flies on. */
-  function seat(who: Bird[], now: boolean) {
-    const s = sky!,
-      gap = 17 * perch,
-      taken = birds.filter((b) => b.seat >= 0 && b.mode !== "fly").map((b) => s.spots[b.seat]),
-      free = s.spots
-        .map((_, i) => i)
-        .sort((a, b) => s.spots[a][1] - s.spots[b][1] + (random() - 0.5) * 90);
+  /** A free place on a branch: high up, not too close to anybody, and one that `ok` agrees with. */
+  function free(ok: (x: number, y: number) => boolean) {
+    const taken = birds.filter((b) => b.seat >= 0).map((b) => seats[b.seat]);
+    let best = -1,
+      high = 1e9;
+    seats.forEach(([x, y], i) => {
+      const at = y + random() * 90;
+      if (at > high || !ok(x, y) || taken.some(([u, v]) => hypot(u - x, v - y) < (aloft > 9 ? 17 : 27) * perch)) return;
+      high = at;
+      best = i;
+    });
+    return best;
+  }
+  /** Down at once, without flying there. */
+  function settle(who: Bird[]) {
     for (const b of who) {
-      const i = free.find((i) => taken.every(([x, y]) => hypot(x - s.spots[i][0], y - s.spots[i][1]) > gap));
-      if (i === undefined) {
-        b.mode = now ? "gone" : "fly";
-        b.seat = -1;
-        continue;
-      }
-      taken.push(s.spots[i]);
-      b.seat = i;
-      if (now) {
-        b.mode = "sit";
-        [b.x, b.y] = s.spots[i];
-        b.z = 0;
-        b.pose = calm ? [SIT, SIT, LOOK, FLUFF][floor(random() * 4)] : SIT;
-      } else b.mode = "land";
+      b.seat = free(() => true);
+      b.mode = b.seat < 0 ? "gone" : "sit";
+      if (b.seat >= 0) [b.x, b.y] = seats[b.seat];
+      b.z = b.off = 0;
     }
   }
+
+  /** Into the air at (x, y), heading for `yaw`. */
+  const launch = (b: Bird, x: number, y: number, yaw: number, pitch: number, sp: number) =>
+    Object.assign(b, { mode: "fly", seat: -1, x, y, yaw, pitch, sp, roll: 0, flap: 1, brake: 0, power: true, look: 0 });
+  const enter = (b: Bird) =>
+    launch(
+      b,
+      from > 0 ? sky!.w + between(40, 260) * unit : -between(40, 260) * unit,
+      goal.y + between(-70, 70) * unit,
+      (from > 0 ? PI : 0) + between(-0.2, 0.2),
+      0,
+      speed,
+    );
 
   function arrive() {
     if (!sky || calm) return;
@@ -168,71 +201,42 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       timer = window.setTimeout(arrive, 4000);
       return;
     }
-    const s = sky,
-      y = s.top + 40 + random() * 120 * unit;
     from = random() < 0.65 ? 1 : -1;
+    Object.assign(goal, { x: sky.w * (from > 0 ? 0.62 : 0.38), y: sky.top + between(60, 150) * unit, z: 0, next: 5 });
     for (const b of birds) {
-      const a = random() * PI * 2,
-        r = random() ** 0.5 * 110 * unit;
-      Object.assign(b, {
-        x: (from > 0 ? s.w + 60 : -60) + from * (cos(a) * r + 120 * random()),
-        y: y + sin(a) * r * 0.5,
-        z: (random() - 0.5) * DEPTH,
-        vx: -from * rules.max,
-        vy: (random() - 0.5) * 20,
-        vz: 0,
-        mode: "fly",
-        seat: -1,
-        panic: 0,
-      });
+      enter(b);
+      b.z = between(-40, 40) * unit;
+      b.panic = 0;
     }
-    Object.assign(lead, { x: from > 0 ? s.w : 0, y, a: from > 0 ? PI : 0, w: 0 });
     state = "fly";
     aloft = 0;
     stay = between(16, 26);
     wake();
   }
 
-  /** Up, all at once, away from whatever it was. */
-  function burst(x: number, y: number) {
+  /** Up, away from whatever it was, the nearest first. */
+  function burst(x: number, y: number, hurry = 1) {
     if (!sky || calm) return;
-    const s = sky;
     let any = false;
     for (const b of birds) {
-      if (b.mode === "gone") {
-        // the ones who found no seat come back from where they went
-        Object.assign(b, {
-          x: from > 0 ? s.w + 40 + random() * 80 : -40 - random() * 80,
-          y: s.top + random() * 140 * unit,
-          z: (random() - 0.5) * DEPTH,
-          vx: -from * rules.max,
-          vy: 0,
-          vz: 0,
-          mode: "fly",
-        });
-        continue;
+      if (b.mode === "gone")
+        enter(b); // the ones who found no seat come back from where they went
+      else if (b.mode === "sit" && !b.off) {
+        any = true;
+        b.off = 0.16 + (hypot(b.x - x, b.y - y) * 0.0012 + random() * 0.14) / hurry;
+        b.panic = min(1, hurry);
+      } else if (b.mode === "land") {
+        any = true;
+        b.mode = "fly";
+        b.seat = -1;
+        b.panic = 0.9;
       }
-      if (b.mode === "fly") continue;
-      any = true;
-      const dx = b.x - x,
-        dy = b.y - y - 40,
-        d = hypot(dx, dy) || 1,
-        v = rules.max * between(0.9, 1.3);
-      Object.assign(b, {
-        vx: (dx / d) * v * 0.8 + (random() - 0.5) * 60,
-        vy: -abs(dy / d) * v - 50,
-        vz: (random() - 0.5) * 60,
-        z: (random() - 0.5) * 30,
-        mode: "fly",
-        seat: -1,
-        panic: 1,
-        fx: dx / d,
-        fy: -0.7,
-        glide: 0,
-      });
+      b.fx = x;
+      b.fy = y;
     }
     if (!any && state !== "sat") return;
-    Object.assign(lead, { x: s.crown.x, y: s.crown.y - s.crown.r, a: -PI / 2 + (x > s.crown.x ? -0.8 : 0.8), w: 0 });
+    const side = x > sky.crown.x ? -1 : 1;
+    Object.assign(goal, { x: sky.crown.x + side * sky.crown.r * 1.5, y: sky.top + 70 * unit, z: 60 * unit, next: 3 });
     state = "fly";
     aloft = 0;
     stay = between(14, 24);
@@ -240,185 +244,270 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     wake();
   }
 
-  /** Turn by a little at a time, now this way, now that; back into the sky near its edges, round the tree, and over the crown when it is time to come down. */
-  function fly(dt: number) {
+  /** Somewhere else to go: mostly the other side, and round through the depth of the sky. Over the crown when it is time to come down. */
+  function roam() {
+    const s = sky!,
+      side = goal.x < s.w / 2 ? 1 : -1,
+      { x, y, r } = s.crown;
+    goal.next = between(3, 6);
+    goal.z = -sign(goal.z || 1) * between(30, 90) * unit;
+    if (state === "roost") {
+      goal.x = x + side * r * 1.15;
+      goal.y = max(s.top + 40 * unit, y - r * between(0.7, 1));
+      return;
+    }
+    for (let i = 0; i < 12; i++) {
+      goal.x = s.w * (0.5 + (random() < 0.8 ? side : -side) * between(0.1, 0.4));
+      goal.y = between(s.top + 60 * unit, s.ground - 210 * unit);
+      if (s.keep.every(([kx, ky, kr]) => hypot(kx - goal.x, ky - goal.y) > kr + 50 * unit)) return;
+    }
+  }
+
+  /** She looks up: where are the others going, where do I want to be, what is in the way? */
+  function aim(b: Bird, all: Bird[], leads: boolean, left: boolean) {
     const s = sky!,
       m = 100 * unit,
-      l = lead,
-      roost = state === "roost",
-      // where she will be in a second: she turns before the edge, not after it
-      x = l.x + cos(l.a) * rules.max,
-      y = l.y + sin(l.a) * rules.max,
-      turn = (to: number) => atan2(sin(to - l.a), cos(to - l.a)),
-      [hx, hy] = roost ? [s.crown.x, s.crown.y - s.crown.r] : [s.w / 2, (s.top + s.ground) / 2 - m],
-      out = max(
-        roost ? (hypot(x - hx, y - hy) - s.crown.r * 1.4) / s.crown.r : 0,
-        max(m - x, x - s.w + m, s.top + m * 0.6 - y, y - s.ground + (roost ? 3 : 3.4) * m) / m,
-      );
-    l.next -= dt;
-    if (l.next < 0) {
-      l.next = between(1.5, 4);
-      l.want = (random() < 0.5 ? -1 : 1) * between(0.15, 0.9);
+      to = b.to,
+      // where she will be in a moment
+      x = b.x + b.vx * 0.8,
+      y = b.y + b.vy * 0.8;
+    b.look = between(0.08, 0.16);
+    heed(b, all, rules);
+    const [gx, gy, gz] = left ? [from * 400, -60, 0] : [goal.x - b.x, goal.y - b.y, goal.z - b.z],
+      g = (left ? 3 : leads ? 0.95 : 0.3) / (hypot(gx, gy, gz) || 1);
+    to.x += gx * g;
+    to.y += gy * g;
+    to.z += gz * g - (b.z / m) * 0.35; // a loose sheet, not a ball
+    if (!left) to.x += max(0, m - x) / m - max(0, x - s.w + m) / m;
+    to.y += (max(0, s.top + m * 0.5 - y) * 3 - max(0, y - s.ground + 1.6 * m) * 2) / m;
+    for (const [ox, oy, r] of s.keep) {
+      const l = hypot(x - ox, y - oy) || 1;
+      if (l > r + 20 * unit) continue;
+      const push = 2.6 * (1.15 - l / r);
+      to.x += ((x - ox) / l) * push;
+      to.y += ((y - oy) / l) * push;
     }
-    let w = l.want;
-    if (out > 0) {
-      const t = turn(atan2(hy - l.y, hx - l.x)) > 0 ? 1 : -1;
-      w += (t * 1.4 - w) * min(1, out * 2);
-      l.want = t * abs(l.want); // and once back inside she goes on round the same way
+    const ex = b.x - pointer.x,
+      ey = b.y - pointer.y,
+      e = hypot(ex, ey) || 1;
+    if (pointer.t > 0 && e < 120 * unit) {
+      to.x += (ex / e) * 2;
+      to.y += (ey / e) * 2;
     }
-    if (!roost)
-      for (const [ox, oy, r] of s.keep) {
-        const t = turn(atan2(oy - l.y, ox - l.x));
-        if (hypot(ox - x, oy - y) < r * 1.5 && abs(t) < PI / 2) w = t > 0 ? -1.3 : 1.3;
+    if (b.panic > 0.05) {
+      const ax = b.x - b.fx,
+        ay = b.y - b.fy,
+        a = (b.panic * 5) / (hypot(ax, ay) || 1);
+      to.x += ax * a;
+      to.y += ay * a - b.panic * 0.4;
+    }
+  }
+
+  /** She banks and the bank turns her, she flaps and the flapping carries her. */
+  function fly(b: Bird, dt: number, lag: number) {
+    const { x, y, z } = b.to,
+      quick = 1 + b.panic * 1.1,
+      // while she points straight at you or away she hardly moves on the paper, so she is quick about it
+      deep = 1 + 0.9 * sin(b.yaw) ** 2,
+      top = speed * b.pace * (1 + b.panic * 0.5 + 0.2 * lag),
+      climb = clamp(atan2((z * SINK - y) / LIFT, hypot(x, z) || 1), 0.62) + (b.power ? 0.05 : -0.07);
+    b.roll += (clamp(round(atan2(z * 0.6, x) - b.yaw) * 1.8, 1) - b.roll) * ease(dt * 6 * quick);
+    b.yaw += tan(b.roll) * 1.25 * quick * deep * dt;
+    b.pitch += (climb - b.pitch) * ease(dt * 3 * quick);
+    if (b.power) {
+      b.sp += (top * 1.08 - b.sp) * ease(dt * (1.8 + b.panic * 5));
+      // fast enough, and not climbing: wings out
+      if (b.sp > top * 1.01 && b.pitch < 0.08 && b.panic < 0.1 && abs(b.roll) < 0.45 && random() < dt * 4) b.power = false;
+    } else {
+      b.sp *= 1 - 0.15 * dt;
+      if (b.sp < top * 0.92 || b.pitch > 0.14 || b.panic > 0.1 || abs(b.roll) > 0.6) b.power = true;
+    }
+    b.sp -= sin(b.pitch) * 90 * unit * dt;
+    wings(b, dt, b.power ? 1 : 0, 5 * quick + 3 * max(0, b.pitch));
+    b.brake = 0;
+    ahead(b);
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+    b.z += b.vz * dt;
+    b.panic = max(0, b.panic - dt * 0.7);
+  }
+  const ahead = (b: Bird) => {
+      const l = b.sp * cos(b.pitch);
+      b.vx = l * cos(b.yaw);
+      b.vz = l * sin(b.yaw);
+      b.vy = b.vz * SINK - b.sp * sin(b.pitch) * LIFT;
+    },
+    wings = (b: Bird, dt: number, flap: number, hz: number) => {
+      b.flap += (flap - b.flap) * ease(dt * 9);
+      b.beat += min(0.3, hz * dt) * 2 * PI * b.pace;
+    };
+
+  /** Down to a branch in one long swoop that ends a little upwards. */
+  function approach(b: Bird, seat: number) {
+    const [tx, ty] = seats[seat],
+      y = ty - 8 * perch,
+      way = hypot(tx - b.x, y - b.y);
+    b.mode = "land";
+    b.seat = seat;
+    b.t = 0;
+    b.long = way / (speed * 0.72) + 0.45;
+    const l = b.long,
+      dir = clamp((tx - b.x) / (60 * unit), 1);
+    b.way = [b.x, b.vx * l, tx, dir * speed * 0.16 * l, b.y, b.vy * l, y, -speed * 0.2 * l, b.z, b.vz * l, 0, 0];
+  }
+  function land(b: Bird, dt: number) {
+    b.t = min(1, b.t + dt / b.long);
+    const t = b.t,
+      t2 = t * t,
+      t3 = t2 * t,
+      left = (1 - t) * b.long,
+      go = (i: number) => {
+        const [p, v, q, w] = b.way.slice(i, i + 4);
+        return [
+          (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * v + (3 * t2 - 2 * t3) * q + (t3 - t2) * w,
+          ((6 * t2 - 6 * t) * (p - q) + (3 * t2 - 4 * t + 1) * v + (3 * t2 - 2 * t) * w) / b.long,
+        ];
+      };
+    [[b.x, b.vx], [b.y, b.vy], [b.z, b.vz]] = [go(0), go(4), go(8)];
+    b.sp = hypot(b.vx, b.vy, b.vz);
+    // the last bit upright, wings against the air, feet out
+    b.brake += (min(1, max(0, 1.5 - left * 2.6)) - b.brake) * ease(dt * 12);
+    const turn = round((abs(b.vx) > 4 ? atan2(b.vz, b.vx) : b.vx > 0 ? 0 : PI) - b.yaw);
+    b.yaw += clamp(turn, 5 * dt);
+    b.roll += (clamp(turn * 1.5, 0.9) * (1 - b.brake) - b.roll) * ease(dt * 7);
+    const path = atan2((b.vz * SINK - b.vy) / LIFT, hypot(b.vx, b.vz) || 1);
+    b.pitch += (clamp(path, 0.7) * (1 - b.brake) + b.brake * 0.95 - b.pitch) * ease(dt * 9);
+    wings(b, dt, b.brake > 0.1 || b.vy < -20 ? 1 : 0, 6.5);
+    if (t < 1) return;
+    b.mode = "sit";
+    [b.x, b.y] = seats[b.seat];
+    b.z = b.panic = b.off = 0;
+    b.face = cos(b.yaw) > 0 ? 1 : -1;
+    // she lands in her knees, wings still out, and then folds up
+    b.is = { ...SIT, crouch: 1, open: 1, tail: -0.3, y: -14 };
+    b.want = SIT;
+    b.until = between(1, 3);
+  }
+
+  /** On a branch: looking about, preening, fluffing up, a song now and then; sometimes a hop along, or round. */
+  function sit(b: Bird, dt: number) {
+    const { is, want } = b;
+    if (b.off) {
+      // down into her knees, then off
+      b.off -= dt;
+      if (b.off < 0.13) b.want = { ...SIT, crouch: 1, x: 6, y: -13, tail: 0.1, open: 0.2 };
+      if (b.off <= 0) {
+        const away = b.x > b.fx ? 0 : PI;
+        launch(b, b.x, b.y - 8 * perch, away + between(-0.7, 0.7), between(0.6, 0.9), speed * 0.7);
+        b.beat = b.off = 0;
+        ahead(b);
+        return;
       }
-    l.w += (w - l.w) * min(1, dt * 3);
-    l.a += l.w * dt;
-    l.x += cos(l.a) * rules.max * 0.9 * dt;
-    l.y += sin(l.a) * rules.max * 0.9 * dt;
+    }
+    for (const q in want) {
+      const key = q as keyof Perch;
+      is[key] += (want[key] - is[key]) * ease(dt * (key === "open" ? 9 : key === "fluff" ? 5 : 16));
+    }
+    b.hop = max(0, b.hop - dt);
+    b.until -= dt;
+    if (b.until > 0 || b.off) return;
+    if (want !== SIT) {
+      b.want = SIT;
+      b.until = between(1.5, 6);
+      return;
+    }
+    const r = random();
+    if (r < 0.2) {
+      b.face = -b.face;
+      b.hop = 0.22;
+      b.until = between(1, 4);
+      return;
+    }
+    const i = floor(random() * POSES.length);
+    b.want = { ...SIT, ...POSES[i] };
+    b.until = i < 3 ? between(0.4, 1.4) : between(1.2, 3);
   }
 
   function update(dt: number) {
     const s = sky!;
     clock += dt;
-    let flying = birds.filter((b) => b.mode === "fly");
+    const up = birds.filter((b) => b.mode === "fly"),
+      n = up.length || 1,
+      mx = up.reduce((a, b) => a + b.x / n, 0),
+      my = up.reduce((a, b) => a + b.y / n, 0);
+    aloft += dt;
+    goal.next -= dt;
+    if (goal.next < 0 || hypot(goal.x - mx, goal.y - my) < 80 * unit) roam();
     if (state === "fly") {
-      aloft += dt;
       if (aloft > stay) {
         state = "roost";
         aloft = 0;
+        goal.next = 0;
       }
       hawk -= dt;
-      if (hawk < 0 && flying.length) {
-        // something only they can see
+      if (hawk < 0 && up.length) {
+        // something only they can see, on one side of them
         hawk = between(10, 18);
-        const b = flying[floor(random() * flying.length)],
+        const b = up[floor(random() * n)],
           a = random() * PI * 2;
-        startle(flying, b.x + cos(a) * 40, b.y + sin(a) * 40, 90 * unit, 0.95);
+        startle(up, b.x + cos(a) * 50 * unit, b.y + sin(a) * 50 * unit, 80 * unit, 0.95);
       }
-    }
-    if (state === "roost") {
-      // a few at a time, the nearest first, and the rest keep turning above them
-      aloft += dt;
-      const queue = flying
-        .filter((b) => hypot(b.x - s.crown.x, b.y - s.crown.y) < s.crown.r * 2.8)
-        .sort(() => random() - 0.5)
-        .slice(0, Math.ceil(flying.length * dt * (aloft > 6 ? 0.7 : 0.3)));
-      if (queue.length) {
-        seat(queue, false);
-        flying = flying.filter((b) => b.mode === "fly");
+    } else if (state === "roost") {
+      // one after the other, whoever has a branch ahead of her, and the rest keep turning above them
+      if (up.length && random() < dt * 3) {
+        const b = up[floor(random() * n)],
+          seat = free((x, y) => {
+            const l = hypot(x - b.x, y - b.y);
+            return aloft > 9 || (l > 120 * unit && l < 340 * unit && (x - b.x) * b.vx > 0.5 * l * abs(b.vx));
+          });
+        if (seat >= 0) approach(b, seat);
       }
-      if (!flying.length && birds.every((b) => b.mode !== "land")) {
+      if (birds.every((b) => b.mode === "sit" || b.mode === "gone")) {
         state = "sat";
         timer = window.setTimeout(restless, between(30, 60) * 1000);
       }
     }
-    fly(dt);
-    const lowest = s.ground - 150 * unit,
-      ca = cos(lead.a),
-      sa = sin(lead.a);
-    step(flying, rules, dt, (q, f) => {
-      // to her place behind the one in front, wherever that is now
-      const b = q as Bird,
-        dx = lead.x - ca * b.back - sa * b.side - b.x,
-        dy = lead.y - sa * b.back + ca * b.side - b.y,
-        e = hypot(dx, dy) || 1,
-        v = min(rules.max * 1.2, max(rules.min, e * 1.5));
-      f.x += ((dx / e) * v - b.vx) * 1.4;
-      f.y += ((dy / e) * v - b.vy) * 1.4;
-      f.z -= b.z * 0.8; // a loose sheet, not a ball
-      const ex = b.x - pointer.x,
-        ey = b.y - pointer.y,
-        r = hypot(ex, ey) || 1,
-        k = pointer.t > 0 ? max(0, 110 * unit - r) * 20 : 0;
-      f.x += (ex / r) * k;
-      f.y += (ey / r) * k;
-      if (b.y > lowest) f.y -= (b.y - lowest) * 18;
-      if (state === "roost" && aloft > 12 && b.seat < 0) f.x += from * 400; // no seat left: off over the side
+    const v = hypot(up[0]?.vx, up[0]?.vy) || 1;
+    up.forEach((b, i) => {
+      const left = state === "roost" && aloft > 14; // no seat left: off over the side
+      b.look -= dt;
+      if (b.look < 0) aim(b, up, i < 3, left);
+      fly(b, dt, clamp((((mx - b.x) * b.vx + (my - b.y) * b.vy) / v / unit) * 0.008, 1));
+      if (left && (b.x < -80 || b.x > s.w + 80)) b.mode = "gone";
     });
-    for (const b of birds) {
-      if (b.mode === "fly") {
-        if (state === "roost" && (b.x < -80 || b.x > s.w + 80)) b.mode = "gone";
-        // Starlings flap, then glide a little, then flap again. Climbing or frightened, they only flap.
-        if (b.glide > 0 && b.vy > -25 && b.panic < 0.2) b.glide -= dt;
-        else {
-          b.glide = 0;
-          const before = floor(b.flap);
-          b.flap = (b.flap + dt * (b.panic > 0.2 ? 18 : 12)) % BEAT.length;
-          if (floor(b.flap) === 2 && before === 1 && random() < 0.18 && b.panic < 0.2)
-            b.glide = between(0.4, 1.4); // wings out
-        }
-        // a bird does not flip round in the air: it turns once it has really gone the other way
-        if (abs(b.vx) > 40 * unit && (b.vx > 0 ? 1 : -1) !== b.face) b.face = -b.face;
-        b.tilt += (max(-0.45, min(0.45, atan2(b.vy, abs(b.vx) + 1))) - b.tilt) * min(1, dt * 5);
-        continue;
-      }
-      if (b.mode === "sit") {
-        // looking about, preening, fluffing up, a song now and then; sometimes she turns round
-        b.until -= dt;
-        if (b.until < 0) {
-          if (b.pose !== SIT) {
-            b.pose = SIT;
-            b.until = between(2, 7);
-          } else {
-            const r = random();
-            if (r < 0.15) b.face = -b.face;
-            b.pose = r < 0.45 ? LOOK : r < 0.7 ? PREEN : r < 0.88 ? FLUFF : SING;
-            b.until = b.pose === LOOK ? between(0.5, 1.6) : between(1, 3);
-          }
-        }
-        continue;
-      }
-      if (b.mode !== "land") continue;
-      // Coming in: slow down, drop in, fold up.
-      const [tx, ty] = s.spots[b.seat],
-        dx = tx - b.x,
-        dy = ty - b.y,
-        dist = hypot(dx, dy),
-        want = min(rules.max, dist * 2.2 + 20 * unit),
-        ease = min(1, dt * 4);
-      b.vx += ((dx / (dist || 1)) * want - b.vx) * ease;
-      b.vy += ((dy / (dist || 1)) * want - b.vy) * ease;
-      b.z -= b.z * ease;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
-      if (abs(b.vx) > 8) b.face = b.vx > 0 ? 1 : -1;
-      if (dist < 3) {
-        b.mode = "sit";
-        b.x = tx;
-        b.y = ty;
-        b.z = 0;
-        b.pose = SIT;
-        b.until = between(1.5, 5);
-      }
-    }
+    for (const b of birds)
+      if (b.mode === "land") land(b, dt);
+      else if (b.mode === "sit") sit(b, dt);
     pointer.t -= dt;
   }
 
   function paint() {
-    if (!sky || !art) return;
+    if (!sky) return;
     const boil = floor(clock * 5) % 3;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, canvas.width, canvas.height);
     // On the branches first: they are behind whoever is flying.
-    for (const b of birds) {
-      if (b.mode !== "sit") continue;
-      const s = perch * d;
-      c.setTransform(s * b.face, 0, 0, s, b.x * d, (b.y - FOOT * perch) * d);
-      art.tree.show(c, boil, b.pose);
-    }
-    const up = birds.filter((b) => b.mode === "fly" || b.mode === "land").sort((a, b) => a.z - b.z);
-    for (const b of up) {
-      const near = min(1, max(0, (b.z + DEPTH * 0.5) / DEPTH)),
-        s = air * (0.7 + 0.3 * near) * d,
-        // nose up when climbing, down when diving, never upside down
-        tilt = b.mode === "land" ? max(-0.5, min(0.5, atan2(b.vy, abs(b.vx) + 1))) : b.tilt,
-        cs = cos(tilt) * s,
-        sn = sin(tilt) * s,
-        pose = b.mode === "land" ? LAND : b.glide > 0 ? GLIDE : floor(b.flap);
-      c.globalAlpha = 0.82 + 0.18 * near;
-      c.setTransform(cs * b.face, sn, -sn * b.face, cs, b.x * d, b.y * d);
-      art.air.show(c, boil, pose);
-    }
+    birds.forEach((b, i) => {
+      if (b.mode !== "sit") return;
+      const s = perch * d,
+        h = sin((b.hop / 0.22) * PI);
+      k.seed(i * 11 + boil);
+      k.fade = 1;
+      c.setTransform(s * b.face * (1 - h * 0.6), 0, 0, s, b.x * d, (b.y - h * 4 * perch) * d);
+      perched(k, b.is);
+    });
+    birds
+      .map((b, i) => ({ b, i }))
+      .filter(({ b }) => b.mode === "fly" || b.mode === "land")
+      .sort((p, q) => q.b.z - p.b.z)
+      .forEach(({ b, i }) => {
+        const near = 1 - clamp(b.z / (130 * unit), 1),
+          s = air * (0.8 + 0.2 * near) * d;
+        k.seed(i * 11 + boil);
+        k.fade = min(1, 0.78 + 0.22 * near);
+        c.setTransform(s, 0, 0, s, b.x * d, (b.y + 1.2 * b.flap * sin(b.beat) * air) * d);
+        flying(k, b);
+      });
     c.globalAlpha = 1;
   }
 
@@ -427,7 +516,8 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     if (!seen || document.hidden) timer = window.setTimeout(restless, 5000);
     else {
       const s = sky!;
-      burst(s.crown.x + (random() - 0.5) * s.crown.r, s.crown.y + s.crown.r);
+      // nobody frightened them: one goes, and then the others
+      burst(s.crown.x + (random() - 0.5) * s.crown.r * 2, s.crown.y, 0.35);
     }
   }
 
@@ -439,7 +529,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
   }
   /**
    * Flying, they are drawn as often as the screen allows, or thirty times a second on a phone.
-   * Sitting, eight times a second is plenty: only a head turns, and the lines boil.
+   * Sitting still, eight times a second is plenty: only a head turns, and the lines boil.
    */
   function frame(now: number) {
     if (signal.aborted) return;
@@ -454,13 +544,14 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       return;
     }
     requestAnimationFrame(frame);
-    const every = state === "sat" ? 125 : small ? 32 : 0;
-    if (now - drawn < every) return;
+    const still = state === "sat" && birds.every((b) => !b.hop && b.is.open < 0.05);
+    if (now - drawn < (still ? 125 : small ? 32 : 0)) return;
     drawn = now;
-    // while they sit the frames are further apart, but time still passes at its own pace
-    const dt = min(every > 32 ? 0.2 : 0.05, (now - last) / 1000);
+    // time passes at its own pace however far apart the frames are, in steps short enough to steer by
+    const dt = min(still ? 0.2 : 0.1, (now - last) / 1000),
+      n = still ? 1 : Math.ceil(dt / 0.034);
     last = now;
-    if (dt > 0) update(dt);
+    for (let i = 0; i < n; i++) update(dt / n);
     paint();
   }
 
@@ -470,46 +561,39 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
   });
   watch.observe(host);
   if (!calm) {
-    const where = (e: PointerEvent) => {
-      const r = host.getBoundingClientRect();
-      return [e.clientX - r.left, e.clientY - r.top];
-    };
+    const up = () => birds.filter((b) => b.mode === "fly"),
+      /** Where the pointer is on the hill, if it is there and anybody can see it. */
+      where = (e: PointerEvent) => {
+        const r = host.getBoundingClientRect(),
+          y = e.clientY - r.top;
+        return sky && seen && y >= 0 && y <= sky.h ? [e.clientX - r.left, y] : undefined;
+      },
+      /** They leave the tree when it is this close to the crown, in crowns. */
+      flush = (x: number, y: number, reach: number) => {
+        const { x: cx, y: cy, r } = sky!.crown;
+        if (state === "sat" && hypot(x - cx, y - cy) < r * reach) burst(x, y);
+      };
     addEventListener(
       "pointermove",
       (e) => {
-        if (!sky || !seen) return;
-        const [x, y] = where(e);
-        if (y > sky.h || y < 0) return;
-        const fast = hypot(x - pointer.x, y - pointer.y) > 40;
+        const at = where(e);
+        if (!at) return;
+        const [x, y] = at,
+          fast = hypot(x - pointer.x, y - pointer.y) > 40;
         pointer = { x, y, t: 0.6 };
-        if (fast)
-          startle(
-            birds.filter((b) => b.mode === "fly"),
-            x,
-            y,
-            90 * unit,
-            0.8,
-          );
-        if (state === "sat" && fast && hypot(x - sky.crown.x, y - sky.crown.y) < sky.crown.r * 0.8)
-          burst(x, y);
+        if (!fast) return;
+        startle(up(), x, y, 90 * unit, 0.8);
+        flush(x, y, 0.8);
       },
       { passive: true, signal },
     );
     addEventListener(
       "pointerdown",
       (e) => {
-        if (!sky || !seen) return;
-        const [x, y] = where(e);
-        if (y > sky.h || y < 0) return;
-        startle(
-          birds.filter((b) => b.mode === "fly"),
-          x,
-          y,
-          170 * unit,
-          1,
-        );
-        if (state === "sat" && hypot(x - sky.crown.x, y - sky.crown.y) < sky.crown.r * 1.3)
-          burst(x, y);
+        const at = where(e);
+        if (!at) return;
+        startle(up(), at[0], at[1], 170 * unit);
+        flush(at[0], at[1], 1.3);
       },
       { passive: true, signal },
     );
@@ -545,17 +629,10 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         }
         return best && { x: best.x, y: best.y - 8 * perch };
       }
-      if (state !== "fly" && state !== "roost") return;
-      let cx = 0,
-        cy = 0,
-        n = 0;
-      for (const b of birds)
-        if (b.mode === "fly" && b.x > 0 && b.x < sky.w) {
-          cx += b.x;
-          cy += b.y;
-          n++;
-        }
-      return n > 5 ? { x: cx / n, y: cy / n } : undefined;
+      const up = birds.filter((b) => b.mode === "fly" && b.x > 0 && b.x < sky!.w),
+        n = up.length;
+      if (n > 5)
+        return { x: up.reduce((a, b) => a + b.x / n, 0), y: up.reduce((a, b) => a + b.y / n, 0) };
     },
   };
 }

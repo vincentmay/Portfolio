@@ -1,120 +1,113 @@
 /**
  * Fish seen from above, doodled in pencil: a dark minnow, a pale koi with blotches and a pale one
- * with a shaded back. Each has five drawings of its tail going from one side to the other.
+ * with a line of scales down her back. Each is drawn along her spine, afresh for every frame, so
+ * the whole of her bends: into a turn, and in a wave that grows towards the tail while she swims.
  */
-import { box, poly, type Pencil, type Pt } from "../cats/rig/pencil";
-import { sheet } from "./sprites";
+import { poly, type Pencil, type Pt } from "../cats/rig/pencil";
+import { LEAD, PAPER } from "./birds";
 
-const LEAD = "#14120f",
-  PAPER = "#e7e5dc";
-export const BENDS = [-1, -0.5, 0, 0.5, 1],
-  MINNOW = 0,
+export const MINNOW = 0,
   KOI = 1,
   PALE = 2,
-  FISH_CELL = 64;
-/** How long each kind is, in drawing units. */
-export const LENGTH = [36, 52, 50];
+  /** The water tilts away from you: how much shorter something pointing away looks. */
+  FLAT = 0.6,
+  /** How long each kind is without the tail, and half as wide, in drawing units. */
+  LENGTH = [24, 52, 47],
+  GIRTH = [2.7, 7, 6];
+const { sin, cos, max } = Math;
+/** Nose to tail: where along her, and how wide she is there. */
+const SHAPE = [
+  [0, 0.22],
+  [0.05, 0.6],
+  [0.16, 0.94],
+  [0.32, 1],
+  [0.48, 0.88],
+  [0.64, 0.62],
+  [0.8, 0.34],
+  [0.94, 0.2],
+];
 
-/** One half of a fish's outline, nose to tail, at width `w`; mirrored for the other half. */
-const side = (len: number, w: number): Pt[] => {
-  const h = len / 2;
-  return [
-    [h, 0],
-    [h - len * 0.08, -w * 0.55],
-    [h - len * 0.22, -w * 0.95],
-    [h - len * 0.4, -w],
-    [h - len * 0.62, -w * 0.72],
-    [h - len * 0.8, -w * 0.32],
-    [h - len * 0.84, -w * 0.25],
-  ];
-};
+/** How she is swimming: which way her head points, how far her tail lags behind it, and her tail beat. */
+export type Swim = { kind: number; a: number; bend: number; beat: number; amp: number };
 
-function draw(k: Pencil, kind: number, bend: number) {
+export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: number, below: number) {
   const c = k.c,
-    len = LENGTH[kind],
-    w = kind === MINNOW ? 4.6 : 7.4,
-    h = len / 2,
-    // the back half follows the tail
-    curl = ([x, y]: Pt): Pt => {
-      const t = Math.max(0, (h * 0.35 - x) / len);
-      return [x, y + bend * len * 0.32 * t * t];
+    long = LENGTH[kind],
+    wide = GIRTH[kind],
+    dark = kind === MINNOW,
+    // her shoulders stay on course, the tail swings
+    turn = (u: number) => {
+      const t = max(0, u - 0.24) / 0.76;
+      return a - bend * (1.25 * t - 0.12) + amp * (0.62 * t * sin(beat - 3.4 * t) - 0.07 * sin(beat + 0.6));
     },
-    top = side(len, w),
-    tail: Pt[] = (
-      [
-      [h - len * 0.84, -w * 0.25],
-      [h - len * 1.06, -w * 1.1],
-      [h - len * 1.0, 0],
-      [h - len * 1.06, w * 1.1],
-      [h - len * 0.84, w * 0.25],
-      ] as Pt[]
-    ).map(curl),
-    body = [...top, ...top.slice(1).reverse().map(([x, y]): Pt => [x, -y])].map(curl);
-  c.lineJoin = c.lineCap = "round";
-  // fins first, under the body: pale and thin, you can see through them
-  for (const s of [-1, 1]) {
-    const fin = (
-      [
-        [h - len * 0.26, s * w * 0.8],
-        [h - len * 0.42, s * w * 1.9],
-        [h - len * 0.46, s * w * 0.9],
-      ] as Pt[]
-    ).map(curl);
-    k.fill(poly(fin));
-    k.line(fin, 1, LEAD, { closed: true, passes: 1, alpha: 0.7 });
+    spine: [x: number, y: number, a: number][] = [];
+  let x = 0,
+    y = 0,
+    was = 0;
+  for (const [u] of SHAPE) {
+    const t = turn((u + was) / 2),
+      l = (u - was) * long;
+    x -= cos(t) * l;
+    y -= sin(t) * l;
+    spine.push([x, y, turn(u)]);
+    was = u;
   }
-  const t = poly(tail),
-    b = poly(body),
-    dark = kind === MINNOW;
-  k.fill(t);
-  if (dark) {
-    c.fillStyle = LEAD;
-    c.globalAlpha = 0.55;
-    c.fill(t);
-    c.globalAlpha = 1;
-  } else k.shade(t, box(tail), 0.2, 2.6, 0.8, LEAD, 0.45);
-  k.line(tail, 1.1, LEAD, { closed: true, passes: 1 });
-  k.fill(b);
-  if (dark) {
-    c.fillStyle = LEAD;
-    c.globalAlpha = 0.85;
-    c.fill(b);
-    c.globalAlpha = 1;
-  } else {
-    // patches, as a koi has them, or a darker back
-    c.save();
-    c.clip(b);
-    const patch = (x: number, y: number, rx: number, ry: number) => {
-      const [px, py] = curl([x, y]),
-        p = new Path2D();
-      p.ellipse(px, py, rx, ry, k.r() - 0.5, 0, 7);
-      k.shade(p, [px - rx, py - ry, rx * 2, ry * 2], 0.9, 2, 1, LEAD, 0.8);
-      c.strokeStyle = LEAD;
-      c.lineWidth = 0.7;
-      c.stroke(p);
-    };
-    if (kind === KOI) {
-      patch(h - len * 0.18, -1, 6, 5);
-      patch(h - len * 0.48, 3, 7, 4.5);
-      patch(h - len * 0.7, -2, 4, 3.5);
-    } else k.shade(b, box(body), 0.25, 3.2, 0.9, LEAD, 0.5);
-    c.restore();
-  }
-  k.line(body, 1.5, LEAD, { closed: true, wobble: 0.45 });
+  const [ox, oy] = spine[3],
+    /** A point beside her spine, `s` to the side and `f` ahead, as it looks on the paper. */
+    at = (i: number, s: number, f = 0): Pt => {
+      const [px, py, t] = spine[i];
+      return [px - ox - sin(t) * s + cos(t) * f, (py - oy + sin(t) * f) * FLAT + cos(t) * s * 0.85];
+    },
+    side = (s: number) => SHAPE.map(([, w], i) => at(i, w * wide * s)),
+    body = [...side(1), ...side(-1).reverse()],
+    // the tail comes after everything else
+    whip = amp * 0.5 * sin(beat - 4.3) - bend * 0.35,
+    fin = (s: number, f: number): Pt => at(7, s * cos(whip) + f * sin(whip), f * cos(whip) - s * sin(whip)),
+    big = dark ? 1 : 1.35,
+    tail = [fin(0.5, 0.5), fin(wide * 0.95, -5.5 * big), fin(wide * 0.2, -4.2 * big), fin(-wide * 0.95, -5.8 * big), fin(-0.5, 0.5)],
+    fill = (pts: Pt[], strength: number, color = LEAD) => {
+      c.globalAlpha = alpha * strength;
+      c.fillStyle = color;
+      c.fill(poly(pts));
+    },
+    line = (pts: Pt[], w: number, strength = 0.92, closed = true) =>
+      k.line(pts, w, LEAD, { closed, passes: 1, wobble: 0.35, alpha: strength });
+  k.fade = alpha;
+  // her shadow on the bottom, a smudge
+  c.translate(below * 0.25, below);
+  fill(body, 0.13);
+  c.translate(-below * 0.25, -below);
+  if (!dark)
+    // see-through fins, folded back while she beats her tail and spread while she glides
+    for (const s of [-1, 1]) {
+      const f = [at(2, s * wide * 0.8), at(3, s * wide * (2.1 - amp * 0.6), -2 - amp * 4), at(3, s * wide * 0.8, -3)];
+      fill(f, 0.8, PAPER);
+      line(f, 0.9, 0.6);
+    }
+  fill(tail, dark ? 0.6 : 0.9, dark ? LEAD : PAPER);
+  line(tail, dark ? 0.7 : 1);
+  if (!dark) line([fin(0, 0), fin(wide * 0.3, -4 * big)], 0.7, 0.5, false);
+  fill(body, dark ? 0.86 : 1, dark ? LEAD : PAPER);
+  if (kind === KOI)
+    for (const [i, from, to] of [
+      [0, -0.9, 0.95],
+      [2, -0.95, 0.35],
+      [4, -0.3, 0.95],
+    ]) {
+      const w = (j: number, s: number) => at(j, SHAPE[j][1] * wide * s);
+      const patch = [w(i, from * 0.7), w(i + 1, from), w(i + 2, from * 0.6), w(i + 2, to * 0.4), w(i + 1, to), w(i, to * 0.6)];
+      fill(patch, 0.78);
+      line(patch, 0.8, 0.6);
+    }
+  if (kind === PALE)
+    for (let i = 1; i < 7; i++) line([at(i, 1.6, -1), at(i, 0, 1.2), at(i, -1.6, -1)], 0.9, 0.75, false);
+  line(body, dark ? 0.8 : 1.4);
+  c.fillStyle = dark ? PAPER : LEAD;
+  c.globalAlpha = alpha;
   for (const s of [-1, 1]) {
-    c.fillStyle = dark ? PAPER : LEAD;
+    const [ex, ey] = at(1, s * wide * 0.5);
     c.beginPath();
-    c.arc(h - len * 0.1, s * w * 0.5, 1, 0, 7);
+    c.arc(ex, ey, dark ? 0.6 : 1, 0, 7);
     c.fill();
   }
-}
-
-/** Every kind and every bend, three times over, at `scale` device pixels per unit. */
-export function drawFish(scale: number) {
-  const art = sheet(9, BENDS.length, FISH_CELL, scale, PAPER);
-  for (let kind = 0; kind < 3; kind++)
-    for (let boil = 0; boil < 3; boil++)
-      BENDS.forEach((bend, i) => art.put(kind * 3 + boil, i, (k) => draw(k, kind, bend)));
-  art.done();
-  return art;
 }
