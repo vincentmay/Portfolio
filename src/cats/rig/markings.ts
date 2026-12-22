@@ -52,7 +52,8 @@ export function noise(x: number, y: number, z = 0) {
   );
 }
 /** 1 well inside a stroke from one place to another, 0 at its edge, less outside. */
-const lies = (x: number, y: number, [x0, y0, x1, y1, w]: readonly [number, number, number, number, number, ...unknown[]]) => {
+type Stroke = readonly [x0: number, y0: number, x1: number, y1: number, w: number, ...unknown[]];
+const lies = (x: number, y: number, [x0, y0, x1, y1, w]: Stroke) => {
   const dx = x1 - x0,
     dy = y1 - y0,
     t = clamp01(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1));
@@ -67,9 +68,9 @@ const oval = (lon: number, lat: number, x: number, y: number, a: number, b: numb
 
 type Flame = readonly [a0: number, h0: number, a1: number, h1: number, w: number, thick: number, tint: Colour];
 
-/** Her right side: a ginger collar, a black shoulder, brindled ribs, a black saddle and a flame down her thigh. */
+/** Her right side: a ginger collar, a black shoulder that goes on down her leg, brindled ribs, a black saddle and a flame down her thigh. */
 const RIGHT: Flame[] = [
-  [0.99, 0.98, 0.93, 0.62, 0.085, 0.97, "warm"],
+  [0.99, 0.99, 0.94, 0.84, 0.085, 0.97, "warm"],
   [0.7, 0.92, 0.64, 0.58, 0.036, 0.72, "deep"],
   [0.55, 0.96, 0.48, 0.58, 0.044, 0.86, "warm"],
   [0.4, 0.9, 0.36, 0.62, 0.032, 0.66, "deep"],
@@ -80,13 +81,24 @@ const RIGHT: Flame[] = [
 ];
 /** Her left side is blacker: the collar again, a scorched patch on her back, and one long band that curls down in front of her thigh. */
 const LEFT: Flame[] = [
-  [1.0, 0.98, 0.97, 0.6, 0.066, 0.96, "warm"],
-  [0.84, 0.74, 0.82, 0.52, 0.02, 0.66, "deep"],
+  [1.0, 0.99, 0.97, 0.84, 0.066, 0.96, "warm"],
   [0.6, 0.94, 0.5, 0.74, 0.07, 0.5, "deep"],
   [0.38, 0.95, 0.35, 0.82, 0.045, 0.42, "deep"],
   [0.02, 0.9, 0.09, 0.62, 0.04, 0.97, "warm"],
   [0.09, 0.62, 0.26, 0.46, 0.042, 0.97, "soft"],
   [-0.26, 0.7, -0.25, 0.52, 0.026, 0.65, "deep"],
+];
+
+/** Seen from above: how far from her hips, and how far from her spine. */
+const RIGHT_BACK: Stroke[] = [
+  [0.86, 0, 1, 0.1, 0.14],
+  [0.36, 0, 0.52, 0.7, 0.05],
+  [0.14, 0, 0.26, 0.6, 0.045],
+];
+const LEFT_BACK: Stroke[] = [
+  [0.86, 0, 1, 0.1, 0.14],
+  [0.58, 0, 0.7, 0.6, 0.045],
+  [0.14, 0.5, 0.26, 0.6, 0.045],
 ];
 
 /** Ginger is never one colour: every hair of it is a little redder, darker or paler than the next. */
@@ -157,8 +169,9 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
   }
   if (p.part === "trunk" && up < -0.5 + n * 0.12 + (r() - 0.5) * 0.2 && a > 0.02)
     return r() < 0.16 ? "glow" : "white";
-  if (p.part === "trunk" && up > 0.55 && is(lies(a, z, [0.86, 0, 1, 0.1, 0.14]), 0.85))
-    return ginger("warm", r, fine); // between her shoulder blades
+  if (p.part === "trunk" && up > 0.55)
+    // between her shoulder blades, and two swirls across her back
+    for (const f of right ? RIGHT_BACK : LEFT_BACK) if (is(lies(a, z, f), 0.85)) return ginger("warm", r, fine);
   for (const f of right ? RIGHT : LEFT)
     if (is(lies(a, h, f), f[5])) return ginger(f[6], r, fine);
   return r() < 0.07 * fine ? (r() < 0.5 ? "deep" : "hint") : "base";
@@ -206,8 +219,8 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
     m = noise(a * 15, h * 17, side + 3) * fine;
   /** What is between the stripes: grey-brown, paler here, rusty there. */
   const ground = (light = 0): Colour => {
-      const q = noise(a * 3.4 + 9, h * 4.4, side + 1) + m * 0.3 + (r() - 0.5) * 0.6 * fine;
-      if (q > 0.36) return r() < 0.7 || fine < 0.6 ? "warm" : "deep";
+      const q = noise(a * 6.8 + 9, h * 8.4, side + 1) * 0.9 + m * 0.3 + (r() - 0.5) * 0.6 * fine;
+      if (q > 0.43 + light * 0.5) return r() < 0.45 ? "warm" : "deep";
       if (fine < 0.6) return q < -0.3 + light * 0.8 ? "soft" : "base";
       return r() < 0.2 + light - q * 0.35 ? "soft" : r() < 0.1 ? "back" : "base";
     },
@@ -227,30 +240,30 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
   if (p.part === "fore" || p.part === "hind") {
     if (s > 0.93) return "paw";
     const outer = 1 - min(1, abs(round) * 1.7); // the back of a leg is paler, the stripes end there
-    if (s > 0.16 && band(s * (p.part === "fore" ? 6.4 : 6) + n * 0.12 + abs(round) * 0.45, 0.2 + outer * 0.3)) return "dark";
-    return r() < 0.3 ? "soft" : ground(0.12);
+    if (s > 0.16 && band(s * (p.part === "fore" ? 6.4 : 6) + n * 0.12 + abs(round) * 0.45, 0.14 + outer * 0.24)) return "dark";
+    return r() < 0.52 ? "soft" : ground(0.3);
   }
   if (p.part === "neck") {
     if (-up - 0.12 + n * 0.14 + m * 0.1 + (r() - 0.5) * 0.12 > 0 && s > 0.2) return "white";
-    if (-up + 0.08 + n * 0.14 > 0) return r() < 0.55 ? "warm" : "soft";
+    if (-up + 0.02 + n * 0.14 > 0) return r() < 0.3 ? "warm" : "soft";
     if (up > 0.72 + n * 0.2) return "dark";
     return band(s * 2.6 + up * 0.35 + n * 0.3, 0.42) ? "dark" : ground(0.1);
   }
   if (a > 0.98 && p.front > 0.2) {
-    // a small white bib with rust under it, then grey, with two dark necklaces
-    const top = h - 0.52 + n * 0.05 + m * 0.03;
-    if (top > 0 && z < 0.72 && up < 0.35) return "white";
-    if (top > -0.07 && z < 0.8) return r() < 0.65 ? "warm" : "soft";
-    return band(h * 6.5 + z * 0.9 + n * 0.4, 0.34) ? "dark" : ground(0.25);
+    // a small white bib that ends in a point, a breath of apricot under it, then buff with broken dark bars across it
+    const top = h - 0.5 - z * 0.12 + n * 0.05 + m * 0.03;
+    if (top > 0 && z < 0.66 && up < 0.35) return "white";
+    if (top > -0.055 && z < 0.7) return r() < 0.34 ? "warm" : "soft";
+    return n > -0.35 && band(h * 7.5 + z * 0.8 + n * 0.5, 0.36) ? "dark" : r() < 0.4 ? "soft" : ground(0.35);
   }
   if (up < -0.56 + n * 0.14 + (r() - 0.5) * 0.2) return m > 0.42 ? "back" : r() < 0.6 ? "soft" : r() < 0.6 ? "glow" : "warm";
   if (up > 0.965 + n * 0.03) return "dark"; // along her spine
-  if (up > 0.8 + n * 0.12) return r() < 0.42 - n * 0.5 ? "dark" : r() < 0.3 + n * 0.5 ? "deep" : "back";
+  if (up > 0.8 + n * 0.12) return r() < 0.55 - n * 0.5 ? "dark" : r() < 0.2 + n * 0.4 ? "deep" : "back";
   // round her haunch in arcs, down her ribs in broken stripes, each one wide at the top
   const haunch = hypot((a + 0.02) * 0.95, h - 0.42),
     arcs = p.part === "thigh" || (haunch < 0.36 && a < 0.2);
   if (arcs) return band(haunch * 7.4 + n * 0.22 + 0.35, 0.46) ? "dark" : ground();
-  const wide = 0.3 + clamp01((h - 0.42) / 0.5) * 0.36 + noise(a * 9, h * 5, side + 6) * 0.14;
+  const wide = 0.32 + clamp01((h - 0.42) / 0.5) * 0.42 + noise(a * 9, h * 5, side + 6) * 0.14;
   if (band(a * 4.4 + (1 - h) * 0.5 + n * 0.22 + 0.1, wide)) return h > 0.7 || r() < 0.9 ? "dark" : "back";
   return h > 0.86 && r() < 0.5 ? "back" : ground(a > 0.8 ? 0.2 : 0);
 }
