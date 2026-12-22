@@ -54,7 +54,7 @@ Before calling a change done, say which of these applied:
 | Purpose          | Command                                                                       |
 | ---------------- | ----------------------------------------------------------------------------- |
 | Set up           | `pnpm install --frozen-lockfile` (Node from `.node-version`)                  |
-| Dev server       | `pnpm dev`; `/dev/wall.html` plays the cat animations, all at once            |
+| Dev server       | `pnpm dev`; `/dev` lists the dev tools, such as the animation wall            |
 | What CI runs     | `pnpm run check` (types, build, prerender, smoke, budgets) and `pnpm run check:release` |
 | Production build | `pnpm run build`, then `pnpm preview`                                         |
 

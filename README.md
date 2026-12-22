@@ -59,11 +59,11 @@ redirect (`public/_redirects`).
 - Logos in each case study's "Built with" list: `src/hill/logos.ts`, one-colour paths from
   Simple Icons (CC0), Java from svgl. `brand` in `src/hill/sketch.ts` draws them in pencil. A tool
   without a logo there stays a word.
-- Animation wall: `/dev/wall.html` on the dev server plays nearly every cat animation at once.
-  Click the one that looks off and type what is wrong; the note lands in `.preview/review/` with
-  the last four seconds as a picture. `/dev/board.html` does the same on the real page, for games
-  that need its headings and pictures, and `/dev/sheet.html` shows single poses from every side.
-  None of them is part of the build.
+- Dev tools: `/dev` on the dev server lists them all. The animation wall (`/dev/wall.html`) plays
+  nearly every cat animation at once. Click the one that looks off and type what is wrong; the
+  note lands in `.preview/review/` with the last four seconds as a picture. `/dev/board.html` does
+  the same on the real page, for games that need its headings and pictures, and `/dev/sheet.html`
+  shows single poses from every side. None of them is part of the build.
 - Operator details and privacy notice: `src/pages/Legal.tsx`.
 - Favicon and touch icon are plain files in `public/`. Each page has a share picture in
   `public/og/`: the homepage's is the top of the real page, a case study's is drawn by
