@@ -7,6 +7,8 @@
  * bank and a fish has to bend to get there. So a turn, or a fright, takes a moment to run
  * through all of them.
  */
+import { hypot, max, min } from "./maths";
+
 export type Boid = {
   x: number;
   y: number;
@@ -34,24 +36,6 @@ export type Rules = {
   /** How much of the distance away from you counts: seen from the side, somebody straight behind is still in the way. */
   depth: number;
 };
-const { hypot, min, max, random, atan2, sin, cos, exp } = Math;
-export const clamp = (v: number, a: number) => max(-a, min(a, v)),
-  /** The short way round. */
-  round = (a: number) => atan2(sin(a), cos(a)),
-  /** How much of the way to go in this step, for something that eases at `rate`. */
-  ease = (rate: number) => 1 - exp(-rate),
-  between = (a: number, b: number) => a + random() * (b - a),
-  any = <T>(all: T[]) => all[(random() * all.length) | 0],
-  middle = (all: { x: number; y: number }[]) => {
-    let x = 0,
-      y = 0;
-    for (const p of all) {
-      x += p.x / all.length;
-      y += p.y / all.length;
-    }
-    return { x, y };
-  };
-
 export const boid = (x: number, y: number, z = 0): Boid => ({
   x,
   y,

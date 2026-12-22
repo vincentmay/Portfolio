@@ -6,8 +6,8 @@
  */
 import type { Pencil, Pt } from "../cats/rig/pencil";
 import { blot, dot, PAPER, stroke } from "./doodle";
+import { cos, hypot, max, min, sin } from "./maths";
 
-const { sin, cos, max, min, hypot } = Math;
 /** You look up at them a little, so the wings always show. */
 export const [LIFT, SINK] = [cos(0.55), sin(0.55)];
 
@@ -100,11 +100,12 @@ export function perched(k: Pencil, p: Perch) {
     y = (v: number) => v + p.crouch * 3,
     hy = y(p.y),
     t = 0.1 - p.tail,
-    tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))];
+    tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))],
+    wing = (o: number, alpha?: number) =>
+      blot(k, [[1.5, y(-10)], [-3 - 7 * o, y(-12 - 12 * o)], [-9 - 6 * o, y(-7 - 10 * o)], [-5, y(-5)]], alpha);
   for (const x of [-1.4, 1.5]) stroke(k, [[x * 0.7, y(-4.5)], [x, 0]], 1);
   // the wings while they are not folded yet, one behind her and one in front
-  if (open > 0.05)
-    blot(k, [[0, y(-10)], [-3 - 5 * open, y(-11 - 9 * open)], [-6 - 7 * open, y(-9 - 7 * open)], [-4, y(-6)]], 0.8);
+  if (open > 0.05) wing(open * 0.7, 0.8);
   blot(k, [[-2, y(-7.5)], tail(9, t, -6.4), tail(8.4, t - 0.24, -4), [-1, y(-4)]]);
   blot(k, [
     [-4.4 * w, y(-5.2)],
@@ -118,8 +119,7 @@ export function perched(k: Pencil, p: Perch) {
     [-5 * w, y(-8.4)],
   ]);
   dot(k, [hx, hy], 3.5);
-  if (open > 0.05)
-    blot(k, [[1.5, y(-10)], [-3 - 7 * open, y(-12 - 12 * open)], [-9 - 6 * open, y(-7 - 10 * open)], [-5, y(-5)]]);
+  if (open > 0.05) wing(open);
   else
     k.line([[1.5 * w, y(-10.4)], [2 * w, y(-7)], [-1.5, y(-5.2)], [-5.4 * w, y(-4.6)]], 0.8, PAPER, { passes: 1, wobble: 0.3, alpha: 0.65 });
   // half way round she looks at you, so the beak never quite goes

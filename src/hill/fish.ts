@@ -5,6 +5,7 @@
  */
 import type { Pencil, Pt } from "../cats/rig/pencil";
 import { blot, dot, LEAD, PAPER, stroke } from "./doodle";
+import { cos, max, sin } from "./maths";
 
 export const MINNOW = 0,
   KOI = 1,
@@ -14,7 +15,6 @@ export const MINNOW = 0,
   /** How long each kind is without the tail, and half as wide, in drawing units. */
   LENGTH = [24, 52, 47],
   GIRTH = [2.7, 7, 6];
-const { sin, cos, max } = Math;
 /** Nose to tail: where along her, and how wide she is there. */
 const SHAPE = [
   [0, 0.22],
@@ -64,7 +64,7 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
     whip = amp * 0.5 * sin(beat - 4.3) - bend * 0.35,
     fin = (s: number, f: number): Pt => at(7, s * cos(whip) + f * sin(whip), f * cos(whip) - s * sin(whip)),
     big = dark ? 1 : 1.35,
-    tail = [fin(0.5, 0.5), fin(wide * 0.95, -5.5 * big), fin(wide * 0.2, -4.2 * big), fin(-wide * 0.95, -5.8 * big), fin(-0.5, 0.5)],
+    tail = [fin(0, 1), fin(wide, -5.5 * big), fin(wide * 0.2, -4.2 * big), fin(-wide, -5.8 * big)],
     paper = !dark;
   k.fade = alpha;
   // her shadow on the bottom: one stroke with the side of the pencil

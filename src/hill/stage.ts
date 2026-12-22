@@ -4,6 +4,7 @@
  */
 import { Pencil } from "../cats/rig/pencil";
 import { PAPER } from "./doodle";
+import { hypot, min } from "./maths";
 
 type Show = {
   /** Milliseconds from one drawing to the next. */
@@ -30,7 +31,7 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       c.setTransform(1, 0, 0, 1, 0, 0);
       c.globalAlpha = 1;
       c.clearRect(0, 0, canvas.width, canvas.height);
-      show.paint(Math.floor(clock * 5) % 3);
+      show.paint(((clock * 5) | 0) % 3);
     },
     /** Starts it, once there is something to see. */
     wake = () => {
@@ -45,8 +46,8 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       requestAnimationFrame(frame);
       if (now - last < show.every()) return;
       // in steps short enough to steer by
-      const dt = Math.min(0.2, (now - last) / 1000),
-        n = Math.ceil(dt / 0.034);
+      const dt = min(0.2, (now - last) / 1000),
+        n = (dt / 0.034 + 1) | 0;
       last = now;
       clock += dt;
       for (let i = 0; i < n; i++) show.step(dt / n);
@@ -61,7 +62,7 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       wake,
       /** Where it goes, in CSS pixels. Says whether it has to be drawn again. */
       place(x: number, y: number, w: number, h: number) {
-        const d = (on.d = Math.min(2, devicePixelRatio || 1)),
+        const d = (on.d = min(2, devicePixelRatio || 1)),
           [pw, ph] = [(w * d) | 0, (h * d) | 0],
           fresh = pw !== canvas.width || ph !== canvas.height;
         canvas.style.cssText = `position:absolute;pointer-events:none;z-index:1;left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
@@ -75,13 +76,13 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
     }),
     poke = ({ clientX: x, clientY: y, type }: PointerEvent) => {
       const r = canvas.getBoundingClientRect();
-      if (seen) show.poke(x - r.left, y - r.top, Math.hypot(x - px, y - py) > 35, type === "pointerdown");
+      if (seen) show.poke(x - r.left, y - r.top, hypot(x - px, y - py) > 35, type === "pointerdown");
       [px, py] = [x, y];
     };
   watch.observe(canvas);
   if (!calm)
     for (const type of ["pointermove", "pointerdown"] as const)
-      addEventListener(type, poke, { passive: true, signal });
+      addEventListener(type, poke, { signal });
   signal.addEventListener("abort", () => {
     watch.disconnect();
     canvas.remove();

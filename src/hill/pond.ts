@@ -10,9 +10,10 @@
  * The water, the jetty and the plants are drawn once. Only the fish move, thirty times a second
  * at most, and only while the pond is on screen.
  */
-import { any, between, boid, clamp, ease, heed, middle, round, shun, startle, type Boid, type Rules } from "./boids";
+import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
 import { LEAD, PAPER } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
+import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, round, sin } from "./maths";
 import { bank, shore } from "./shore";
 import { stage } from "./stage";
 import { box, Pencil, poly, type Pt } from "../cats/rig/pencil";
@@ -51,7 +52,6 @@ const DEEP = 26,
   ABOVE = 120,
   BELOW = 24,
   SIDE = 100;
-const { min, max, hypot, sin, cos, atan2, PI, abs } = Math;
 /** Lily pads: where they float and how big they are, in half pond widths. */
 const PADS = [
   [0.16, -0.42, 0.13],
@@ -66,7 +66,6 @@ const OPEN = [
   [0.02, 0.12],
   [0.28, 0.05],
   [0.14, -0.14],
-  [0.5, -0.1],
   [0.18, 0.36],
   [-0.12, -0.1],
   [-0.34, 0.44],
@@ -78,17 +77,20 @@ const SHOAL: Rules = { watch: 5, apart: 46, room: 3, align: 1, cohere: 1.5, dept
 const sharp = (pts: Pt[]) =>
   pts.flatMap(([ax, ay], i): Pt[] => {
     const [bx, by] = pts[(i + 1) % pts.length],
-      n = max(1, Math.ceil(hypot(bx - ax, by - ay) / 6));
+      n = (hypot(bx - ax, by - ay) / 6 + 1) | 0;
     return Array.from({ length: n }, (_, j): Pt => [ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
   });
+
+const sheet = () => document.createElement("canvas").getContext("2d")!;
 
 export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   const on = stage(field.querySelector("canvas")!, signal, calm, { every: () => 32, step, paint, poke }),
     { c, k: pencil } = on,
     /** Where each kind is heading, and for how much longer. The minnows share theirs. */
     roam = [0, 1, 2].map(() => ({ x: 0, y: 0, t: 0 })),
-    bed = document.createElement("canvas"),
-    top = document.createElement("canvas");
+    /** What is drawn only once: the water below them, and what floats or stands above. */
+    bed = sheet(),
+    top = sheet();
   let w: Water | undefined,
     rim = new Path2D(),
     fish: Fish[] = [],
@@ -99,8 +101,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     unit = 1,
     /** CSS pixels per drawing unit for a fish. */
     size = 0.6,
-    W = 0,
-    H = 0,
+    drawn = "",
     clock = 0,
     kiss = 2,
     lure = { x: 0, y: 0, t: 0 };
@@ -128,24 +129,26 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   ];
 
   function fit(next: Water) {
-    const first = !w,
-      same =
-        w && w.rx === next.rx && w.ry === next.ry && JSON.stringify(w.jetty) === JSON.stringify(next.jetty);
+    const { rx, ry, jetty } = next,
+      width = 2 * (rx + SIDE),
+      height = 2 * ry + ABOVE + BELOW,
+      key = JSON.stringify([rx, ry, jetty]);
     w = next;
-    W = next.rx * 2 + SIDE * 2;
-    H = next.ry * 2 + ABOVE + BELOW;
     // only moved, as when a picture further up loads: nothing to draw again
-    if (!on.place(next.x - next.rx - SIDE, next.y - next.ry - ABOVE, W, H) && same) return;
+    if (!on.place(next.x - rx - SIDE, next.y - ry - ABOVE, width, height) && key === drawn) return;
+    drawn = key;
     drops = []; // in the air over a pond that is not there any more
-    for (const k of [bed, top]) {
-      k.width = W * on.d;
-      k.height = H * on.d;
+    for (const x of [bed, top]) {
+      x.canvas.width = width * on.d;
+      x.canvas.height = height * on.d;
+      x.scale(on.d, on.d);
+      x.lineCap = x.lineJoin = "round";
     }
-    unit = next.rx / 300;
-    tilt = (FLAT * next.rx) / next.ry;
+    unit = rx / 300;
+    tilt = (FLAT * rx) / ry;
     size = max(0.46, 0.62 * unit);
-    if (first) {
-      const n = next.rx < 180 ? 8 : 13,
+    if (!fish.length) {
+      const n = rx < 180 ? 8 : 13,
         r = seeded(5);
       fish = Array.from({ length: n }, (_, i) => {
         const kind = i ? +(i === 1 && n > 8) * 2 : 1,
@@ -153,8 +156,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           q = r() * 0.16;
         return {
           ...boid(
-            (kind ? 0.35 - 0.6 * i : cos(a) * q - 0.05) * next.rx,
-            (kind ? 0.12 : sin(a) * q - 0.05) * next.rx,
+            (kind ? 0.35 - 0.6 * i : cos(a) * q - 0.05) * rx,
+            (kind ? 0.12 : sin(a) * q - 0.05) * rx,
             4 + r() * 14,
           ),
           kind,
@@ -177,7 +180,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     for (let i = 0; i < 96; i++) {
       const [u, v] = bank((i / 96) * PI * 2),
         q = 1 + (r() - 0.5) * 0.012;
-      pts.push([cx + next.rx * q * u, cy + next.ry * q * v]);
+      pts.push([cx + rx * q * u, cy + ry * q * v]);
     }
     rim = poly(pts);
     drawBed(pts);
@@ -198,7 +201,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   /** The water: the paper, with the far bank upside down in it and a few strokes for the surface. */
   function drawBed(pts: Pt[]) {
     const s = w!,
-      x = bed.getContext("2d")!,
+      x = bed,
       k = new Pencil(x, PAPER),
       r = seeded(17),
       [, cy] = mid(),
@@ -207,9 +210,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       [jx1] = local(j.x1, j.y),
       g = max(0.7, unit);
     k.seed(2);
-    x.setTransform(on.d, 0, 0, on.d, 0, 0);
-    x.clearRect(0, 0, W, H);
-    x.lineCap = x.lineJoin = "round";
     k.fill(rim);
     x.save();
     x.clip(rim);
@@ -306,15 +306,12 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   /** What floats or stands over the fish: lily pads and their flowers, the jetty, reeds and cattails. */
   function drawTop() {
     const s = w!,
-      x = top.getContext("2d")!,
+      x = top,
       k = new Pencil(x, PAPER),
       r = seeded(12),
       q = (s.ry / s.rx) * 1.25,
       g = max(0.7, unit);
     k.seed(4);
-    x.setTransform(on.d, 0, 0, on.d, 0, 0);
-    x.clearRect(0, 0, W, H);
-    x.lineCap = x.lineJoin = "round";
 
     // Lily pads: a disc with a notch, lying flat, veined, shaded a little
     for (const [u, v, rr] of PADS) {
@@ -537,7 +534,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // not right round in one go, unless it is running for its life
     if (!flee) f.want = f.a + clamp(round(f.want - f.a), 1.5);
     f.push = kind ? between(0.7, 1.2) : between(0.18, 0.3);
-    f.kick = f.push + (kind ? between(0.9, 2.5) : between(0.3, 1.1) * (1 - f.panic * 0.7));
+    f.kick = f.push + (kind ? between(0.6, 2.4) : between(0.3, 1.1) * (1 - f.panic * 0.7));
   }
 
   function swim(f: Fish, dt: number) {
@@ -602,7 +599,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // now and then one comes up and touches the surface
     kiss -= dt;
     if (kiss < 0) {
-      kiss = between(1.5, 5.5);
+      kiss = between(1.5, 5);
       const f = any(fish);
       if (!f.panic) f.rise = 2;
     }
@@ -638,13 +635,12 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         down: y + (fall + between(-3, 7)) * unit,
       });
     }
-    on.wake();
   }
 
   function paint(boil: number) {
     const { d } = on,
       q = w!.ry / w!.rx;
-    c.drawImage(bed, 0, 0);
+    c.drawImage(bed.canvas, 0, 0);
     c.save();
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clip(rim);
@@ -652,7 +648,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     for (const f of [...fish].sort((a, b) => b.z - a.z)) {
       const [x, y, k] = at(f.x, f.y * tilt, f.z),
         deep = f.z / DEEP,
-        s = k * size * (1 - deep * 0.12) * d;
+        s = k * size * d;
       pencil.seed(fish.indexOf(f) * 13 + boil);
       c.setTransform(s, 0, 0, s, x * d, y * d);
       swimming(pencil, f, max(0.45, 1 - deep * 0.65), 15 - deep * 13);
@@ -675,7 +671,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     }
     c.restore();
     c.globalAlpha = 1;
-    c.drawImage(top, 0, 0);
+    c.drawImage(top.canvas, 0, 0);
     // over everything: drops of water, in the air
     c.setTransform(d, 0, 0, d, 0, 0);
     c.fillStyle = PAPER;
@@ -726,10 +722,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       const to = local(x, w.jetty.y + w.ry * 0.3),
         [px, py] = plane(...to);
       ring(px, py);
-      if (how === "fall") {
-        ring(px + 6 * unit, py + 4 * unit, 1.4);
-        ring(px - 5 * unit, py - 3 * unit, 1.2);
-      }
+      if (how === "fall") ring(px + 6 * unit, py + 4 * unit, 1.4);
       splash(...to, how === "fall" ? 26 : how === "dip" ? 4 : 7, how === "fall" ? 330 : 150);
       // the ones under the paw are off at once, and the rest follow them
       startle(fish, px, py, (how === "dip" ? 60 : 140) * unit);
