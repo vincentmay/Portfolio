@@ -157,7 +157,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           ...boid(
             (kind ? 0.35 - 0.6 * i : cos(a) * q - 0.05) * rx,
             (kind ? 0.12 : sin(a) * q - 0.05) * rx,
-            4 + r() * 14,
+            5 + i,
           ),
           kind,
           a: kind ? a : 0.3 * a - 0.9,
@@ -590,8 +590,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       if (to.t > 0 && hypot(x - to.x, y - to.y) > 26 * unit) return;
       const [u, v] = any(OPEN);
       to.t = between(5, 12);
-      to.x = (u + between(-0.06, 0.06)) * w!.rx;
-      to.y = ((v + between(-0.06, 0.06)) * w!.rx) / tilt;
+      to.x = u * w!.rx;
+      to.y = (v * w!.rx) / tilt;
     });
     for (const f of fish) swim(f, dt);
     // now and then one comes up and touches the surface
@@ -681,7 +681,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
 
   function poke(px: number, py: number, fast: boolean, press: boolean) {
     const [x, y] = plane(px, py);
-    if (hypot(x, y * tilt) > w!.rx * 0.95) return;
+    if (out(x, y) > 1.2) return;
     if (press) ring(x, y);
     if (press || fast) startle(fish, x, y, (press ? 160 : 60) * unit, press ? 1 : 0.7);
     lure = { x, y, t: press ? 0 : fast ? lure.t : 2.5 };

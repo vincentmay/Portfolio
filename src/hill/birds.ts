@@ -39,7 +39,9 @@ export type Perch = {
 };
 
 export function flying(k: Pencil, b: Air) {
-  const [cy, sy, cp, sp, cr, sr] = [cos(b.yaw), sin(b.yaw), cos(b.pitch), sin(b.pitch), cos(b.roll), sin(b.roll)],
+  const [cy, sy] = [cos(b.yaw), sin(b.yaw)],
+    [cp, sp] = [cos(b.pitch), sin(b.pitch)],
+    [cr, sr] = [cos(b.roll), sin(b.roll)],
     // ahead, to her right and over her back, each as it looks on the paper
     on = (x: number, y: number, z: number): Pt => [x, z * SINK - y * LIFT],
     f = on(cp * cy, sp, cp * sy),
@@ -53,23 +55,25 @@ export function flying(k: Pencil, b: Air) {
     mix = (still: number, beat: number) => still + (beat - still) * b.flap,
     arm = mix(0.42, 0.16 + 0.85 * cos(b.beat)),
     hand = mix(-0.06, 0.1 + 1.1 * cos(b.beat - 0.9)),
+    [ca, sa, ch, sh] = [cos(arm), sin(arm), cos(hand), sin(hand)],
     tip = 0.34 * sy,
     fold = b.flap * 0.75 * max(0, -sin(b.beat - 0.3)),
     wing = (side: number) => {
-      // tipped a little, so that a wing is never only a line, wherever she is going
-      const p = (a: number, s: number, bend: number, s2 = 0): Pt =>
-        at(a, side * (1.4 + s * cos(arm) + s2 * cos(bend)), 1 - a * tip + s * sin(arm) + s2 * sin(bend));
       const wrist = 8 - 2 * fold,
-        reach = 13 - 6.5 * fold;
+        reach = 13 - 6.5 * fold,
+        // tipped a little, so that a wing is never only a line, wherever she is going
+        p = (a: number, s: number, s2 = 0): Pt =>
+          at(a, side * (1.4 + s * ca + s2 * ch), 1 - a * tip + s * sa + s2 * sh),
+        end = p(-4.5 - 5 * fold, wrist, reach);
       return [
-        p(4.6, 0, arm),
-        p(6.2 + fold, wrist, arm),
-        p(2.4 - 3 * fold, wrist, hand, reach * 0.55),
-        p(-4.5 - 5 * fold, wrist, hand, reach),
-        p(-4.5 - 5 * fold, wrist, hand, reach),
-        p(-3.4 - 3 * fold, wrist, hand, reach * 0.35),
-        p(-4.8, wrist * 0.55, arm),
-        p(-5.4, 0, arm),
+        p(4.6, 0),
+        p(6.2 + fold, wrist),
+        p(2.4 - 3 * fold, wrist, reach * 0.55),
+        end,
+        end,
+        p(-3.4 - 3 * fold, wrist, reach * 0.35),
+        p(-4.8, wrist * 0.55),
+        p(-5.4, 0),
       ];
     },
     near = cr * cy + sr * sp * sy > sr * cp * 0.61 ? 1 : -1, // her right side, or her left
@@ -103,7 +107,12 @@ export function perched(k: Pencil, p: Perch) {
     t = 0.1 - p.tail,
     tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))],
     // folded at 0
-    wing = (o: number): Pt[] => [[1.5, y(-10)], [-3 - 7 * o, y(-12 - 12 * o)], [-9 - 6 * o, y(-7 - 10 * o)], [-5, y(-5)]],
+    wing = (o: number): Pt[] => [
+      [1.5, y(-10)],
+      [-3 - 7 * o, y(-12 - 12 * o)],
+      [-9 - 6 * o, y(-7 - 10 * o)],
+      [-5, y(-5)],
+    ],
     // half way round she looks at you, so the beak never quite goes
     ahead = look < 0 ? min(-0.45, look) : max(0.45, look),
     beak = (a: number): Pt[] => {
@@ -131,6 +140,16 @@ export function perched(k: Pencil, p: Perch) {
     beak(p.nod + p.gape * 0.35),
     wing(open),
   );
-  k.line([[1.5 * w, y(-10.4)], [2 * w, y(-7)], [-1.5, y(-5.2)], [-5.4 * w, y(-4.6)]], 0.8, PAPER, { passes: 1, wobble: 0.3, alpha: 0.65 * (1 - open) });
+  k.line(
+    [
+      [1.5 * w, y(-10.4)],
+      [2 * w, y(-7)],
+      [-1.5, y(-5.2)],
+      [-5.4 * w, y(-4.6)],
+    ],
+    0.8,
+    PAPER,
+    { passes: 1, wobble: 0.3, alpha: 0.65 * (1 - open) },
+  );
   eye(k, [hx + 1.3 * ahead, hy - 1], 2.2);
 }

@@ -117,7 +117,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         face: id % 2 || -1,
         is: { ...SIT, ...(calm && id % 3 === 0 && any(POSES)) },
         want: SIT,
-        until: between(1, 6),
+        until: between(1.5, 5),
         off: 0,
         hop: 0,
       })) as Bird[]; // the rest comes with launch()
@@ -158,11 +158,33 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
 
   /** Into the air at (x, y), heading for `yaw`. */
   const launch = (b: Bird, x: number, y: number, yaw: number, pitch: number, sp: number) =>
-      Object.assign(b, { mode: "fly", seat: -1, x, y, z: 0, yaw, pitch, sp, roll: 0, flap: 1, beat: 0, brake: 0, power: true, look: 0 }),
+      Object.assign(b, {
+        mode: "fly",
+        seat: -1,
+        x,
+        y,
+        z: 0,
+        yaw,
+        pitch,
+        sp,
+        roll: 0,
+        flap: 1,
+        beat: 0,
+        brake: 0,
+        power: true,
+        look: 0,
+      }),
     /** In from the side where the goal is not. */
     enter = (b: Bird) => {
       const side = goal.x < sky.crown.x ? -1 : 1;
-      launch(b, sky.w / 2 + side * (sky.w / 2 + between(40, 260) * unit), sky.top + between(40, 180) * unit, side > 0 ? PI : 0, 0, speed);
+      launch(
+        b,
+        sky.w / 2 + side * (sky.w / 2 + between(40, 260) * unit),
+        sky.top + between(40, 180) * unit,
+        side > 0 ? PI : 0,
+        0,
+        speed,
+      );
     };
 
   /** Up, away from whatever it was, the nearest first. Whoever is not here yet comes. */
@@ -184,7 +206,10 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     now("fly", 14, 24);
   }
 
-  /** Somewhere else to go: the other side, round through the depth of the sky. Over the crown when it is time to come down. */
+  /**
+   * Somewhere else to go: the other side, round through the depth of the sky. Over the crown when
+   * it is time to come down.
+   */
   function roam() {
     const { x, y, r } = sky.crown,
       down = state === "land";
@@ -228,7 +253,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     b.power = b.sp < top * (b.power ? 1.01 : 0.92) || b.pitch > 0.11 || scared || abs(b.roll) > 0.5;
     b.sp += b.power ? (top * 1.08 - b.sp) * ease(dt * (1.8 + b.panic * 5)) : -b.sp * 0.15 * dt;
     b.sp -= sin(b.pitch) * 90 * unit * dt;
-    wings(b, dt, b.power, 5 * quick + 3 * max(0, b.pitch));
+    wings(b, dt, b.power, 32 * quick + 20 * max(0, b.pitch));
     ahead(b);
     b.x += b.vx * dt;
     b.y += b.vy * dt;
@@ -241,9 +266,9 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       b.vz = l * sin(b.yaw);
       b.vy = b.vz * SINK - b.sp * sin(b.pitch) * LIFT;
     },
-    wings = (b: Bird, dt: number, flap: boolean, hz: number) => {
+    wings = (b: Bird, dt: number, flap: boolean, rate: number) => {
       b.flap += (+flap - b.flap) * ease(dt * 9);
-      b.beat += hz * dt * 2 * PI * b.pace;
+      b.beat += rate * dt * b.pace;
     };
 
   /** Down to a branch in one long swoop that ends a little upwards. */
@@ -271,10 +296,17 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     b.yaw += clamp(turn, 5 * dt);
     b.roll += (clamp(turn * 1.5, 0.9) * (1 - b.brake) - b.roll) * ease(dt * 7);
     b.pitch += (clamp(path, 0.7) * (1 - b.brake) + b.brake * 0.95 - b.pitch) * ease(dt * 9);
-    wings(b, dt, b.brake > 0.1 || b.vy < -20, 6.5);
+    wings(b, dt, b.brake > 0.1, 40);
     if (t < 1) return;
     // she lands in her knees, wings still out, and then folds up
-    Object.assign(b, { mode: "sit", x: tx, y: ty, z: FAR, panic: 0, face: cos(b.yaw) > 0 ? 1 : -1, want: SIT, until: between(1, 3) });
+    Object.assign(b, {
+      mode: "sit",
+      y: ty,
+      z: FAR,
+      face: cos(b.yaw) > 0 ? 1 : -1,
+      want: SIT,
+      until: between(1, 3),
+    });
     b.is = { ...SIT, crouch: 1, open: 1, tail: -0.3 };
   }
 
@@ -286,7 +318,14 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       if (b.off < 0.13) b.want = { ...SIT, crouch: 1, x: 6, y: -13, tail: 0.1, open: 0.2 };
       if (b.off <= 0) {
         b.off = 0;
-        launch(b, b.x, b.y - 8 * perch, (b.x > b.fx ? 0 : PI) + between(-0.7, 0.7), between(0.6, 0.9), speed * 0.7);
+        launch(
+          b,
+          b.x,
+          b.y - 8 * perch,
+          (b.x > b.fx ? 0 : PI) + between(-0.7, 0.7),
+          between(0.6, 0.9),
+          speed * 0.7,
+        );
         return ahead(b);
       }
     }
@@ -334,11 +373,19 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
           });
         if (seat >= 0) {
           const l = hypot(seats[seat][0] - b.x, seats[seat][1] - b.y) / speed;
-          Object.assign(b, { mode: "land", seat, t: 0, long: l / 0.72 + 0.45, way: [b.x, b.y, b.z, b.vx, b.vy, b.vz] });
+          Object.assign(b, {
+            mode: "land",
+            seat,
+            t: 0,
+            long: l / 0.72 + 0.45,
+            way: [b.x, b.y, b.z, b.vx, b.vy, b.vz],
+          });
         }
       }
-      if (birds.every((b) => b.mode === "sit")) now("sit", 30, 60);
-    } else if (late) burst(sky.crown.x + between(-1, 1) * sky.crown.r, sky.crown.y, 0.35); // nobody frightened them: one goes, and then the others
+      if (!lead && !birds.some((b) => b.mode === "land")) now("sit", 30, 60);
+    } else if (late)
+      // they come in, or nobody frightened them and one goes and then the others
+      burst(sky.crown.x + between(-1, 1) * sky.crown.r, sky.crown.y, 0.35);
     for (const b of all) {
       b.look -= dt;
       if (b.look < 0) aim(b, all);
@@ -365,7 +412,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       if (b.mode === "gone") continue;
       k.seed(b.id * 11 + boil);
       if (b.mode === "sit") {
-        const h = sin((b.hop / 0.22) * PI);
+        const h = sin(b.hop * 14);
         k.fade = 1;
         c.setTransform(perch * d * b.face * (1 - h * 0.6), 0, 0, perch * d, b.x * d, (b.y - h * 4 * perch) * d);
         perched(k, b.is);
@@ -384,7 +431,8 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     if (!press && !fast) return;
     startle(up(), x, y, (press ? 170 : 90) * unit, press ? 1 : 0.8);
     // they leave the tree when it comes this close
-    if (state === "sit" && hypot(x - sky.crown.x, y - sky.crown.y) < sky.crown.r * (press ? 1.3 : 0.8)) burst(x, y);
+    if (state === "sit" && hypot(x - sky.crown.x, y - sky.crown.y) < sky.crown.r * (press ? 1.3 : 0.8))
+      burst(x, y);
   }
 
   return {

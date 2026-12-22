@@ -18,7 +18,8 @@ export const ink = (k: Pencil, alpha: number, ...shapes: Pt[][]) => {
   for (const pts of shapes) {
     const n = pts.length;
     // all the same way round, or two on top of each other would leave a hole
-    if (pts.reduce((sum, [x, y], i) => sum + x * pts[(i + 1) % n][1] - y * pts[(i + 1) % n][0], 0) < 0) pts.reverse();
+    if (pts.reduce((sum, [x, y], i) => sum + x * pts[(i + 1) % n][1] - y * pts[(i + 1) % n][0], 0) < 0)
+      pts.reverse();
     for (let i = 0; i <= n; i++) {
       const [x, y] = pts[i % n],
         [u, v] = pts[(i + 1) % n],

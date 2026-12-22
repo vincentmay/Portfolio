@@ -33,7 +33,7 @@ export type Rules = {
   room: number;
   align: number;
   cohere: number;
-  /** How much of the distance away from you counts: seen from the side, somebody straight behind is still in the way. */
+  /** How much of the distance away from you counts: from the side, somebody straight behind is still in the way. */
   depth: number;
 };
 export const boid = (x: number, y: number, z = 0): Boid => ({

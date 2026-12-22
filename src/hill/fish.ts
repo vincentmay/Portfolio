@@ -30,7 +30,7 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
       const t = max(0, u - 0.24) / 0.76;
       return a - bend * (1.25 * t - 0.12) + amp * (0.62 * t * sin(beat - 3.4 * t) - 0.07 * sin(beat + 0.6));
     },
-    spine: [x: number, y: number, a: number][] = [];
+    spine: [x: number, y: number, cos: number, sin: number][] = [];
   let x = 0,
     y = 0;
   SHAPE.forEach((_, i) => {
@@ -39,13 +39,14 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
       l = i && STEP * long;
     x -= cos(t) * l;
     y -= sin(t) * l;
-    spine.push([x, y, turn(u)]);
+    const b = turn(u);
+    spine.push([x, y, cos(b), sin(b)]);
   });
   const [ox, oy] = spine[3],
     /** A point beside her spine, `s` to the side and `f` ahead, as it looks on the paper. */
     at = (i: number, s: number, f = 0): Pt => {
-      const [px, py, t] = spine[i];
-      return [px - ox - sin(t) * s + cos(t) * f, (py - oy + sin(t) * f) * FLAT + cos(t) * s * 0.85];
+      const [u, v, cx, cy] = spine[i];
+      return [u - ox - cy * s + cx * f, (v - oy + cy * f) * FLAT + cx * s * 0.85];
     },
     side = (s: number) => SHAPE.map((w, i) => at(i, w * wide * s)),
     body = [...side(1), ...side(-1).reverse()],
@@ -62,7 +63,12 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
   else {
     // see-through fins, folded back while she beats her tail and spread while she glides
     for (const s of [-1, 1])
-      cut(k, [at(2, s * wide * 0.8), at(3, s * wide * (2.1 - amp * 0.6), -2 - amp * 4), at(3, s * wide * 0.8, -3)], 0.6, 0.9);
+      cut(
+        k,
+        [at(2, s * wide * 0.8), at(3, s * wide * (2.1 - amp * 0.6), -2 - amp * 4), at(3, s * wide * 0.8, -3)],
+        0.6,
+        0.9,
+      );
     cut(k, tail, 0.92, 1);
     cut(k, body, 0.9, 1.4);
   }
