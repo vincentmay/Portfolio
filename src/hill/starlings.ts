@@ -218,6 +218,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         b.mode = "fly";
         b.seat = -1;
         b.panic = 0.9;
+        b.todo = [];
       }
       b.leave = 0;
       b.fx = x;
@@ -277,6 +278,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       top = speed * b.pace * (1 + b.panic * 0.5 + 0.2 * lag),
       climb = clamp(atan2((z * SINK - y) / LIFT, hypot(x, z) || 1), 0.62) + (b.power ? 0.05 : -0.07);
     live(b, dt, b.power, 0.5);
+    b.brake -= b.brake * ease(dt * 8); // she was about to sit down
     b.roll += (clamp(round(atan2(z * 0.6, x) - b.yaw) * 1.8, 1) - b.roll) * ease(dt * 6 * quick);
     // while she points straight at you or away she hardly moves on the paper, so she is quick about it
     b.yaw += (b.roll * 1.6 * quick * (1 + 0.9 * sin(b.yaw) ** 2) + b.sway * 0.12) * dt;
@@ -439,7 +441,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
    */
   function every() {
     const awake = birds.some((b) => b.mode === "fly" || b.mode === "land");
-    return awake ? (small ? 32 : 10) : birds.some((b) => b.stir > 0) ? 24 : 125;
+    return awake ? (small ? 32 : 10) : birds.some((b) => b.stir > 0) ? (small ? 32 : 24) : 125;
   }
 
   function paint(boil: number) {

@@ -120,7 +120,9 @@ export function roost(tree: {
     /** Nobody within `gap` of that seat, apart from `but`. */
     clear = (seat: number, gap: number, ...but: Bird[]) =>
       birds().every((b) => b.seat < 0 || but.includes(b) || far(seat, ...seats()[b.seat]) > gap * size()),
-    settled = () => birds().filter((b) => b.mode === "sit" && !b.off && !(b.hop > 0));
+    /** On her way to another seat, and not to be stopped halfway. */
+    going = (b: Bird) => b.hop > 0 || (b.todo.length > 0 && far(b.seat, b.x, b.y) > size()),
+    settled = () => birds().filter((b) => b.mode === "sit" && !b.off && !going(b));
 
   /** A free place on a branch: high up, not too close to anybody, and one that `ok` agrees with. */
   function free(ok = (_x: number, _y: number) => true, gap = 27, ...but: Bird[]) {
@@ -197,7 +199,7 @@ export function roost(tree: {
           [0.13, { gape: 0.6, x: 2.4, y: -16.2, open: 0.3, nod: -0.1 }],
         ),
       words = () => {
-        if (host.mode !== "sit" || host.off || guest.mode !== "sit") return;
+        if (host.mode !== "sit" || host.off || going(host) || guest.mode !== "sit") return;
         const n = between(3, 7),
           [loser, winner] = random() < 0.5 ? [host, guest] : [guest, host];
         guest.face = host.x > guest.x ? 1 : -1;
@@ -301,10 +303,9 @@ export function roost(tree: {
       b.y = y + (v - y) * q - sin(q * PI) * up;
     }
     if (b.off) return;
-    // whatever she is doing on the wing, she finishes
-    if (!(b.hop > 0) && watch(b, dt)) return;
+    if (!going(b) && watch(b, dt)) return;
     b.until -= dt;
-    if (b.until > 0 || b.mode !== "sit") return;
+    if (b.until > 0 || b.hop > 0 || b.mode !== "sit") return;
     if (!b.todo.length) idle(b);
     const next = b.todo.shift();
     if (!next) return;

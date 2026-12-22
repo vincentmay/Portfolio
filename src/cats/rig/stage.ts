@@ -115,7 +115,7 @@ class Stage {
       !gl.getProgramParameter(this.program, aside.COMPLETION_STATUS_KHR)
     )
       await new Promise((go) => setTimeout(go, 20));
-    return !!gl && this.ready(gl);
+    return !!gl && (gl.isContextLost() || this.ready(gl)); // lost is not gone: it comes back
   }
 
   /** The browser took the graphics card away for a moment. */

@@ -81,8 +81,10 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       wake();
     }),
     poke = ({ clientX: x, clientY: y, type }: PointerEvent) => {
-      const r = canvas.getBoundingClientRect();
-      if (seen) show.poke(x - r.left, y - r.top, hypot(x - px, y - py) > 35, type === "pointerdown");
+      if (seen) {
+        const r = canvas.getBoundingClientRect();
+        show.poke(x - r.left, y - r.top, hypot(x - px, y - py) > 35, type === "pointerdown");
+      }
       [px, py] = [x, y];
     };
   watch.observe(canvas);
