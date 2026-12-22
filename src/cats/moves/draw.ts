@@ -3,7 +3,7 @@ import { BOX, OX, OY, type Resident } from "../resident";
 import { view } from "../../lib/view";
 import { calm, small } from "../device";
 import { brisk, still } from "../acts";
-import { kindOf } from "../ledges";
+import { kindOf, ledge, under } from "../ledges";
 import { drawBrawl } from "../rig/extras";
 
 const { abs, min } = Math;
@@ -132,6 +132,9 @@ export function drawResident(resident: Resident, dt: number) {
       : undefined;
   ctx.translate(0, resident.sink * 108);
   resident.cat.riding = resident.mode === "swing";
+  const on = resident.mode === "ground" && !resident.low && !resident.sink ? resident.perch : undefined;
+  resident.cat.ground =
+    on && ledge(on).tops ? (x) => under(on, resident.x + x * size - ledge(on).left) / size : undefined;
   resident.cat.prop = resident.world.toy.mode === "lap" && resident.world.toy.holder === resident;
   if (resident.act === "brawl" && resident.clock > 0.07)
     drawBrawl(resident.cat, ctx, resident.clock + 0.1);

@@ -23,7 +23,7 @@ import { blend, Clay, type V3 } from "./solid";
 import { FISH, soft } from "../fishy";
 import { plush } from "./plush";
 import { drawBubble, paw, wheels } from "./extras";
-import { drawFace } from "./head";
+import { drawFace, drawTongue } from "./head";
 
 const { max, min, sin, abs, cos, sqrt, PI } = Math;
 
@@ -51,7 +51,6 @@ export class Cat {
   posed = 0;
   /** Her spine, rump end, seen from the side. */
   spine: Pt = [1, 0];
-  /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
   /** She has Fishy in her paws. */
   prop = false;
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
@@ -61,8 +60,6 @@ export class Cat {
   tip: Pt = [0, 0];
   /** How far under her feet the lowest bit of her tail is. */
   below = 0;
-  /** Where her feet are on the canvas while her head is drawn, so Fishy in her mouth knows where the floor is. */
-  feet?: DOMMatrix;
   /** Where Fishy is while she has him in her mouth: the middle of him, seen from her feet. */
   held?: Pt;
   theta: number[] = [];
@@ -80,6 +77,8 @@ export class Cat {
   readonly loose: [number, number] = [0, 0];
   /** Standing on the star. */
   riding = false;
+  /** How far below her feet there is something to stand on, that far to the side of her on the paper. Not set: the ground is level. */
+  ground?: (x: number) => number;
   /** How far the ground under her slopes, in radians. She turns with it, round her feet. */
   tilt = 0;
   /** Takes away whatever is behind the thing she lies on. One leg always is. */
@@ -250,6 +249,7 @@ export class Cat {
     head(this, clay.clear(), [0, y, -x], phi);
     stage().draw(k.c, { ...this.shot(phi), cuts: [[0, clay.corners]] });
     drawFace(this, k, x, y);
+    drawTongue(this, k, x, y);
   }
 
   /** Everything about a drawing of her that is always the same. */
@@ -352,10 +352,9 @@ export class Cat {
       shoot([[cuts.far[1], all[1]]]);
     } else shoot([all]);
     if (p.blur > 0.5) wheels(this, k, phi);
-    this.feet = feet;
     drawFace(this, k, hx, hy, above);
-    this.feet = undefined;
     shoot([[all[0], cuts.skull[0]], [cuts.ears[0], all[1]]], { behind: cuts.skull });
+    drawTongue(this, k, hx, hy, above);
     if (p.hum > 0.4) {
       const [x] = seen(bones.hip, phi);
       for (const s of [-1, 1])

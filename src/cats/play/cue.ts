@@ -6,8 +6,9 @@ import { kindOf, ledge } from "../ledges";
 import { goTo, walk } from "../moves/travel";
 import { decide } from "../mind/decide";
 import { calm } from "../device";
+import { clamp } from "../motion";
 
-const { abs } = Math;
+const { abs, max } = Math;
 
 /** Where the call to action is in the window. Measured a few times a second, not every frame. */
 export function buttonBox(home: Household, cue: HTMLElement) {
@@ -73,8 +74,14 @@ export function showTheWay(home: Household, cue: HTMLElement) {
     }
     return;
   }
-  const point = () => {
-    m.face(aimAt(home, cue));
+  const point = (near = false) => {
+    const d = aimAt(home, cue),
+      b = buttonBox(home, cue),
+      on = m.perch && ledge(m.perch),
+      // as far away as her arm is long, not with her nose on it
+      at = on ? clamp((d > 0 ? b.left : b.right) + view.x - d * 47 * m.size - on.left, 14, max(14, on.width - 14)) : 0;
+    if (!near && on && abs(at - m.along) > 7 * m.size) return walk(m, at, "walk", () => point(true));
+    m.face(d);
     m.do("insist", 12.7, () =>
       m.do("front", 1.6, () => {
         m.emote("what");
@@ -92,6 +99,6 @@ export function showTheWay(home: Household, cue: HTMLElement) {
     x > here.left &&
     x < here.left + here.width
   )
-    return walk(m, x - here.left, "walk", point);
-  goTo(m, x, l.y, false, point, cue);
+    return walk(m, x - here.left, "walk", () => point());
+  goTo(m, x, l.y, false, () => point(), cue);
 }

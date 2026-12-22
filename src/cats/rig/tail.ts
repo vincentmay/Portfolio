@@ -276,7 +276,7 @@ export function strand(cat: Cat, { aft, hip, trunk, legs }: Bones): V3[] {
     for (let i = 1; i <= N; i++) {
       const from = add(was.line[i], sub(line[0], was.line[0])),
         d = far(line[i], from),
-        most = (3 + i * 0.62) * dt;
+        most = (1.8 + i * 0.27) * dt;
       if (d > most) line[i] = blend(from, line[i], most / d);
     }
   }

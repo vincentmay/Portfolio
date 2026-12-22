@@ -83,6 +83,13 @@ const onto = (cat: Cat, at: V3, phi: number) => {
   ];
 };
 
+/** A place on the skin of her face, in space, and which way is out of her there. */
+export function onFace(cat: Cat, at: V3, phi: number, lon: number, lat: number): [at: V3, out: V3] {
+  const put = onto(cat, at, phi),
+    d = out(lon, lat);
+  return [put(skin(cat, d)), unit(add(put(d), at, -1))];
+}
+
 /** Rows and columns of her face and of the back of her head. */
 const AROUND = 36,
   ROWS = [15, 9];

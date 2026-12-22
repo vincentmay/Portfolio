@@ -519,6 +519,9 @@ export class Household {
     under: number;
     step: number;
     was: number;
+    /** How far it lay over, and how steep her back is against it. */
+    rest: number;
+    lean: number;
   };
 
   // ---------------------------------------------------------------- games with Fishy

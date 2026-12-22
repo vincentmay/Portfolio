@@ -17,6 +17,49 @@ type Spot = {
   turn?: number;
 };
 
+/** Where a place on her head is on the paper. Past the edge of her face it stays on the edge, unless it stands out from her (`r`). */
+const placed = (cat: Cat, above: number) => {
+  const { head } = cat.build,
+    [ca, sa] = [cos(above), sin(above)];
+  return (lon: number, lat: number, r = 1): Pt => {
+    const v = out(lon, lat),
+      t = turned(cat, v);
+    let q = turned(cat, skin(cat, v));
+    if (t[2] < 0 && r === 1) {
+      const l = hypot(t[0], t[1]) || 1;
+      q = [(t[0] / l) * head[0], (t[1] / l) * head[1], 0];
+    }
+    return [q[0] * r, -q[1] * r * ca + q[2] * r * sa];
+  };
+};
+
+/** Her tongue comes out from under her lip and goes back in. It is drawn last: whatever she licks is behind it. */
+export function drawTongue(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
+  const { pose: p, look } = cat;
+  if (p.tongue < 0.1 || p.jaw > 0.08 || cos(cat.looks.yaw) < 0.12) return;
+  const place = placed(cat, above),
+    l = 6 + p.tongue * 11,
+    w = 4 + p.tongue * 1.6,
+    o = p.lap * 11,
+    top = -35 + abs(p.lap) * 5;
+  k.c.save();
+  k.c.translate(x, y);
+  k.c.rotate(p.roll);
+  const e = [
+    place(o - w, top),
+    place(o * 1.3 - w * 1.1, top - l * 0.7),
+    place(o * 1.36 - w * 0.6, top - l * 0.98),
+    place(o * 1.4, top - 1 - l),
+    place(o * 1.36 + w * 0.6, top - l * 0.98),
+    place(o * 1.3 + w * 1.1, top - l * 0.7),
+    place(o + w, top),
+  ];
+  k.c.fillStyle = look.blush;
+  k.c.fill(poly(e));
+  k.line(e, 1, look.lead, { passes: 1, wobble: 0.15 });
+  k.c.restore();
+}
+
 // --------------------------------------------------------------- her face
 /** Her face, on a head whose middle is at (x, y): eyes, nose, mouth and whiskers. Seen from `above`, in radians. */
 export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
@@ -24,18 +67,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
     calico = coat === "calico",
     ctx = k.c,
     { yaw } = cat.looks,
-    [ca, sa] = [cos(above), sin(above)];
-  /** Where a place on her head is on the paper. Past the edge of her face it stays on the edge, unless it stands out from her (`r`). */
-  const place = (lon: number, lat: number, r = 1): Pt => {
-    const v = out(lon, lat),
-      t = turned(cat, v);
-    let q = turned(cat, skin(cat, v));
-    if (t[2] < 0 && r === 1) {
-      const l = hypot(t[0], t[1]) || 1;
-      q = [(t[0] / l) * build.head[0], (t[1] / l) * build.head[1], 0];
-    }
-    return [q[0] * r, -q[1] * r * ca + q[2] * r * sa];
-  };
+    place = placed(cat, above);
   const ring = (m: Spot, n = 22, jag = 0): Pt[] => {
     const c = cos(m.turn ?? 0),
       s = sin(m.turn ?? 0),
@@ -179,15 +211,18 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
       ctx.restore();
       k.line(e, 1.4, look.lead, { closed: true, wobble: 0.2 });
     } else {
-      const up = p.happy > 0.5 ? 1 : -1;
+      // her face is round and looks down: level on the paper is not level on her, and nobody looks cross asleep
+      const up = p.happy > 0.5 ? 1 : -1,
+        [a, b] = [place(lon - side * 12, lat), place(lon + side * 12, lat)],
+        slope = clamp01((a[1] - b[1]) / 9 + 0.12) * 0.42;
       k.line(
         [
-          place(lon - 12, lat - 4 * up),
-          place(lon - 6, lat + 3.6 * up),
-          place(lon, lat + 5.6 * up),
-          place(lon + 6, lat + 3.6 * up),
-          place(lon + 12, lat - 4 * up),
-        ],
+          [-12, -4],
+          [-6, 3.6],
+          [0, 5.6],
+          [6, 3.6],
+          [12, -4],
+        ].map(([u, v]) => place(lon + u, lat + v * up - u * side * slope)),
         1.9,
         lid,
         { wobble: 0.25 },
@@ -272,21 +307,6 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
     ctx.restore();
     k.line(m, 1.2, look.lead, { closed: true, passes: 1, wobble: 0.2 });
   } else {
-    if (p.tongue > 0.1) {
-      const l = 6 + p.tongue * 9,
-        o = p.lap * 11,
-        y = -35 + abs(p.lap) * 5,
-        e = [
-          place(o - 4, y),
-          place(o * 1.3 - 4.4, y - l * 0.7),
-          place(o * 1.4, y - 1 - l),
-          place(o * 1.3 + 4.4, y - l * 0.7),
-          place(o + 4, y),
-        ];
-      ctx.fillStyle = look.blush;
-      ctx.fill(poly(e));
-      k.line(e, 1, look.lead, { passes: 1, wobble: 0.15 });
-    } // comes out from under the lip and goes back in
     if (p.wink > 0.4) {
       k.line([place(0, -25), place(0, -32)], 1.2, look.lead, { passes: 1, wobble: 0.15 });
       k.line(

@@ -13,7 +13,6 @@ import {
   cross,
   far,
   mul,
-
   type Ring,
   square,
   sub,
@@ -29,8 +28,6 @@ export type Cuts = {
   near: [number, number];
   far: [number, number];
   tail: [number, number];
-  /** Each of her legs by itself. */
-  legs: [number, number][];
   /** Her skull without her ears, her ears, and all of the above together. */
   skull: [number, number];
   ears: [number, number];
@@ -103,13 +100,8 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
   const { pose: p, build } = cat,
     fat = build.limb,
     start = () => clay.corners;
-  const cuts = { legs: [] as Cuts["legs"] } as Cuts;
+  const cuts = {} as Cuts;
   const leg = (l: Leg) => {
-    const from = start();
-    limb(l);
-    cuts.legs.push([from, start()]);
-  };
-  const limb = (l: Leg) => {
     const side = l.right ? 1 : -1,
       [a, b, w, e] = l.j,
       f = l.fore ? bones.bow : bones.aft,
@@ -170,9 +162,10 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       skin = {
         patch: patches[l.fore ? (l.right ? "foreR" : "foreL") : l.right ? "hindR" : "hindL"],
         id: (l.fore ? 5 : 7) + (l.right ? 0 : 1),
-        floor,
+        floor: floor + l.low,
         shade,
-        grows: (t: number) => (t - 0.12) / 0.3,
+        // folded up, her upper arm would be a ring on her shoulder: an arm only shows from the elbow down
+        grows: (t: number) => (l.fore ? (t - 0.34) / 0.16 : (t - 0.12) / 0.3),
       };
     clay.tube(rings, 12, skin);
     if (l.fore) putOn(cat, clay, "fore", rings, 12, skin);
@@ -193,7 +186,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       {
         patch: patches[l.fore ? (l.right ? "pawFR" : "pawFL") : l.right ? "pawHR" : "pawHL"],
         id: (l.fore ? 9 : 11) + (l.right ? 0 : 1),
-        floor,
+        floor: floor + l.low,
       },
       (3.4 + fat * 0.3) * k,
     );

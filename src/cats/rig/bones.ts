@@ -9,6 +9,7 @@
  */
 import type { Cat } from "./cat";
 import { clamp01, mix } from "../motion";
+import { onFace } from "./skull";
 import { add, blend, cross, dot, far, mul, type Ring, square, sub, unit, type V3 } from "./solid";
 
 const { PI, cos, sin, max, min, hypot, sqrt, acos, abs, exp } = Math;
@@ -23,6 +24,8 @@ export type Leg = {
   /** The way her toes point, and out of the back of the paw. */
   toes: V3;
   top: V3;
+  /** How far below her other feet this one stands. */
+  low: number;
 };
 
 export type Bones = {
@@ -174,6 +177,19 @@ export function skeleton(cat: Cat): Bones {
         F[2] * cos(a) + F[0] * sin(a),
       ];
     };
+  /** Letters are not level: a paw stands on whatever is under it, and next to it if there is nothing. */
+  const stands = (F: V3, Y: number, toe: number): V3 => {
+      const k = cat.ground && !over && !lie ? clamp01(1 + Y / 5) * (1 - tuck) : 0;
+      if (!k) return [0, 0, 0];
+      const [c, s] = [cos(phi), sin(phi)],
+        x = (F[0] + toe) * c - F[2] * s;
+      for (let d = 0; d <= 12; d += 1.5)
+        for (const by of d ? [-d, d] : [0]) {
+          const y = cat.ground!(x + by);
+          if (y < 7) return [by * c * k, max(-2, y) * k, -by * s * k];
+        }
+      return [0, 0, 0];
+    };
   // there is a fish between her chest and her paws
   const hugs = clamp01(p.pS * 4);
   const legs: Leg[] = [];
@@ -195,11 +211,13 @@ export function skeleton(cat: Cat): Bones {
       wide = trunk[5].wide,
       root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * mix(0.52, 0.42, sits)),
       z = mix(mix(wide * 0.62, wide * 0.8, sits), wide * 0.9, tuck),
-      F = blend(
+      at = blend(
         round4(lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side), right ? 0.6 : 0.1),
         rolling(hip, rolls, X, Y, z * side),
         clamp01(p.lie * 6),
       ),
+      moved = stands(at, Y, 3),
+      F = add(at, moved, 1),
       air = min(1, max(0, -Y) / 7),
       hangs = clamp01((Y - 2) / 5),
       free = max(hangs, over, lie),
@@ -214,11 +232,11 @@ export function skeleton(cat: Cat): Bones {
       splay = side * mix(0.3, 0.12, sits),
       knees = (to: V3) => hinge(root, to, aft.out, splay);
     // thigh and foot stay side by side, the way they do in a cat: that leaves two bones, and one answer
-    const stands = unit(sub(root, bend(root, ball, femur + foot, shin, knees(ball)))),
+    const upright = unit(sub(root, bend(root, ball, femur + foot, shin, knees(ball)))),
       heel = unit(
         blend(
-          blend(blend(stands, [-1, -0.16, 0], max(sits, tuck)), unit(sub(root, ball)), trails),
-          unit(blend(stands, unit(sub(root, ball)), 0.6)),
+          blend(blend(upright, [-1, -0.16, 0], max(sits, tuck)), unit(sub(root, ball)), trails),
+          unit(blend(upright, unit(sub(root, ball)), 0.6)),
           free * (1 - sits),
         ),
       ),
@@ -226,12 +244,12 @@ export function skeleton(cat: Cat): Bones {
       knee = bend(root, hock, femur, shin, knees(hock)),
       hung = unit(add(sub([0, 0, 0], heel), aft.up, -0.45)),
       toes = unit(blend(blend(flat, sub([0, 0, 0], heel), trails), hung, free));
-    return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: dorsal(toes, aft) };
+    return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: dorsal(toes, aft), low: moved[1] };
   }
 
   function fore(cat: Cat, { X, Y, side, near, right }: Which): Leg {
     const [arm, lower, hand] = LEGS[cat.coat].fore,
-      lick = near ? clamp01(p.lick) : 0,
+      rub = near ? clamp01(p.rub) : 0,
       wide = trunk[n - 7].wide,
       z = wide * 0.52,
       raised = mix(clamp01((-Y - 11) / 34) * (1 - lie), clamp01((-Y - 3) / 8), sq),
@@ -244,6 +262,19 @@ export function skeleton(cat: Cat): Bones {
       rolling(chest, leads, X, Y, z * side),
       clamp01(p.lie * 6),
     );
+    const moved = stands(F, Y, 4);
+    F = add(F, moved, 1);
+    // washing: the paw lies flat on her face, toes up, and goes wherever that is
+    let washes: V3 = [0, 0, 0],
+      away = washes;
+    if (rub) {
+      const s = sq > 0.5 ? -side * Math.sign(sin(phi)) : -m,
+        [on, off] = onFace(cat, head, phi, s * p.rubX, p.rubY),
+        [next] = onFace(cat, head, phi, s * p.rubX * 0.75, p.rubY + 22);
+      away = off;
+      washes = unit(add(unit(sub(next, on)), away, 0.12));
+      F = blend(F, add(add(on, away, 3.4), washes, -7), rub);
+    }
     const socket = add(
         add(add(chest, bow.up, -p.chestR * mix(0.5, 0.2, max(over, lie))), bow.along, 1),
         bow.out,
@@ -276,15 +307,11 @@ export function skeleton(cat: Cat): Bones {
       W = blend(W, add(F, [-1.6, -8, 0]), hangs);
       toes = unit(blend(toes, d, hangs));
     }
-    const free = max(raised, sq * over, lie);
+    const free = max(raised, sq * over, lie, rub);
     if (free > 0) {
       // held out: the paw carries on from the arm, or turns at the wrist
-      const a = mix(p.wrist, -1.15, lick) + loose * (1 - sq);
+      const a = p.wrist + loose * (1 - sq);
       let T: V3, w: V3;
-      if (lick) {
-        const mouth = cat.lips(head);
-        F = blend(F, add(mouth, [2, 7, side * 3]), lick);
-      }
       if (lie > 0) {
         // loose: the paw goes on from the arm, and curls in towards her
         w = F;
@@ -300,10 +327,12 @@ export function skeleton(cat: Cat): Bones {
         w = blend(add(F, held, -5.5), F, sq);
       }
       W = blend(W, w, free);
-      W = clear(W, mix(-6, 2.5, max(free, clamp01((up - 8) / 9)))); // out past her chest, not through it
-      toes = unit(blend(toes, T, free));
+      W = blend(clear(W, mix(-6, 2.5, max(free, clamp01((up - 8) / 9)))), F, rub); // out past her chest, not through it
+      toes = unit(blend(toes, blend(T, washes, rub), free));
     }
-    let elbow = bend(root, W, arm, lower, elbows(W));
+    let elbow = bend(root, W, arm, lower, blend(elbows(W), [0.4, 1, side * 0.6], rub));
+    // up on her forehead her head is in the way of a straight arm: it comes round the front of it
+    if (rub) elbow = blend(elbow, add(add(W, washes, -lower * 0.95), away, 3), rub * clamp01((far(root, W) - 27) / 8));
     if (p.hipY < 8 && !over && elbow[1] > -5.5) elbow = [elbow[0], -5.5, elbow[2]]; // never through the floor
     toes = within(toes, unit(sub(W, elbow)), 1.75);
     const B = blend(add(W, unit(sub(ball, wrist)), hand), add(W, toes, 4.6), max(free, hangs));
@@ -314,6 +343,7 @@ export function skeleton(cat: Cat): Bones {
       j: [root, elbow, W, B],
       toes,
       top: dorsal(toes, bow),
+      low: moved[1],
     };
   }
 

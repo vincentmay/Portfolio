@@ -69,11 +69,10 @@ export const rest = {
   hum: 0,
   /** Rrrrrr. All of her shakes. */
   purr: 0,
-  /** Seen from behind. Eyes on the target, nothing else exists. Very impressed. The near paw at her mouth. Elbows out. How well a loaf hides its paws. */
+  /** Seen from behind. Eyes on the target, nothing else exists. Very impressed. Elbows out. How well a loaf hides its paws. */
   back: 0,
   lock: 0,
   awe: 0,
-  lick: 0,
   bow: 0,
   neat: 0,
   stow: 0,
@@ -93,6 +92,10 @@ export const rest = {
   pA: 0,
   /** How hard she presses him. */
   pS: 0,
+  /** The near paw is on her own face, and where: how far out on its own side of it, and how high up, in degrees. */
+  rub: 0,
+  rubX: 0,
+  rubY: 0,
 };
 
 export type Pose = typeof rest;

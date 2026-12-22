@@ -1,7 +1,7 @@
 /** The moving part of every act. */
 import type { Resident } from "../resident";
 import type { Pose } from "../rig/poses";
-import { clamp, ease, mix, stroke, track } from "../motion";
+import { clamp, clamp01, ease, mix, stroke, track } from "../motion";
 import { knock, reach } from "../play/cue";
 import { prey, swat } from "../play/chase";
 import { dough, giveWay, shove } from "../play/letters";
@@ -741,27 +741,30 @@ export function perform(resident: Resident, q: Pose) {
           resident.dice(turn + 9) < 0.6 ? ease((u - 3.5) / 0.15) * (1 - ease((u - 4.35) / 0.2)) : 0,
         k = sin(t * 7.2) * (1 - stop),
         l = max(0, k);
-      q.tongue = l > 0.1 ? 0.3 + l * 0.5 : 0;
+      q.tongue = l > 0.1 ? 0.5 + l * 0.6 : 0;
       q.happy = q.open = 0;
       if (kind < 0.5) {
-        const s = t % 3.4,
-          wipe = ease((s - 2) / 0.22) * (1 - ease((s - 3.15) / 0.25)),
-          w = sin((s - 2) * 8.5),
-          o = Math.cos((s - 2) * 8.5);
-        q.lick = 1 - wipe;
-        q.fnX = 25 - wipe * 2 + o * 6 * wipe;
-        q.fnY = -66 + w * 11;
-        q.wrist = -2.2 + o * 0.35;
-        q.chestX += wipe * 2;
+        // a few licks, and then round behind her ear and down over her eye to her nose, further back every time
+        const s = t % 3.9,
+          c = (s - 1.75) / 0.62,
+          n = min(2, max(0, Math.floor(c))),
+          go = c - n,
+          wipe = ease(c / 0.3) * (1 - ease((s - 3.61) / 0.25)),
+          up = c <= 0 ? 0 : ease(go / 0.36) * (1 - ease((go - 0.36) / 0.64) ** 1.2),
+          far = 0.62 + n * 0.19;
+        q.rub = ease((t - 0.15) / 0.35) * (1 - ease((t - resident.until + 0.3) / 0.3));
+        q.rubX = mix(7, 20 + up * 42 * far, wipe);
+        q.rubY = mix(-66 + l * 9, -24 + up * 84 * far, wipe);
         q.fore = 1;
-        q.pitch = -0.1 + k * 0.1 * (1 - wipe) - wipe * (0.16 + w * 0.1);
-        q.headY += l * 2 * (1 - wipe) + wipe * (3 + w * 2);
-        q.roll = (0.06 - wipe * 0.24 - wipe * w * 0.07) * dir;
-        q.yaw = 0.42 * dir;
-        if (wipe > 0.4) {
-          q.tongue = 0;
-          q.earR = wipe * 0.4;
-        }
+        q.pitch = -0.12 + k * 0.1 * (1 - wipe) - wipe * (0.24 - up * 0.2);
+        q.headX += wipe * (1.5 - up * 2);
+        q.headY += l * 2 * (1 - wipe) + wipe * (4 - up * 3);
+        q.roll = (0.06 - wipe * (0.3 - up * 0.12)) * dir;
+        q.yaw = (0.42 - wipe * 0.12) * dir;
+        if (wipe > 0.3) q.tongue = 0;
+        const ear = clamp01((q.rubY - 8) / 30) * wipe;
+        if (dir > 0) q.earL = ear * 0.75;
+        else q.earR = ear * 0.75;
       } else if (kind < 0.75) {
         q.fnX = 8;
         q.fnY = 0;
@@ -1191,11 +1194,14 @@ export function perform(resident: Resident, q: Pose) {
         k = ease((t - 0.7) / 0.6),
         b = sin(t * 9) * (1 - ease((t - 0.8) / 0.8));
       q.chestY += b * 1.6;
-      q.headY += 3 + b * 1.6 - wipe * 3;
+      q.headY += 3 + b * 1.6 + wipe * 5;
+      q.pitch -= wipe * 0.12;
       q.fore = 1;
-      q.fnX = mix(-6, mix(-16, 14, k), wipe);
-      q.fnY = mix(0, -74 + k * 5, wipe);
-      q.wrist = 0.9;
+      q.fnX = -6 - wipe * 8;
+      q.fnY = -30 * wipe;
+      q.rub = wipe;
+      q.rubX = 44 - k * 80;
+      q.rubY = 27 + sin(k * PI) * 9;
       q.bow = wipe;
       q.roll = wipe * 0.1 * dir;
       q.open = wipe > 0.4 ? 0 : 1;
@@ -1273,14 +1279,16 @@ export function perform(resident: Resident, q: Pose) {
       // her back against it, both feet dug in. like somebody moving a wardrobe
       const l = world.lift;
       if (l?.c !== resident) break;
-      const { strain, under, step } = l,
-        shake = sin(t * 46) * strain * 0.7;
-      q.hipX = -5 + strain * 2;
+      const { strain, under, step, lean } = l,
+        shake = sin(t * 46) * strain * 0.7,
+        [c, s] = [Math.cos(lean), sin(lean)];
+      // her back is where the side of it is
+      q.hipX = -6 + strain * 2;
       q.hipY = mix(-31, -16, under) + shake;
-      q.chestX = -11 - under;
-      q.chestY = mix(-58, -36, under) + shake;
-      q.headX = -9;
-      q.headY = mix(-86, -60, under) - strain * 2;
+      q.chestX = q.hipX + 27 * c;
+      q.chestY = q.hipY - 27 * s;
+      q.headX = q.chestX + 9 * c + 4;
+      q.headY = q.chestY - 24 * s - 3 - strain * 2;
       q.pitch = strain * 0.34 - 0.05;
       q.yaw = 0.42 * dir;
       q.hnX = 15 + strain * 3 + step * 4;
