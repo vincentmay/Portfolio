@@ -440,7 +440,13 @@ export class Household {
       if (c.visible && !c.asleep && !this.hunt && !this.zap && !c.low) {
         c.watch = { x, y, t: 1.2 };
         c.struck = 1.9;
-        if (!c.busy) c.do("sit", 3.2);
+        if (!c.busy)
+          c.do("sit", 2.4, () => {
+            // did you see that? and one of them is sure she could have had it
+            c.watch = c.other.visible ? { x: c.other.x, y: c.other.y - 50 * c.size, t: 1.5 } : undefined;
+            if (c.marla) (c.emote("heart"), c.do("front", 2.6));
+            else (c.face(tx - c.x), c.do("stargaze", 5.2));
+          });
         setTimeout(() => {
           if (c.watch) c.watch = { x: tx, y: ty, t: 1.6 };
         }, 260);

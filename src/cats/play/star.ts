@@ -6,7 +6,7 @@ import { dip, hill, inView, kindOf, ledge } from "../ledges";
 import { goTo } from "../moves/travel";
 import { calm } from "../device";
 import { dive } from "../moves/air";
-import { between } from "../motion";
+import { between, clamp } from "../motion";
 
 const { PI, random, abs, min, sign } = Math;
 
@@ -140,7 +140,7 @@ export function playStar(home: Household, c: Resident) {
     false,
     () => {
       c.face(-side);
-      if (c.energy < 0.35 ? random() < 0.7 : random() < 0.25)
+      if (random() < clamp(1 - c.energy * 1.3, 0.2, 1))
         return c.do("dab", between(4, 6), () => c.do("sit", 2.5)); // not today
       c.do("crouch", 0.5, () =>
         c.do("rear", between(2.8, 4.2), () => {

@@ -113,16 +113,17 @@ export class Fx {
       ),
       at = (t: number) =>
         `translate(${((tx - x) * t).toFixed(1)}px,${((ty - y) * t).toFixed(1)}px)`;
+    el.style.zIndex = "-1";
     gone(
       el,
       el.animate(
         [
           { transform: `${at(0)} scale(.2)`, opacity: 0 },
-          { transform: `${at(0.25)} scale(1)`, opacity: 1, offset: 0.25 },
-          { transform: `${at(0.75)} scale(1)`, opacity: 1, offset: 0.7 },
+          { transform: `${at(0.2)} scale(1.35)`, opacity: 1, offset: 0.2 },
+          { transform: `${at(0.8)} scale(1.35)`, opacity: 1, offset: 0.8 },
           { transform: `${at(1)} scale(.5)`, opacity: 0 },
         ],
-        { duration: max(700, l * 2.4), easing: "cubic-bezier(.3,.1,.6,1)" },
+        { duration: max(1300, l * 3.4), easing: "cubic-bezier(.3,.1,.6,1)" },
       ),
     );
   }

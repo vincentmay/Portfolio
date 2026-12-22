@@ -30,19 +30,20 @@ export function prey(home: Household, c: Resident) {
   const t = c.clock,
     d = c.cat.facing,
     s = c.size,
-    at = (x: number, y: number) => ({ x: ((x - c.x) * d) / s, y: (y - c.y) / s }),
+    at = (x: number, y: number) => ({ x: ((x - c.x) * d) / s, y: (y - c.y) / s, none: false }),
     q = home.tease,
     f = home.fly,
     p = home.pointer;
+
   if (q?.m === c) return at(q.n.x + q.n.cat.tip[0] * s, q.n.y + q.n.cat.tip[1] * s);
-  if (f.alive && f.from(c.x, c.y - 40 * s) < 170 * s) return at(f.x, f.y);
+  if (f.alive) return { ...at(f.x, f.y), none: f.from(c.x, c.y - 40 * s) > 170 * s };
   if (home.still < 4 && hypot(p.x + view.x - c.x, p.y + view.y - c.y + 45 * s) < 130 * s)
     return at(p.x + view.x, p.y + view.y);
-  return { x: 36 + sin(t * 2.1) * 6, y: -44 + sin(t * 3.3) * 12 };
+  return { x: 36 + sin(t * 2.1) * 6, y: -44 + sin(t * 3.3) * 12, none: true };
 }
 
 /** And there goes the paw. */
-export function swat(home: Household, c: Resident, x: number, y: number) {
+export function swat(home: Household, c: Resident, x: number, y: number, last = true) {
   const q = home.tease,
     f = home.fly;
   if (q?.m === c) {
@@ -52,7 +53,12 @@ export function swat(home: Household, c: Resident, x: number, y: number) {
       q.next = 0.3;
       q.n.irked = 0.7; // ears back. it was not the wind
     }
-  } else if (f.alive && f.from(x, y) < 70 * c.size) f.dodge(c.x, c.size);
+  } else if (f.alive && f.from(x, y) < 70 * c.size) {
+    if (last) return f.dodge(c.x, c.size);
+    // a wing's breadth past it, and it is still there
+    const o = between(9, 15) * c.size * (random() < 0.5 ? -1 : 1);
+    f.lure(x + o, y - abs(o) * 0.7, 0.13, () => f.lure(x, y, 0.5, () => f.dodge(c.x, c.size)));
+  }
 }
 
 /** Marla after Manuka: from one end to the other, a nose behind her. Then Manuka has had enough, and it goes the other way round. */

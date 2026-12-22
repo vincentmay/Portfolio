@@ -202,7 +202,7 @@ export function batAt({ fly: f }: Household, c: Resident, then?: () => void) {
   const x = c.x + side * between(36, 48) * c.size,
     y = c.y - between(50, 74) * c.size;
   f.lure(x, y, 0.5, () =>
-    f.lure(x + side * 3, y - 5, c.marla ? 0.68 : 0.24, () => f.dodge(c.x, c.size)),
+    f.lure(x + side * 3, y - 5, 0.9, () => f.dodge(c.x, c.size)), // unless a paw gets there first
   );
 }
 
@@ -283,7 +283,7 @@ export function hunting(home: Household, dt: number) {
   }
   if (c.mode !== "ground" || !c.perch || h.t > 13 || (h.prey === "fly" && !f.alive))
     return endHunt(home, false);
-  if (c.act === "front" || c.act === "hero") return; // just landed from a jump
+  if (c.act === "front" || c.act === "hero" || (c.act === "crouch" && c.landed < 0.3)) return; // just landed from a jump
   const px = h.prey === "fly" ? f.x : home.pointer.x + view.x,
     py = h.prey === "fly" ? f.y : home.pointer.y + view.y,
     l = ledge(c.perch),
@@ -318,7 +318,7 @@ export function hunting(home: Household, dt: number) {
       (want <= edge + 1 || want >= l.width - edge - 1) &&
       abs(c.along - want) < 10 &&
       (tired || abs(px - c.x) > 190 * s);
-  if (stuck && !close && h.hops < 3) {
+  if (stuck && !close && h.hops < 2) {
     // it got away over the edge. so does she
     const to = home.perches
       .filter(
@@ -361,15 +361,14 @@ export function hunting(home: Household, dt: number) {
       bump(home, on, c.x, 1.4, way);
       c.do("crouch", 0.42, then);
     }; // her speed comes along: through the air, and a good way past it
+    const o = c.other;
+    let to = c.along + way * (quick ? clamp(v * 0.5, 190 * s, 430 * s) : 60 * s);
+    if (o.perch === on && abs(o.along - to) < 100 * s) to = o.along + way * 110 * s; // over her, not into her
     leap(
       c,
       on,
       "front",
-      clamp(
-        c.along + way * (quick ? clamp(v * 0.5, 190 * s, 430 * s) : 60 * s),
-        edge,
-        max(edge + 1, l.width - edge),
-      ),
+      clamp(to, edge, max(edge + 1, l.width - edge)),
       true,
       true,
       quick ? 1.5 : 2.4,

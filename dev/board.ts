@@ -458,7 +458,7 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          c.energy = 0.1;
+          c.energy = 0;
           keep(0.1, () => cats().begin(h, c, "star"));
         },
       },

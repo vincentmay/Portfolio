@@ -2,7 +2,7 @@
 import type { Resident } from "../resident";
 import { between, blend, clamp, ease, mix, spring, toward } from "../motion";
 import { view } from "../../lib/view";
-import { dip, holds, inView, kindOf, ledge, level } from "../ledges";
+import { clear, dip, holds, inView, kindOf, ledge, level } from "../ledges";
 import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
 import { refuge } from "../mind/places";
@@ -325,7 +325,8 @@ export function vine(resident: Resident, dt: number): Shape {
         gap = 170 * resident.size;
       let x = resident.x + d * 210 * resident.size;
       if (abs(o.y - level(on)) < 90 * resident.size && abs(o.x - x) < gap) x = o.x - d * gap;
-      leap(resident, on, "hero", clamp(x - l.left, 50, l.width - 50), true, true, 1.35);
+      x = clamp(x - l.left, 50, l.width - 50);
+      leap(resident, on, "hero", clear(on, x, resident.size) ?? x, true, true, 1.35);
       resident.squashV = 2;
     } else rescue(resident);
     return poses.leap;
@@ -348,7 +349,8 @@ export function vine(resident: Resident, dt: number): Shape {
 
 export function land(resident: Resident, el: HTMLElement, along: number, then?: Act) {
   const force = clamp(abs(resident.vy) / 600, 0.4, 3.2) + (resident.zoomies > 0 ? 0.8 : 0),
-    d = sign(resident.vx);
+    d = sign(resident.vx),
+    pounced = resident.flight?.pounce;
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;
@@ -374,6 +376,7 @@ export function land(resident: Resident, el: HTMLElement, along: number, then?: 
   if (then === "hero" || (!resident.marla && !next && far > 300 && random() < 0.35))
     return resident.pose();
   if (then === "brawl") return fight(resident.world, resident);
+  if (pounced && next) return next(); // both paws on it, and it is under them
   if (then === "big")
     return resident.do("big", 3.6, () =>
       resident.do("shake", 0.9, () => resident.do("sit", 1.8, () => resident.do("groom", 4))),

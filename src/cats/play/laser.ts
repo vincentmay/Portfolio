@@ -8,6 +8,7 @@ import { between, ease } from "../motion";
 import { fright } from "../moves/zoom";
 import { footing } from "../mind/decide";
 import { kindOf, ledge, spot } from "../ledges";
+import { clawMarks } from "./star";
 
 const { random, max, min, abs, sign, sin, hypot } = Math;
 
@@ -252,6 +253,17 @@ export function targets(home: Household, c: Resident): Target[] {
         burn(home, g, d);
       });
   for (const el of signposts(home)) if (!el.dataset.down) add(el, (d) => topple(el, d));
+  // a tree does not fall over. it has a mark now, and it smokes
+  for (const el of document.querySelectorAll("[data-scratch]"))
+    add(el, () => {
+      const [ox, oy] = eyesOf(c)[0],
+        { x: fx, y: fy } = home.fly,
+        r = el.getBoundingClientRect(),
+        x = r.left + view.x + r.width / 2,
+        y = oy + ((fy - oy) / (fx - ox || 1)) * (x - ox);
+      clawMarks(home, x, y, Math.atan2(fy - oy, fx - ox), c.size * 0.9);
+      for (const wait of [0, 260, 700]) home.fx.wisp(x + between(-7, 7), y, c.size, wait);
+    });
   for (const el of home.perches)
     if (kindOf(el) === "project" && el !== c.perch) add(el, (d) => crook(home, el, d));
   return out;

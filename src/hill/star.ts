@@ -144,8 +144,12 @@ export class Star {
   /** Somebody is hanging from it and knows what she is doing. */
   pump(dt: number) {
     this.still = false;
+    this.taut = 1;
     if (abs(this.angle) < 0.45) this.vx += (sign(this.vx) || 1) * 5.2 * this.length * dt;
   }
+
+  /** A cat on the end of it, and there is no slack in the rope. */
+  private taut = 0;
 
   /** Where the rope is tied to the star: its top point. */
   private get end() {
@@ -252,6 +256,11 @@ export class Star {
           px[i + 1] -= dx * over * b;
           py[i + 1] -= dy * over * b;
         }
+      }
+    if ((this.taut -= dt * 4) > 0)
+      for (let i = 1; i < n; i++) {
+        px[i] += ((end.x * i) / n - px[i]) * this.taut;
+        py[i] += ((end.y * i) / n - py[i]) * this.taut;
       }
     if (this.calm)
       for (let i = 0; i <= n; i++) {

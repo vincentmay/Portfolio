@@ -83,8 +83,8 @@ const lick = (v: number) => {
 
 /** The moving part of each act, laid over its pose. */
 export function perform(resident: Resident, q: Pose) {
-  const t = resident.clock,
-    dir = resident.cat.facing,
+  let t = resident.clock;
+  const dir = resident.cat.facing,
     { size, world, marla } = resident;
   switch (resident.act) {
     case "loaf":
@@ -158,7 +158,7 @@ export function perform(resident: Resident, q: Pose) {
         s = t % P,
         round = Math.floor(t / P),
         // Manuka is on it at once, twice or three times. Marla has to think about it, and then she means it
-        hits = marla ? [1.16] : [0.72, 0.95, 1.16].slice(0, 2 + Math.floor(resident.dice(round) * 1.8)),
+        hits = marla ? [1.16] : [0.72, 0.95, 1.16],
         // only at what she can reach. the rest she just looks at
         j = (v: number) =>
           resident.aim.far ? 0 : hits.reduce((sum, a) => sum + stroke(v - t + s, a, 0.05, 0.17), 0),
@@ -171,7 +171,7 @@ export function perform(resident: Resident, q: Pose) {
         resident.aim = {
           x: clamp(m.x, 24, 50),
           y: clamp(m.y, -86, -6),
-          far: s < hits[0] ? hypot(m.x - 36, m.y + 46) > 62 : resident.aim.far, // once she is at it, she is at it
+          far: s < hits[0] ? !!m.none || hypot(m.x - 36, m.y + 46) > 62 : resident.aim.far, // once she is at it, she is at it
         };
       const { x: dx, y: dy } = resident.aim,
         a = strike(
@@ -200,10 +200,11 @@ export function perform(resident: Resident, q: Pose) {
       q.twitch = 1;
       q.wave = 0.14;
       if (marla) q.roll = up * 0.16 * dir;
+      if (resident.aim.far) q.awe = up * 0.5; // it was here just now
       if (n !== resident.pulls) {
         resident.pulls = n;
         if (j(t))
-          swat(world, resident, resident.x + dx * dir * size, resident.y + dy * size);
+          swat(world, resident, resident.x + dx * dir * size, resident.y + dy * size, n % 4 >= hits.length);
       }
       break;
     }
@@ -393,12 +394,12 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "cupped": {
       // got it, under both paws, flat on the ground. let us have a little look
-      const look = ease((t - 0.75) / 0.25) * (1 - ease((t - 1.25) / 0.15)),
+      const look = ease((t - 0.45) / 0.25) * (1 - ease((t - 1.35) / 0.15)),
         open = ease((t - 1.75) / 0.14),
         press = 1 - ease(t / 0.16);
       q.hipY -= 3 + press * 3;
       q.fnX = 35 - open * 12;
-      q.fnY = -look * 6 - open * 15;
+      q.fnY = -look * 13 - open * 15;
       q.ffX = 40 + open * 3;
       q.ffY = -look * 2;
       q.wrist = 0.5;
@@ -622,7 +623,7 @@ export function perform(resident: Resident, q: Pose) {
     }
     case "dab": {
       // the same star, on a slow day. one paw. tap. ... tap
-      const at = awaitPunch(resident, 0.3, 0.75, 0.75),
+      const at = awaitPunch(resident, 0.3, 0.45, 1.3),
         up = ease(t / 0.6) * (1 - ease((t - resident.until + 0.5) / 0.5)),
         tap = (v: number) => stroke(v, at, 0.12, 0.42) * up;
       q.chestY -= 5 * up;
@@ -953,17 +954,21 @@ export function perform(resident: Resident, q: Pose) {
         late = paw(w - 0.07 + 1),
         lag = paw(w + 0.43);
       q.fnX = 14 + a.out * 8;
-      q.fnY = -a.lift * 10;
+      q.fnY = -a.lift * 14;
       q.ffX = 22 + b.out * 8;
-      q.ffY = -b.lift * 10;
+      q.ffY = -b.lift * 14;
       q.wrist = 1.2;
       q.chestX += (a.press + b.press) * 2.5 - 1;
       q.chestY += (a.press + b.press) * 3 - 1.5;
+      // her shoulders rock from one side to the other, and her back end treads along with them
       q.hipX -= (a.lift + b.lift) * 1.2;
-      q.hipY += (a.lift + b.lift) * 0.8;
-      q.headX += (late.press - lag.press) * 1.8 + 1;
-      q.headY += (late.press + lag.press) * 3 - 1;
-      q.roll = (late.press - lag.press) * 0.1 * dir;
+      q.hipY += (a.lift + b.lift) * 0.8 + (a.press - b.press) * 1.4;
+      q.hnY = -max(0, b.press - a.press) * 2.5;
+      q.hfY = -max(0, a.press - b.press) * 2.5;
+      q.headX += (late.press - lag.press) * 3 + 1;
+      q.headY += (late.press + lag.press) * 4 - 1;
+      q.roll = (late.press - lag.press) * 0.17 * dir;
+      q.wave = 0.35;
       if (n !== resident.pulls) {
         resident.pulls = n;
         dough(world, resident, resident.x + (near ? 21 : 29) * dir * size, near ? 1 : -1);
@@ -1028,18 +1033,23 @@ export function perform(resident: Resident, q: Pose) {
         a = paw(w),
         b = paw(w + 0.5),
         hang = a.down + b.down - 1;
-      q.happy = 0;
-      q.open = 0.85;
+      // to one of them it is work. the other one is in heaven
+      q.happy = marla ? 1 : 0;
+      q.open = marla ? 0 : 0.85;
+      q.tongue = marla ? 0.35 : 0;
+      q.earL = q.earR = marla ? 0.1 : 0.55;
       q.wave = 0.5;
       const long = ease(t / 0.5);
       if (up) {
         q.hipX = -13 - long * 2;
-        q.hipY = -24 + hang * 2;
-        q.hipX -= hang * 2;
+        // up on her toes, and then all of her weight goes into it
+        q.hipY = -26 + hang * 10;
+        q.hipX -= hang * 5;
         q.chestX = 15 + (a.down - b.down) * 1.5;
-        q.chestY = mix(-51, -62, long) + hang * 5;
+        q.chestY = mix(-51, -63, long) + hang * 13;
         q.headX = 9 + (a.off - b.off) * 1.5;
-        q.headY = mix(-79, -90, long) + hang * 5;
+        q.headY = mix(-79, -91, long) + hang * 13;
+        q.arch = max(0, hang) * 10;
         q.fnX -= a.off * 9;
         q.ffX -= b.off * 9;
         q.fnY = -107 + a.down * 36;
@@ -1254,6 +1264,9 @@ export function perform(resident: Resident, q: Pose) {
     } // all the way. everybody has to know how tired Manuka is
     case "hang": {
       // from behind: two paws on the edge, the rest of her kicking at nothing. one paw slips. a pull that is not enough. and then everything she has
+      const c = t,
+        t0 = 1.66;
+      t = c < t0 ? c : t0 + (c - t0) * 0.62; // the last pull is the longest
       const slip = track(t, 0.62, 0, 0.72, 1, 0.98, 1, 1.1, 0),
         dy = track(
           t,
@@ -1334,7 +1347,7 @@ export function perform(resident: Resident, q: Pose) {
       q.fnX = -6 - wipe * 8;
       q.fnY = -30 * wipe;
       q.rub = wipe;
-      q.rubX = 44 - k * 80;
+      q.rubX = 46 - sin(k * PI * 1.5) ** 2 * 44; // over her brow as far as that arm goes, back, and over it again
       q.rubY = 27 + sin(k * PI) * 9;
       q.bow = wipe;
       q.roll = wipe * 0.1 * dir;
@@ -1423,6 +1436,30 @@ export function perform(resident: Resident, q: Pose) {
       q.open = 1;
       q.wave = 0.35;
       q.twitch = 0.7;
+      const s = t % 5.2;
+      if (marla) {
+        // further back. further. and that was too far
+        const back = ease((s - 2.2) / 1.5) * (1 - ease((s - 3.9) / 0.16)),
+          caught = ease((s - 3.9) / 0.12) * (1 - ease((s - 4.6) / 0.4));
+        q.chestX -= back * 9;
+        q.chestY += back * 2 + caught * 5;
+        q.headX -= back * 16 - caught * 6;
+        q.headY += back * 6 + caught * 9;
+        q.pitch += back * 0.2 - caught * 0.75;
+        q.fnY = -back * 9;
+        q.ffY = -back * 6;
+        q.wide = caught * 0.4;
+      } else {
+        // that one. she could reach that one. no. nearly
+        const up = ease((s - 2.1) / 0.3) * (1 - ease((s - 4.1) / 0.35)),
+          swipe = (v: number) => stroke(v - t + s, 2.75, 0.1, 0.25) + stroke(v - t + s, 3.45, 0.1, 0.3);
+        if (up > 0) {
+          q.chestY -= up * 5;
+          strike(resident, q, true, mix(q.fnX, 26, up), -34 * up, 40, -96, swipe, 5);
+          q.wrist = mix(0.6, -0.3, clamp01(swipe(t))) * up;
+          q.yaw = mix(q.yaw, 0.5 * dir, up);
+        }
+      }
       break;
     }
     case "heave": {

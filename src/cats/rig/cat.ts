@@ -280,7 +280,7 @@ export class Cat {
         PI / 2,
         5.5,
         6.4,
-        this.coat === "calico" || s < 0 ? this.ink.white : this.ink.paw,
+        this.coat === "calico" ? this.ink.white : this.ink.paw,
       );
       ctx.strokeStyle = this.look.lead;
       ctx.lineWidth = 3;

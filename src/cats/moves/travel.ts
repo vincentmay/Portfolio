@@ -312,7 +312,7 @@ export function drop(resident: Resident, el: HTMLElement, aside = false) {
 
 /** She comes up with her back to you, turns round, and needs a moment. */
 export function climbUp(resident: Resident, then: () => void) {
-  resident.do("hang", 2.5, () => {
+  resident.do("hang", 3, () => {
     resident.phi = -PI / 2 + resident.cat.facing * 0.06;
     resident.dent(-4);
     resident.do("sit", 1.1, () => resident.do("phew", 2.1, then));
