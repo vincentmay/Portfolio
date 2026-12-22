@@ -158,14 +158,10 @@ export function swingTail(cat: Cat) {
       const d = cat.theta[i] - cat.theta[i - 1];
       if (abs(d) > 0.5) cat.theta[i] = cat.theta[i - 1] + lim(d, 0.5);
     } // it has bones
-    const [x, y] = cat.slack,
-      [vx, vy] = cat.slackV;
-    // her tie is behind when she goes, and goes on when she stops
-    cat.slackV = [
-      vx + ((lim(-u * 0.004, 1.1) - x) * 90 - vx * 5 - ax * 0.05) * h,
-      vy + (-y * 300 - vy * 24 + drop * cat.build.loose) * h,
-    ];
-    cat.slack = [lim(x + cat.slackV[0] * h, 1.4), lim(y + cat.slackV[1] * h, 2.2)];
+    const y = cat.slack[1],
+      vy = cat.slackV[1];
+    cat.slackV = [0, vy + (-y * 300 - vy * 24 + drop * cat.build.loose) * h];
+    cat.slack = [0, lim(y + cat.slackV[1] * h, 2.2)];
   }
 }
 

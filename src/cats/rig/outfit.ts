@@ -12,9 +12,9 @@ import type { Coat } from "./look";
 import type { Spot } from "./markings";
 import { ribbon } from "./patches";
 import { type Pencil, poly, type Pt } from "./pencil";
-import { add, blend, type Clay, cross, far, type Ring, type Skinned, square, sub, unit, type V3 } from "./solid";
+import { add, blend, type Clay, cross, dot, far, mul, type Ring, type Skinned, square, sub, unit, type V3 } from "./solid";
 
-const { cos, sin, PI, abs, exp, min, hypot } = Math;
+const { cos, sin, PI, abs, atan2, exp, max, min, hypot } = Math;
 const rad = PI / 180;
 
 const WOOL = "#383431",
@@ -96,48 +96,122 @@ export function putOn(cat: Cat, clay: Clay, part: "trunk" | "neck" | "fore", rin
   });
 }
 
+/** Bits of her tie from the knot to its point, and how long each one is. */
+const BITS = 7,
+  BIT = 4;
+/** Something a tie can lie on. */
+type Ball = [at: V3, r: number];
+/** Her tie between two pictures: where every bit of it is and was, when that was, and how fast she went. */
+export type Strand = { at: V3[]; was: V3[]; time: number; vx: number; vy: number };
+
 /**
- * Her tie. It hangs from its knot, over whatever of her is in the way, and swings when she stops.
- * Its broad side is always a little towards you.
+ * Her tie. It is a strip of cloth and nobody poses it: it hangs from its knot, has some weight, is
+ * held back by the air, and lies on whatever it meets: her chest, her sleeves, her paws, the floor.
  */
 export function hangTie(cat: Cat, clay: Clay, bones: Bones, floor: number) {
-  if (!cat.dressed || cat.coat === "tabby") return;
-  const q = bones.neck[4],
-    chest = bones.trunk.slice(7),
-    view: V3 = [sin(bones.phi), 0, cos(bones.phi)],
-    knot = add(q.at, q.up, -q.low - 2.2),
-    lies = clamp01(cat.pose.lie),
-    // on her back it lies down along her, it does not fall through her
-    down = unit(sub(add(chest[3].at, chest[3].up, -chest[3].low), knot)),
-    [swing] = cat.slack,
-    pull = unit(blend([sin(swing), cos(swing), 0], down, 0.8 * lies)),
-    long = 3.9;
-  const line = [add(knot, pull, 0.5)];
-  for (let i = 1; i < 7; i++) {
-    const last = line[i - 1];
-    let at = add(last, pull, long);
-    for (const r of chest) {
-      const d = sub(at, r.at),
-        l = hypot(...d),
-        gap = r.low + 2.6;
-      if (l < gap) at = add(r.at, d, gap / (l || 1));
-    }
-    at = [at[0], min(at[1], floor - 1), at[2]];
-    line.push(add(last, unit(sub(at, last)), long));
+  if (!cat.dressed || cat.coat === "tabby") {
+    cat.tie = undefined;
+    return;
   }
-  const middle = bones.chest,
-    face = (at: V3) => unit(blend(unit(sub(at, middle)), view, 0.6));
+  const { bow, chest, head, trunk, neck, legs, phi } = bones,
+    lies = clamp01(cat.pose.lie),
+    /** Her body as balls, without the rings that round off its end: the last ball is her breast already. */
+    body = trunk.slice(7, -5).map((r): Ball => [r.at, r.low + 2.4]),
+    /** Everything it can lie on. */
+    balls = [...body, ...neck.slice(2, 6).map((r): Ball => [r.at, r.low + 1.6])];
+  for (const { fore, j, toes } of legs) {
+    if (!fore) continue;
+    for (const t of [0.6, 0.8, 1]) balls.push([blend(j[0], j[1], t), mix(7.8, 5.5, t) + 2]);
+    for (const t of [0.33, 0.66, 1]) balls.push([blend(j[1], j[2], t), mix(5.5, 3.5, t) + 2]);
+    balls.push([blend(j[2], j[3], 0.5), 5], [add(j[3], toes, 2.5), 6]);
+  }
+  /** Out of all of them. Returns how near the nearest is, and which way is away from it. */
+  const out = (p: V3): [V3, near: number, away: V3] => {
+    let near = 1e9,
+      away: V3 = [0, 0, 1];
+    for (const [c, r] of balls) {
+      const d = sub(p, c),
+        l = hypot(...d) || 1;
+      if (l - r < near) {
+        near = l - r;
+        away = [d[0] / l, d[1] / l, d[2] / l];
+      }
+      if (l < r) p = add(c, d, r / l);
+    }
+    if (floor - 1.2 - p[1] < near) ((near = floor - 1.2 - p[1]), (away = [0, -1, 0]));
+    return [[p[0], min(p[1], floor - 1.2), p[2]], near, away];
+  };
+  // the knot is on her breast, right below where her neck comes out of it
+  const [breast, r] = body[body.length - 1],
+    neckward = sub(head, breast),
+    low = min(mix(0.45, -0.6, clamp01(cat.pose.haunch) * (1 - clamp01(cat.pose.tuck))), max(-1, atan2(dot(neckward, bow.up), dot(neckward, bow.along)) - 0.95)),
+    knot = add(add(breast, bow.along, cos(low) * r), bow.up, sin(low) * r),
+    down = unit(sub(add(trunk[10].at, trunk[10].up, -trunk[10].low), knot)),
+    // on her back it lies along her
+    pull = unit(blend([0, 1, 0], down, 0.85 * lies)),
+    hanging = (): V3[] => Array.from({ length: BITS }, (_, i) => add(knot, pull, BIT * i)),
+    /** As long as it is, out of everything, and without a kink. */
+    settle = (at: V3[]) => {
+      at[0] = knot;
+      for (let k = 0; k < 3; k++) {
+        for (let i = 1; i < BITS; i++) {
+          if (i < BITS - 1) at[i] = blend(at[i], blend(at[i - 1], at[i + 1], 0.5), 0.3);
+          at[i] = add(at[i - 1], unit(sub(at[i], at[i - 1])), BIT);
+        }
+        for (let i = 1; i < BITS; i++) [at[i]] = out(at[i]);
+      }
+    };
+  let tie = cat.tie,
+    dt = tie ? cat.time - tie.time : 1;
+  const vx = cat.vx * (cat.turn < 0 ? -1 : 1),
+    { vy } = cat;
+  if (!tie || dt < 0 || dt > 0.6) {
+    const at = hanging();
+    tie = cat.tie = { at, was: at.map((p) => p), time: 0, vx, vy };
+    dt = 0.5;
+  }
+  // what her body does it hears about through the knot, how fast she goes it feels in the air
+  const jolt: V3 = [max(-120, min(120, vx - tie.vx)), max(-120, min(120, vy - tie.vy)), 0];
+  for (let left = dt, first = true; left > 1e-4; left -= 1 / 90, first = false) {
+    const h = min(left, 1 / 90);
+    for (let i = 1; i < BITS; i++) {
+      const p = tie.at[i],
+        move = sub(p, tie.was[i]),
+        speed = hypot(...move),
+        keep = min(1, (260 * h) / (speed || 1)) * exp(-5 * h);
+      tie.was[i] = p;
+      tie.at[i] = [0, 1, 2].map(
+        (k) =>
+          p[k] +
+          move[k] * keep -
+          (first ? jolt[k] * 0.35 * h : 0) +
+          (pull[k] * 1500 - (k === 0 ? vx * 3.2 : k === 1 ? vy * 1.5 : 0)) * h * h,
+      ) as V3;
+    }
+    settle(tie.at);
+    // the knot does not pull it along faster than cloth goes
+    tie.was[0] = knot;
+  }
+  Object.assign(tie, { time: cat.time, vx, vy });
+  const line = tie.at,
+    lying = line.map(out),
+    // you see its broad side where it hangs free, and mostly also where it lies on something
+    view = mul([sin(phi), 0, cos(phi)], lying.reduce((n, [, , away]) => n + away[0] * sin(phi) + away[2] * cos(phi), 0) < 0 ? -1 : 1);
+  let last = view;
   clay.tube(
     line.map((at, i): Ring => {
-      const t = unit(sub(line[min(6, i + 1)], line[Math.max(0, i - 1)])),
-        up = square(face(at), t);
-      return { at, up, out: cross(up, t), top: 0.8, low: 0.8, wide: [1.5, 2.1, 2.5, 2.9, 3.3, 3.5, 0.1][i] };
+      const [, near, away] = lying[i],
+        t = unit(sub(line[min(BITS - 1, i + 1)], line[max(0, i - 1)])),
+        up = square(blend(blend(away, view, mix(0.6, 1, clamp01(near / 3.5))), last, 0.4), t);
+      last = up;
+      return { at, up, out: cross(up, t), top: 0.7, low: 0.7, wide: [1.5, 1.9, 2.3, 2.7, 3, 3.2, 0.1][i] };
     }),
     8,
     { patch: ribbon, id: 43, floor, from: 0.25 },
   );
-  const up = square(face(knot), pull);
-  clay.ball(knot, pull, up, cross(up, pull), [2.6, 1.9, 2.9], 6, 10, { patch: ribbon, id: 44, floor, to: 0.2 });
+  const along = unit(sub(line[1], knot)),
+    up = square(unit(sub(knot, chest)), along);
+  clay.ball(knot, along, up, cross(up, along), [2.5, 1.9, 2.8], 6, 10, { patch: ribbon, id: 44, floor, to: 0.2 });
 }
 
 /** What is painted at this place on her clothes, if she wears any there. `w` is how long that part of her coat is, in her own units. */
@@ -169,7 +243,7 @@ export function wears(coat: Coat, { part, a, up, s, round }: Spot, w: number): s
     return s > pieces[0].to || abs(round) > 0.33 ? SHIRT : DARK;
   }
   // open down to its button, with a lapel on either side
-  const open = 0.15 * clamp01((Y + 0.27) / 0.3) * clamp01((0.16 - Y) / 0.1),
+  const open = 0.15 * clamp01((Y + 0.27) / 0.3) * clamp01((0.09 - Y) / 0.08),
     lapel = open + 0.085 * clamp01((Y + 0.27) / 0.12) * (Y > -0.02 && Y < 0.015 ? 0.5 : 1);
   if (s > 0.62) {
     if (X < open - 0.008) return SHIRT;

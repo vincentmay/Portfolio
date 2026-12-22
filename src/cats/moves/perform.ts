@@ -806,13 +806,14 @@ export function perform(resident: Resident, q: Pose) {
         q.fnY = 0;
         q.wrist = 0;
         q.fore = 0;
-        q.chestX -= 1;
-        q.headX = -15 - k * 3; // round over her shoulder, right down to her side
-        q.headY = -35 + k * 4;
-        q.chestX -= 4;
-        q.pitch = -0.35 + k * 0.12;
-        q.yaw = -0.95 * dir;
-        q.roll = -0.24 * dir;
+        q.chestX -= 2.5;
+        // out over her shoulder and down her side, and every lick goes back up it
+        q.aside = 14 - stop * 8;
+        q.headX = -2 + k * 3.5;
+        q.headY = -46 - k * 2.5;
+        q.pitch = -0.46 + k * 0.1;
+        q.yaw = (-0.76 + k * 0.14) * dir;
+        q.roll = (-0.25 + k * 0.08) * dir;
         q.hfX += 6;
       }
       if (stop) {

@@ -15,6 +15,7 @@ import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { coatIn, coatOf } from "./coat";
+import type { Strand } from "./outfit";
 import { patches } from "./patches";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
@@ -65,7 +66,6 @@ export class Cat {
   ox = 0;
   oy = 0;
   flickIn = 2;
-  /** What is loose on her: how far her tie has swung forwards, in radians, and how far her belly hangs down. */
   slack: Pt = [0, 0];
   slackV: Pt = [0, 0];
   /** How much her front paws stay level with the ground while the rest of her is tipped over, 0 to 1. */
@@ -82,6 +82,8 @@ export class Cat {
   emote?: { kind: Emote; age: number };
   /** At work: a black turtleneck and glasses for Marla, a pinstripe jacket and a red tie for Manuka. */
   dressed = false;
+  /** Her tie, as it was in the last picture. */
+  tie?: Strand;
   constructor(
     readonly coat: Coat,
     public look: Theme = theme,

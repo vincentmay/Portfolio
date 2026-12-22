@@ -47,6 +47,8 @@ export const rest = {
   /** Rolled over: 1 is on her side with her belly towards you, 2 would be on her back. And how far her shoulders are ahead of her hips in that. */
   lie: 0,
   twist: 0,
+  /** Her head out over her near shoulder, to get at her own side. */
+  aside: 0,
   sly: 0,
   wink: 0,
   flick: 0,

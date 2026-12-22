@@ -135,7 +135,7 @@ export function skeleton(cat: Cat): Bones {
 
   const hip = lift(p.hipX, p.hipY, deep(-10, 0, -3), 0),
     chest = lift(p.chestX, p.chestY, deep(4, 0, 0), 0),
-    head = lift(p.headX, p.headY, deep(13, 5, 7), 6 * lie);
+    head = lift(p.headX, p.headY, deep(13, 5, 7), 6 * lie + p.aside);
   const trunk = torso(cat, hip, chest, sits, sq, over, tuck, rolls, leads),
     n = trunk.length,
     aft = frame(unit(sub(trunk[8].at, trunk[5].at)), rolls),
