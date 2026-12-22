@@ -174,6 +174,8 @@ export function skeleton(cat: Cat): Bones {
         F[2] * cos(a) + F[0] * sin(a),
       ];
     };
+  // there is a fish between her chest and her paws
+  const hugs = clamp01(p.pS * 4);
   const legs: Leg[] = [];
   for (const near of [false, true]) {
     const right = near === m > 0,
@@ -238,7 +240,7 @@ export function skeleton(cat: Cat): Bones {
     // facing you, a paw up at her face is in front of it
     const face = sq * clamp01((-Y - 40) / 18) * clamp01((30 - abs(X)) / 8);
     let F = blend(
-      round4(lift(X, Y, deep(mix(12, 20, raised) + 15 * face, 13, 5), z * m * side), right ? 0 : 0.5),
+      round4(lift(X, Y, deep(mix(12, 20, raised) + 15 * face + 7 * hugs, 13, 5), z * m * side), right ? 0 : 0.5),
       rolling(chest, leads, X, Y, z * side),
       clamp01(p.lie * 6),
     );
@@ -315,7 +317,7 @@ export function skeleton(cat: Cat): Bones {
     };
   }
 
-  const prop = blend(lift(p.pX, p.pY, deep(17, 12, 12), 3), rolling(chest, leads, p.pX, p.pY, 0), clamp01(p.lie * 6));
+  const prop = blend(lift(p.pX, p.pY, deep(17 + 7 * hugs, 12, 12), 0), rolling(chest, leads, p.pX, p.pY, 0), clamp01(p.lie * 6));
   return { phi, hip, chest, head, prop, trunk, neck: nape(cat, chest, head, bow, sq, leads), legs, aft, bow };
 }
 

@@ -8,10 +8,11 @@ import { skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { type Coat, hand, type Ink } from "./look";
 import { lonLat, manuka, marla, type Spot, spotOf } from "./markings";
-import { patches, ribbon, SHEET, type Where } from "./patches";
+import { felt, patches, ribbon, SHEET, type Where } from "./patches";
 import type { Pt } from "./pencil";
+import { paintFelt } from "./plush";
 import { offDisc } from "./skull";
-import { Clay, type Part, STRIDE, type V3 } from "./solid";
+import { Clay, type Part, type Patch, STRIDE, type V3 } from "./solid";
 import { paintTie, wears } from "./outfit";
 import { strand } from "./tail";
 import { seeded } from "../../lib/random";
@@ -307,10 +308,9 @@ function* paint(cat: Cat, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasEl
     if (!round && !part.disc) joined(x, y, w, h);
     if (kind === "paw") toes(c, cat, where, [x, y, w, h]);
   }
-  if (fur && coat === "calico") {
-    const [x, y, w, h] = ribbon;
-    paintTie(c, [x * SHEET[0], y * SHEET[1], w * SHEET[0], h * SHEET[1]]);
-  }
+  const whole = ([x, y, w, h]: Patch) => [x * SHEET[0], y * SHEET[1], w * SHEET[0], h * SHEET[1]];
+  if (!fur) paintFelt(c, whole(felt), seeded(3), cat.look.lead, cat.look.paper);
+  if (fur && coat === "calico") paintTie(c, whole(ribbon));
   return sheet;
 }
 

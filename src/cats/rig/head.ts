@@ -4,7 +4,6 @@ import { type Pencil, poly, type Pt } from "./pencil";
 import { out, skin, turned } from "./skull";
 import { clamp01, mix, rad } from "../motion";
 import { LASER } from "./look";
-import { fish, FISH } from "../fishy";
 import { glasses } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, abs } = Math;
@@ -19,8 +18,8 @@ type Spot = {
 };
 
 // --------------------------------------------------------------- her face
-/** Her face, on a head whose middle is at (x, y): eyes, nose, mouth, whiskers, and whatever is in her mouth. Seen from `above`, in radians. */
-export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number, above = 0) {
+/** Her face, on a head whose middle is at (x, y): eyes, nose, mouth and whiskers. Seen from `above`, in radians. */
+export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0) {
   const { pose: p, look, build, coat, ink } = cat,
     calico = coat === "calico",
     ctx = k.c,
@@ -232,7 +231,6 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     ctx.restore();
     return;
   }
-  if (cat.carrying) drawMouthful(cat, k, place, dir);
   // Nose, and a mouth that turns up at the ends
   const up = p.nose * 2.2,
     nose = [
@@ -338,57 +336,4 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, dir: number,
     );
   }
   ctx.restore();
-}
-
-/** How high the middle of Fishy is when he lies on the ground. */
-const REST = 10;
-
-/** Fishy hangs across her mouth, gripped in the middle. Her lip closes over him. */
-export function drawMouthful(
-  cat: Cat,
-  k: Pencil,
-  place: (lon: number, lat: number, r?: number) => Pt,
-  dir: number,
-) {
-  const at = place(0, -46, 1.06),
-    ctx = k.c;
-  ctx.save();
-  ctx.translate(at[0], at[1] + 9);
-  let droop = 1;
-  const m = ctx.getTransform(),
-    f = cat.feet;
-  if (f) {
-    // putting him down: he straightens out as he touches the floor, and never goes through it
-    const high = (f.f - m.f) / f.d;
-    droop = clamp01((high - REST) / 10);
-    if (high < REST) ctx.translate(0, ((high - REST) * f.d) / m.d);
-    cat.held = [(m.e - f.e) / f.a, -max(high, REST)];
-  }
-  ctx.rotate(sin(cat.time * 3) * 0.05 * droop);
-  ctx.scale(dir < 0 ? -1 : 1, 1);
-  fish(k, FISH, cat.look, cat.time, droop);
-  ctx.restore();
-  const lip = [
-    place(-20, -24),
-    place(-20, -38),
-    place(-9, -44),
-    place(0, -38),
-    place(9, -44),
-    place(20, -38),
-    place(20, -24),
-  ];
-  k.fill(poly(lip));
-  k.line(
-    [
-      place(-21, -34),
-      place(-15, -42),
-      place(-7, -43),
-      place(0, -37),
-      place(7, -43),
-      place(15, -42),
-      place(21, -34),
-    ],
-    1.4,
-    cat.look.lead,
-  );
 }

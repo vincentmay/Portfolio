@@ -132,15 +132,7 @@ export function drawResident(resident: Resident, dt: number) {
       : undefined;
   ctx.translate(0, resident.sink * 108);
   resident.cat.riding = resident.mode === "swing";
-  resident.cat.prop =
-    resident.world.toy.mode === "lap" && resident.world.toy.holder === resident
-      ? resident.grasp === "front" &&
-        resident.clock < 0.6 &&
-        cat.pose.headY > -50 &&
-        cat.pose.lie < 0.1
-        ? "mid"
-        : resident.grasp
-      : undefined; // picking him up, her head is still in front of him
+  resident.cat.prop = resident.world.toy.mode === "lap" && resident.world.toy.holder === resident;
   if (resident.act === "brawl" && resident.clock > 0.07)
     drawBrawl(resident.cat, ctx, resident.clock + 0.1);
   else resident.cat.draw(ctx, halo);

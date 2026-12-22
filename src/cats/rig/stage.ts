@@ -231,12 +231,15 @@ class Stage {
       cuts.forEach(go);
       gl.enable(gl.BLEND);
       gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
-      gl.cullFace(FRONT(gl));
+      // a line is the far side of her, a little larger. what lies flat on something has no far side
+      // to be seen, so there it is the near side
+      gl.cullFace(behind ? BACK(gl) : FRONT(gl));
       gl.depthMask(false);
       gl.stencilFunc(gl.EQUAL, FREE, 3);
       line(out, take, 0, 0, shot.lead, 1, 0);
       line(out * 1.2, take + 1.7, 0.25, -0.3, shot.lead, again, 0); // and once more here and there, not quite on top of it
       gl.stencilFunc(gl.EQUAL, FREE | FUR, 3);
+      gl.cullFace(FRONT(gl));
       line(inside, take, 0, 0, shot.lead, 0.95, 1);
       gl.depthMask(true);
     }

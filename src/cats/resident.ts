@@ -835,7 +835,6 @@ export class Resident {
       ? 15
       : 30;
   }
-  grasp: Cat["prop"] = "front";
   tick = 0;
   /** Her paws close on him exactly where he is. From there on he goes where they go. */
   seize(x: number, y: number, a: number) {
@@ -845,7 +844,6 @@ export class Resident {
     p.pY = (y - this.y) / this.size;
     p.pA = a * d;
     this.pace2.pX = this.pace2.pY = this.pace2.pA = 0;
-    this.grasp = "front";
   }
   /** Where he is in the document while she has him. */
   get hands() {

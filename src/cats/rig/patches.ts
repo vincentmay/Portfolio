@@ -39,4 +39,7 @@ export const patches = {
 /** What her tie is cut from, on the coat with her clothes. */
 export const ribbon = cut(75, 66, 26, 20);
 
+/** What Fishy is made of. He is on every coat, because either of them may have him. */
+export const felt = cut(105, 94, 67, 31);
+
 export type Where = keyof typeof patches;

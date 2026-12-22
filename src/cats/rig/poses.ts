@@ -91,6 +91,8 @@ export const rest = {
   pX: 0,
   pY: 0,
   pA: 0,
+  /** How hard she presses him. */
+  pS: 0,
 };
 
 export type Pose = typeof rest;

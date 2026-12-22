@@ -10,22 +10,25 @@ import { hackles } from "./hackles";
 import { type Pose, poses, rest, type Shape } from "./poses";
 import { Pencil, type Pt } from "./pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
-import { ease, mix } from "../motion";
+import { clamp01, ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { coatIn, coatOf } from "./coat";
 import type { Strand } from "./outfit";
-import { patches } from "./patches";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
-import { blend, Clay, cross, type V3 } from "./solid";
-import { fish, FISH } from "../fishy";
+import { blend, Clay, type V3 } from "./solid";
+import { FISH, soft } from "../fishy";
+import { plush } from "./plush";
 import { drawBubble, paw, wheels } from "./extras";
 import { drawFace } from "./head";
 
-const { max, min, sin, abs, cos, PI } = Math;
+const { max, min, sin, abs, cos, sqrt, PI } = Math;
+
+/** How high the middle of Fishy is when he lies on the ground. */
+const REST = 10;
 
 /** One lump of clay for both of them: it is made into whoever is being drawn. */
 const clay = new Clay();
@@ -49,7 +52,8 @@ export class Cat {
   /** Her spine, rump end, seen from the side. */
   spine: Pt = [1, 0];
   /** Fishy, while she has her paws on him: in front of her, between her paws, or under her. */
-  prop?: "front" | "mid" | "under";
+  /** She has Fishy in her paws. */
+  prop = false;
   /** How fast she is going, in her own units a second, so that whatever is loose on her can lag behind. */
   vx = 0;
   vy = 0;
@@ -237,15 +241,15 @@ export class Cat {
     const k = new Pencil(ctx, this.look.paper);
     k.seed(3);
     ctx.lineJoin = ctx.lineCap = "round";
-    this.bust(k, 0, 0, 1);
+    this.bust(k, 0, 0);
   }
 
   /** Her head and nothing else. */
-  bust(k: Pencil, x: number, y: number, dir: number) {
+  bust(k: Pencil, x: number, y: number) {
     const phi = PI / 2;
     head(this, clay.clear(), [0, y, -x], phi);
     stage().draw(k.c, { ...this.shot(phi), cuts: [[0, clay.corners]] });
-    drawFace(this, k, x, y, dir);
+    drawFace(this, k, x, y);
   }
 
   /** Everything about a drawing of her that is always the same. */
@@ -312,7 +316,6 @@ export class Cat {
     clay.clear().warp = round?.warp ?? this.curve(bones);
     const cuts = flesh(this, bones, tail, clay, floor),
       [hx, hy] = seen(bones.head, phi, above),
-      { all } = cuts,
       shot = this.shot(phi),
       shoot = (cuts: Cut[], more: Partial<Shot> = {}) =>
         stage().draw(c, { ...shot, cuts, above, ...more });
@@ -327,53 +330,32 @@ export class Cat {
         return (now.b * x + now.d * y + now.f - feet.f) / feet.d;
       }),
     );
-    /** Fishy, on the paper: across her, tipped over by as much as she holds him tipped over. */
-    const hold = () => {
-        const [x, y] = seen(bones.prop, phi);
-        c.save();
-        c.translate(x, y);
-        c.scale(dir, 1);
-        c.rotate(p.pA);
-        fish(k, FISH, this.look, this.time, 0.3);
-        c.restore();
-      },
-      across: V3 = [cos(phi), 0, -sin(phi)];
+    // Fishy is as solid as she is: in her mouth or between her paws, whatever is in front of him is in front of him
     clay.warp = undefined;
-    // what the rest of her can be in front of: her face, and him
-    let held: Cut | undefined;
-    if (this.prop === "front") {
-      const [u, v] = [cos(p.pA) * dir, sin(p.pA)],
-        along: V3 = [across[0] * u, v, across[2] * u],
-        out: V3 = [sin(phi), 0, cos(phi)],
-        from = clay.corners;
-      clay.ball(bones.prop, along, cross(along, out), out, [FISH * 0.52, FISH * 0.27, 1], 8, 14, {
-        patch: patches.neck,
-        id: 0,
-      });
-      held = [from, clay.corners];
+    if (this.prop || this.carrying) this.fishy(bones, phi, [hx, hy], dir, floor);
+    const all: Cut = [cuts.all[0], clay.corners];
+    if (this.carrying) {
+      // where he is, from her feet
+      const [x, y] = seen(this.at, phi);
+      this.held = [
+        (now.a * x + now.c * y + now.e - feet.e) / feet.a,
+        (now.b * x + now.d * y + now.f - feet.f) / feet.d,
+      ];
     }
     if (halo) shoot([all], { halo: rgb(this.look.paper) });
     if (p.puff > 0.12) hackles(this, c, bones, tail, shot.coat);
-    if (this.prop === "under") hold();
-    if (this.cover || this.prop === "mid") {
+    if (this.cover) {
       shoot([cuts.far]);
-      if (this.cover) {
-        c.save();
-        this.cover(c);
-        c.restore();
-      } else hold();
+      c.save();
+      this.cover(c);
+      c.restore();
       shoot([[cuts.far[1], all[1]]]);
     } else shoot([all]);
     if (p.blur > 0.5) wheels(this, k, phi);
     this.feet = feet;
-    drawFace(this, k, hx, hy, dir, above);
+    drawFace(this, k, hx, hy, above);
     this.feet = undefined;
-    const rest: Cut[] = [[all[0], cuts.skull[0]], cuts.ears];
-    shoot(rest, { behind: cuts.skull });
-    if (held) {
-      hold();
-      shoot(cuts.legs, { behind: held }); // her arms go round him; her chin does not go over him
-    }
+    shoot([[all[0], cuts.skull[0]], [cuts.ears[0], all[1]]], { behind: cuts.skull });
     if (p.hum > 0.4) {
       const [x] = seen(bones.hip, phi);
       for (const s of [-1, 1])
@@ -391,6 +373,56 @@ export class Cat {
         } // like a phone on a table
     }
     c.restore();
+  }
+
+  /** Where Fishy is while she has him. */
+  private at: V3 = [0, 0, 0];
+  /** Fishy, in her mouth or in her paws. */
+  private fishy(bones: Bones, phi: number, [hx, hy]: Pt, dir: number, floor: number) {
+    const { pose: p, time } = this,
+      // he lies across the paper, and when she turns round he goes round with her
+      side = this.carrying ? this.turn : dir,
+      deep = sqrt(max(0, 1 - side * side)),
+      across: V3 = [cos(phi) * side + sin(phi) * deep, 0, cos(phi) * deep - sin(phi) * side];
+    if (this.carrying) {
+      const m = this.lips(bones.head, phi),
+        // putting him down: he straightens out as he touches the floor, and never goes through it
+        y = min(-REST, m[1] + 8);
+      this.at = [m[0] + sin(phi) * 1.5, y, m[2] + cos(phi) * 1.5];
+      const droop = clamp01((-y - REST) / 10);
+      plush(clay, { at: this.at, along: across, up: [0, -1, 0], droop, press: 0.5, time, floor });
+      return;
+    }
+    this.at = bones.prop;
+    const [x, y] = seen(this.at, phi),
+      [ca, sa] = [cos(p.pA), sin(p.pA)],
+      along: V3 = [across[0] * ca, sa, across[2] * ca],
+      up: V3 = [across[0] * sa, -ca, across[2] * sa],
+      // her cheek pushes his head aside, by as much as there is no room for both
+      s = FISH / 100,
+      [dx, dy] = [((hx - x) * dir) / s, (hy - y) / s],
+      at: Pt = [dx * ca + dy * sa, dy * ca - dx * sa],
+      r = ((this.build.head[0] + this.build.head[1]) * 0.47) / s,
+      way = at[1] > 0 ? 1 : -1;
+    let [from, to] = [0, 1.7];
+    for (let i = 0; i < 9; i++) {
+      const m = (from + to) / 2,
+        free = [22, 36, 48].every((u) => {
+          const q = soft([u, way * (u > 40 ? 11 : 21)], -way * m, p.pS);
+          return (q[0] - at[0]) ** 2 + (q[1] - at[1]) ** 2 > r * r;
+        });
+      if (free) to = m;
+      else from = m;
+    }
+    plush(clay, { at: this.at, along, up, droop: 0.3, bend: from < 0.01 ? 0 : -way * to, press: p.pS, time, floor });
+  }
+  /** Fishy by himself, wherever he is without her. */
+  lone(c: CanvasRenderingContext2D, facing: number, droop: number, take: number, floor?: number) {
+    clay.clear();
+    plush(clay, { at: [0, 0, 0], along: [facing, 0, 0], up: [0, -1, 0], droop, floor });
+    const shot = { ...this.shot(0), take, cuts: [[0, clay.corners]] as Cut[] };
+    stage().draw(c, { ...shot, halo: rgb(this.look.paper) });
+    stage().draw(c, shot);
   }
 
   /** While she turns round she is not a plank: her shoulders go first, and her hips come after them. */

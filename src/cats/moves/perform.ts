@@ -233,7 +233,6 @@ export function perform(resident: Resident, q: Pose) {
         go = 1 - (1 - u) ** 3,
         out = n === 0 ? 0 : n % 2 ? go : 1 - go,
         hop = n ? sin(min(1, u * 1.6) * PI) : 0;
-      resident.grasp = "under";
       q.fore = 2;
       q.pX = mix(37, 44 + resident.dice(n - (n % 2)) * 5, out);
       q.pY = -9 - hop * (3 + resident.dice(n) * 4);
@@ -261,7 +260,6 @@ export function perform(resident: Resident, q: Pose) {
       const c = t % 2.9,
         b = ease((c - 1.7) / 0.28) * (1 - ease((c - 2.35) / 0.35)),
         look = Math.floor(resident.dice(resident.turn(t, 1.4)) * 3.99);
-      resident.grasp = "under";
       q.pX = 25 + b * 3;
       q.pY = -6;
       q.pA = 0.12 + sin((c - 1.7) * 9) * 0.16 * b;
@@ -292,7 +290,6 @@ export function perform(resident: Resident, q: Pose) {
         a = leg(0),
         b = leg(0.5),
         sway = sin(t * 2.3);
-      resident.grasp = "front";
       // along her, and out of her belly: whichever way round she lies, that is where he and her feet are
       q.pX += (a + b) * 1.5 + bite * 3;
       q.pY += (a - b) * 1.2 - bite * 2;
@@ -1071,21 +1068,21 @@ export function perform(resident: Resident, q: Pose) {
         wash = track(t, 2.9, 0, 3.1, 1, 4.1, 1, 4.3, 0),
         rub = up * (1 - wash) * sin(t * 4.6) * 1.6,
         lick = wash * max(0, sin(t * 11)),
-        x = 12 + s * 3.4;
-      resident.grasp = "front";
+        x = 9 + s * 3.2;
       q.pX = mix(24, x, up);
-      q.pY = mix(-10, -32 - squeeze * 2.5 + abs(s) * 1.2, up);
-      q.pA = mix(-0.2, -1.12 + s * 0.16, up);
-      q.fnX = mix(18, x - 5 + squeeze * 2, up);
+      q.pY = mix(-10, -30 - squeeze * 1.5, up);
+      q.pA = mix(-0.2, -1.3 + s * 0.12, up);
+      q.fnX = mix(18, x - 5 + squeeze * 3, up);
       q.fnY = mix(-7, -22 - squeeze * 2, up);
-      q.ffX = mix(26, x + 6 - squeeze * 2, up);
+      q.ffX = mix(26, x + 6 - squeeze * 3, up);
       q.ffY = mix(-7, -26 - squeeze * 2, up);
+      q.pS = up * 0.25 + squeeze * 0.75;
       q.wrist = 0.2;
       q.hipX += s * 1.2;
       q.chestX += s * 3.2;
       q.chestY += squeeze * 2;
-      q.headX = mix(6, -5 + s * 4.4 + squeeze * 2.5, up);
-      q.headY += mix(9, 1 + squeeze * 3 + rub - lick * 2, up);
+      q.headX = mix(6, -4 + s * 4.6 + squeeze * 3 + rub * 0.8, up);
+      q.headY += mix(9, 3 + squeeze * 5 + rub - lick * 2, up);
       q.roll = (0.2 + s * 0.1 + squeeze * 0.08 + rub * 0.03) * dir;
       q.yaw = mix(0.3, 0.2, up) * dir;
       q.pitch = mix(-0.34, -0.06 - lick * 0.12, up);

@@ -9,9 +9,7 @@ import { clear, dip, hill, kindOf, ledge } from "./ledges";
 import { fetch } from "./play/fishy";
 import { lost } from "./play/star";
 import { nearestPerch } from "./mind/places";
-import { Pencil } from "./rig/pencil";
 import { calm } from "./device";
-import { fish, FISH } from "./fishy";
 
 const { min, max, abs, sin, hypot, PI } = Math;
 
@@ -332,19 +330,12 @@ export class Toy {
     if ((this.frame += dt * 5) < 1) return;
     this.frame = 0;
     const c = this.canvas.getContext("2d")!,
-      k = new Pencil(c, world.theme.paper);
+      half = this.canvas.width / 2,
+      fine = size * this.dpr;
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, 9999, 9999);
-    c.setTransform(
-      size * this.dpr * this.facing,
-      0,
-      0,
-      size * this.dpr,
-      this.canvas.width / 2,
-      this.canvas.height / 2,
-    );
-    c.lineJoin = c.lineCap = "round";
-    k.seed(40 + (calm.matches ? 0 : (this.boil = (this.boil + 1) % 3)));
-    fish(k, FISH, world.theme, 0, this.mode === "held" ? 1 : 0);
+    c.setTransform(fine, 0, 0, fine, half, half);
+    if (!calm.matches) this.boil = (this.boil + 1) % 3;
+    world.marla.cat.lone(c, this.facing, this.mode === "held" ? 1 : 0, this.boil, this.mode === "lie" ? 10 : undefined);
   }
 }

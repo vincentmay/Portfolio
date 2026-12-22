@@ -113,7 +113,7 @@ export function drawBrawl(cat: Cat, ctx: CanvasRenderingContext2D, t: number) {
       earL: 0.5,
       earR: 0.5,
     };
-    cat.bust(k, 0, 0, side);
+    cat.bust(k, 0, 0);
     c.restore();
   }
   const n = 11,
