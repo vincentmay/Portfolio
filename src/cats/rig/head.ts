@@ -41,17 +41,19 @@ export function drawTongue(cat: Cat, k: Pencil, x: number, y: number, above = 0)
     l = 6 + p.tongue * 11,
     w = 4 + p.tongue * 1.6,
     o = p.lap * 11,
-    top = -35 + abs(p.lap) * 5;
+    top = -35 + abs(p.lap) * 5,
+    // licking something it stands out from her chin, and is on what she licks
+    far = max(0, p.tongue - 0.6) * 0.75;
   k.c.save();
   k.c.translate(x, y);
   k.c.rotate(p.roll);
   const e = [
     place(o - w, top),
-    place(o * 1.3 - w * 1.1, top - l * 0.7),
-    place(o * 1.36 - w * 0.6, top - l * 0.98),
-    place(o * 1.4, top - 1 - l),
-    place(o * 1.36 + w * 0.6, top - l * 0.98),
-    place(o * 1.3 + w * 1.1, top - l * 0.7),
+    place(o * 1.3 - w * 1.1, top - l * 0.7, 1 + far * 0.7),
+    place(o * 1.36 - w * 0.6, top - l * 0.98, 1 + far * 0.95),
+    place(o * 1.4, top - 1 - l, 1 + far),
+    place(o * 1.36 + w * 0.6, top - l * 0.98, 1 + far * 0.95),
+    place(o * 1.3 + w * 1.1, top - l * 0.7, 1 + far * 0.7),
     place(o + w, top),
   ];
   k.c.fillStyle = look.blush;

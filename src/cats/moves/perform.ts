@@ -1,6 +1,6 @@
 /** The moving part of every act. */
 import type { Resident } from "../resident";
-import type { Pose } from "../rig/poses";
+import { type Pose, poses } from "../rig/poses";
 import { clamp, clamp01, ease, mix, stroke, track } from "../motion";
 import { knock, reach } from "../play/cue";
 import { prey, swat } from "../play/chase";
@@ -72,6 +72,15 @@ export function awaitPunch(resident: Resident, lead: number, pause: number, forc
   return resident.punch;
 }
 
+/** One lick after another: the tongue comes out at the bottom, is drawn up through the fur, and goes in again on the way back down. */
+const lick = (v: number) => {
+  const u = v - Math.floor(v);
+  return {
+    out: ease(u / 0.14) * (1 - ease((u - 0.62) / 0.12)),
+    up: ease((u - 0.12) / 0.5) * (1 - ease((u - 0.68) / 0.32)),
+  };
+};
+
 /** The moving part of each act, laid over its pose. */
 export function perform(resident: Resident, q: Pose) {
   const t = resident.clock,
@@ -84,11 +93,11 @@ export function perform(resident: Resident, q: Pose) {
       if (resident.variant > 0.78 && t > 0.7) q.stow = 1;
       if (resident.other.act === "wash" && resident.other.clock > 0.6) {
         // washed: her head gives way to every lick, and she could not be happier
-        const k = sin(resident.other.clock * 5 - 0.3);
-        q.headY += 1.5 - k * 1.8;
-        q.headX -= 1;
-        q.roll = (0.1 + k * 0.06) * -dir;
-        q.pitch = 0.04 + k * 0.05;
+        const k = lick(resident.other.clock * 0.95 - 0.04).up;
+        q.headY += 4 - k * 6;
+        q.headX -= 1 + k * 1.5;
+        q.roll = (0.06 + k * 0.14) * -dir;
+        q.pitch = k * 0.12;
         q.open = 0;
         q.happy = 1;
       }
@@ -817,8 +826,9 @@ export function perform(resident: Resident, q: Pose) {
             : 0,
         busy = marla ? min(u, at) + max(0, u - at - gone) : u, // her paw stays where it was
         k = sin(busy * (marla ? 6.2 : 8.4)) * (1 - stop),
-        l = max(0, k);
-      q.tongue = l > 0.1 ? 0.5 + l * 0.6 : 0;
+        l = max(0, k),
+        { out, up: lifts } = lick(busy * (marla ? 0.95 : 1.25));
+      q.tongue = kind < 0.5 ? (l > 0.1 ? 0.5 + l * 0.6 : 0) : out * 1.15 * (1 - stop);
       q.happy = q.open = 0;
       if (kind < 0.5) {
         // a few licks, and then round behind her ear and down over her eye to her nose, further back every time
@@ -843,15 +853,15 @@ export function perform(resident: Resident, q: Pose) {
         if (dir > 0) q.earL = ear * 0.75;
         else q.earR = ear * 0.75;
       } else if (kind < 0.75) {
-        q.fnX = 8;
-        q.fnY = 0;
-        q.wrist = 0;
-        q.fore = 0;
-        q.chestY -= 2;
-        q.headX -= 1;
-        q.headY += 10 + k * 5;
-        q.pitch = -0.58 + k * 0.2; // long licks down her chest, with the tongue showing
-        q.yaw = 0.55 * dir;
+        // facing you, chin on her chest, and long licks up her bib
+        Object.assign(q, poses.front, { fnY: 0, wrist: 0, fore: 0 });
+        q.hipX = q.chestX = 0;
+        q.chestY += 3;
+        q.headX = 1.5 * dir;
+        q.headY = -51 - lifts * 7;
+        q.pitch = -0.5 + lifts * 0.3;
+        q.yaw = 0.1 * dir;
+        q.roll = (0.05 - lifts * 0.08) * dir;
       } else {
         q.fnX = 8;
         q.fnY = 0;
@@ -860,11 +870,11 @@ export function perform(resident: Resident, q: Pose) {
         q.chestX -= 2.5;
         // out over her shoulder and down her side, and every lick goes back up it
         q.aside = 14 - stop * 8;
-        q.headX = -2 + k * 3.5;
-        q.headY = -46 - k * 2.5;
-        q.pitch = -0.46 + k * 0.1;
-        q.yaw = (-0.76 + k * 0.14) * dir;
-        q.roll = (-0.25 + k * 0.08) * dir;
+        q.headX = -1 + lifts * 4;
+        q.headY = -45 - lifts * 6;
+        q.pitch = -0.34 + lifts * 0.2;
+        q.yaw = (-0.86 + lifts * 0.08) * dir;
+        q.roll = (-0.1 + lifts * 0.08) * dir;
         q.hfX += 6;
       }
       if (stop) {
@@ -884,22 +894,25 @@ export function perform(resident: Resident, q: Pose) {
     case "wash": {
       // long strokes up the back of her sister's head, the whole head going with them
       const o = resident.other,
-        k = sin(t * 5),
-        down = Math.cos(t * 5) < 0, // up again without the tongue
+        { out, up } = lick(t * 0.95),
         near = ease((t - 0.2) / 0.5) * (1 - ease((t - resident.until + 0.6) / 0.5)),
         hx = ((o.x + o.cat.facing * o.cat.pose.headX * o.size - resident.x) * dir) / size,
         hy = (o.y - resident.y) / size + (o.cat.pose.headY * o.size) / size;
       if (hx > 20 && hx < 90) {
-        q.headX = mix(q.headX, hx - 32 + k * 2, near);
-        q.headY = mix(q.headY, hy - 24 - k * 5, near);
-        q.chestX += near * clamp(hx - 52, 0, 14);
-        q.hipX += near * clamp(hx - 52, 0, 8);
+        // her whole front comes along, not only her neck
+        q.headX = mix(q.headX, hx - 33 + up * 3, near);
+        q.headY = mix(q.headY, hy - 17 - up * 8, near);
+        q.chestX += near * clamp(hx - 40, 0, 24);
+        q.chestY -= near * 5;
+        q.hipX += near * clamp(hx - 44, 0, 14);
+        q.fnX += near * clamp(hx - 40, 0, 12);
+        q.ffX += near * clamp(hx - 40, 0, 12);
       }
       q.yaw = 0.72 * dir;
-      q.pitch = near * (-0.3 + k * 0.2);
+      q.pitch = near * (-0.4 + up * 0.3);
       q.roll = near * 0.12 * dir;
       q.open = 1 - near;
-      q.tongue = near && !down ? 0.45 + 0.4 * sin((k * PI) / 2) : 0;
+      q.tongue = near > 0.9 ? out * 1.1 : 0;
       break;
     }
     case "knead": {
