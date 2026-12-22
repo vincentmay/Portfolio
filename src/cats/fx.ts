@@ -8,6 +8,7 @@ import { LASER } from "./rig/look";
 /** The hot middle of a beam, between the red edge and the white core. */
 const HOT = "#f7b267";
 import { view } from "../lib/view";
+import { bug, trailOf } from "./bugs";
 import { calm } from "./device";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -585,12 +586,8 @@ function blob(r: number) {
 /** Somebody the fly can bother. */
 export type Mark = { x: number; y: number; size: number; head: () => { x: number; y: number } };
 
-/** Pixels per unit of the fly's drawing. */
-const FLY = 1.45;
-/** The dashed trail behind it: pixels from one dash to the next, how many stretches of it there are, and how long one takes to fade. */
-const DOTS = 6;
+/** How many stretches of trail there are behind it. */
 const TRAIL = 48;
-const FADE = 450;
 /** Each curve runs on a little past its end, so the fly never waits for the page, and is drawn as this many straight pieces. */
 const RUN = 0.06;
 const BEND = 5;
@@ -607,7 +604,8 @@ const nose = (vx: number, vy: number) => max(-0.6, min(0.6, atan2(vy, abs(vx) ||
  * the page only has to think when it changes its mind, a few times a second. Only when it sits, or
  * is lured somewhere, is it placed frame by frame.
  *
- * Now and then it is a firefly: slower, quiet, no trail, and a warm light that comes and goes.
+ * Now and then, and most evenings, it is a firefly: slower, quiet, and with a warm light that comes
+ * and goes and stays in the air behind it for a moment. Nobody hunts that one.
  */
 export class Fly {
   /** The fly, and the place to tap it. */
@@ -662,12 +660,11 @@ export class Fly {
   /** Wings beating, hands rubbing or the whole fly shaking: whatever it keeps doing in this state. */
   private loop: Animation[] = [];
   private readonly pose = document.createElement("div");
-  private readonly wings: SVGSVGElement;
-  private readonly hands: SVGPathElement[];
+  private wings!: SVGSVGElement;
+  private hands: SVGPathElement[] = [];
   private readonly bzz = document.createElement("span");
-  private readonly glow = document.createElement("i");
-  /** A firefly is a beetle with its light at the back, where a housefly has nothing. */
-  private readonly lamp: SVGEllipseElement;
+  private glow?: HTMLElement;
+  private line = trailOf("", false);
   /** The trail: a dashed stretch for each straight piece of a curve, shown once the fly is past it and then faded, all of it on the compositor. */
   private readonly trail: { el: HTMLElement; run?: Animation }[] = [];
   private stretch = 0;
@@ -680,32 +677,24 @@ export class Fly {
 
   constructor(
     private readonly layer: HTMLElement,
-    look: Look,
+    private readonly look: Look,
     signal: AbortSignal,
     private readonly pace: () => number = () => 1,
   ) {
-    const { lead, paper } = look,
-      u = (n: number) => `${(n * FLY).toFixed(2)}px`;
     this.el.style.cssText =
       "position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform";
     this.el.title = "Shoo";
     this.pose.style.cssText =
       "position:absolute;left:22px;top:22px;will-change:transform;transition:transform .1s";
-    this.pose.innerHTML = `<svg viewBox="-7 -11 14 12" style="position:absolute;left:${u(-7)};top:${u(-11)};width:${u(14)};height:${u(12)};overflow:visible;transform-origin:${u(7)} ${u(10)}"><g fill="${paper}" stroke="${lead}" stroke-width=".9"><ellipse cx="-2.6" cy="-5" rx="2.6" ry="5" transform="rotate(-24 -2.6 -1)"/><ellipse cx="2.6" cy="-5" rx="2.6" ry="5" transform="rotate(24 2.6 -1)"/></g></svg><svg viewBox="-6 -5 13 11" style="position:absolute;left:${u(-6)};top:${u(-5)};width:${u(13)};height:${u(11)};overflow:visible"><g stroke="${lead}" stroke-width=".8" stroke-linecap="round"><path d="M-2 2.6L-3.6 5M1 2.8L.4 5.2"/><path d="M3 2.4L4.4 4.6" style="transform-origin:3px 2.4px"/><path d="M3.4 2.2L5.2 4.2" style="transform-origin:3.4px 2.2px"/></g><g fill="${lead}"><ellipse rx="4.2" ry="3.1"/><circle cx="4.4" cy="-.6" r="2.1"/></g><circle cx="5.1" cy="-1.2" r=".6" fill="${paper}"/><ellipse cx="-4.4" cy=".4" rx="3" ry="2.5" fill="#ffe27a" stroke="${lead}" stroke-width=".7"/></svg>`;
-    this.wings = this.pose.querySelector("svg")!;
-    this.lamp = this.pose.querySelector("svg > ellipse")!;
-    this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
-    this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${lead};opacity:0;transition:opacity .25s`;
+    this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${look.lead};opacity:0;transition:opacity .25s`;
     this.bzz.textContent = "bzz";
-    this.glow.style.cssText = `position:absolute;left:${(-4.6 * FLY - 20).toFixed(1)}px;top:-19px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fffbe0 3px,#ffd23c 5.5px,rgba(255,190,30,.5) 10px,#0000 20px)`; // warm enough to see on pale paper
-    this.pose.prepend(this.glow); // behind it, just past its tail
     this.el.append(this.pose, this.bzz);
     this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
     calm.addEventListener("change", () => calm.matches && this.vanish(), { signal });
     signal.addEventListener("abort", () => this.vanish()); // nothing of it keeps going once the cats have left
     for (let i = 0; i < TRAIL; i++) {
       const el = document.createElement("div");
-      el.style.cssText = `position:absolute;left:0;top:0;height:1px;opacity:0;transform-origin:0 0;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 0/${DOTS}px 1px`;
+      el.style.cssText = "position:absolute;left:0;top:0;opacity:0;transform-origin:0 0";
       this.trail.push({ el });
     }
   }
@@ -714,12 +703,12 @@ export class Fly {
   }
 
   /** In from the side of the window nearest to whoever it is after. */
-  start(near: Mark, firefly = random() < 0.3) {
+  start(near: Mark, firefly = random() < (abs(new Date().getHours() - 12) > 6 ? 0.7 : 0.2)) {
     const left = near.x - view.x < view.w / 2;
     this.tick();
     this.shown = "off"; // its wings and light start over for whichever kind of fly this is
     this.firefly = firefly;
-    this.glow.style.display = this.lamp.style.display = firefly ? "" : "none";
+    this.dress();
     this.near = near;
     this.mode = "buzz";
     this.life = between(14, 22);
@@ -728,6 +717,18 @@ export class Fly {
     this.y = near.y - between(120, 220) * near.size;
     this.next = 0;
     this.lay(left ? 260 : -260, 0, 0.25);
+  }
+  private dress() {
+    const { lead, paper } = this.look,
+      [colour, thick, dash, gap] = (this.line = trailOf(lead, this.firefly));
+    this.pose.innerHTML = bug(lead, paper, this.firefly);
+    this.wings = this.pose.querySelector<SVGSVGElement>(":scope > svg")!;
+    this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
+    this.glow = this.pose.querySelector("i") ?? undefined;
+    for (const { el } of this.trail) {
+      el.style.height = `${thick}px`;
+      el.style.background = `linear-gradient(90deg,${colour} ${dash}px,transparent 0) 0 0/${gap}px ${thick}px`;
+    }
   }
   /** Off it goes, to the nearest side. */
   shoo() {
@@ -992,7 +993,7 @@ export class Fly {
     this.moving = [this.el.animate(frames, timing), this.pose.animate(turns, timing)].map((a) =>
       this.go(a),
     );
-    if (hypot(vx, vy) > 100 && !this.firefly) this.draw(dots);
+    if (hypot(vx, vy) > (this.firefly ? 40 : 100)) this.draw(dots);
   }
   /** Placed by hand, this frame, wherever it is. */
   private put() {
@@ -1010,7 +1011,7 @@ export class Fly {
   /** Nose into the wind. It only turns round when it really means it. */
   private lean(vx: number, vy: number) {
     const face = abs(vx) > 40 ? sign(vx) : this.face,
-      tilt = nose(vx, vy);
+      tilt = this.firefly && this.mode === "sit" ? 0.6 : nose(vx, vy); // it hangs from the air, and lies flat on a head
     if (face === this.face && abs(tilt - this.tilt) < 0.05) return;
     this.face = face;
     this.tilt = tilt;
@@ -1027,10 +1028,10 @@ export class Fly {
       t.run?.cancel();
       t.el.style.width = `${L.toFixed(1)}px`;
       t.el.style.transform = `${at(x, y)} rotate(${atan2(y1 - y, x1 - x).toFixed(3)}rad)`;
-      t.el.style.backgroundPositionX = `${(-this.along % DOTS).toFixed(1)}px`;
+      t.el.style.backgroundPositionX = `${(-this.along % this.line[3]).toFixed(1)}px`;
       this.along += L;
       t.run = this.go(
-        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: FADE, fill: "forwards" }),
+        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: this.line[4], fill: "forwards" }),
       );
       this.drawing.push({ run: t.run, b });
     }
@@ -1059,21 +1060,21 @@ export class Fly {
       this.el.remove();
       this.clear = window.setTimeout(() => {
         for (const t of this.trail) t.el.remove();
-      }, FADE);
+      }, this.line[4]);
     } else if (this.shown === "off") {
       clearTimeout(this.clear);
       this.layer.append(...this.trail.map((t) => t.el), this.el);
     }
     this.shown = kind;
     for (const a of this.loop) a.cancel();
-    this.wings.style.transform = kind === "sit" ? "rotate(-56deg) scale(.88)" : "";
+    if (this.wings) this.wings.style.transform = kind === "sit" ? "rotate(-36deg) scale(.88)" : "";
     const again = { iterations: Infinity, direction: "alternate" } as const,
       loop: Animation[] = [];
     if (!calm.matches && kind !== "off") {
       if (kind === "fly")
         loop.push(
           this.wings.animate(
-            { transform: ["scaleY(1)", "scaleY(.3)"] },
+            { transform: ["none", "rotate(-24deg) scaleY(.45)"] },
             { ...again, duration: this.firefly ? 60 : 28 },
           ),
         );
@@ -1100,11 +1101,11 @@ export class Fly {
             ),
           ),
         );
-      if (this.firefly && kind !== "stun")
+      if (this.glow && kind !== "stun")
         loop.push(
           this.glow.animate(
-            { opacity: [0.1, 1] },
-            { ...again, duration: 900, easing: "ease-in-out" },
+            { opacity: [0.07, 1, 0.8, 0.3, 0.07, 0.07].map((v) => v * (kind === "sit" ? 0.6 : 1)), offset: [0, 0.1, 0.3, 0.55, 0.72, 1] }, // quickly there, slowly gone, and dark for a moment
+            { duration: 2300, iterations: Infinity },
           ),
         );
     }

@@ -317,7 +317,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.pupil = 1;
     q.open = 1;
     q.happy = q.sly = q.wink = 0;
-    q.jaw = max(q.jaw, 0.26);
+    q.jaw = max(q.jaw, 0.42);
   } // woah
   if (resident.eye > 0) {
     q.one = 1;
@@ -369,7 +369,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       }
       if ((resident.purred -= dt) < 0) {
         resident.purred = between(2.6, 4.4);
-        world.fx.bzz(resident.x + dir * 36 * size, resident.y - 52 * size, size * 0.55, "prr");
+        world.fx.bzz(resident.x + dir * 30 * size, resident.y + (p.headY - 34) * size, size * 0.6, "prr");
       }
     } else {
       q.purr = 0.42;

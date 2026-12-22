@@ -4,7 +4,7 @@ import type { Household } from "../household";
 import { view } from "../../lib/view";
 import { inkOf, sideAt, tips } from "../ink";
 import type { Resident } from "../resident";
-import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong } from "../ledges";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../ledges";
 import { calm } from "../device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
@@ -42,6 +42,24 @@ export function glyphAt(home: Household, el: HTMLElement, x: number) {
     const r = q.getBoundingClientRect();
     return x - view.x >= r.left && x - view.x <= r.right;
   });
+}
+
+/** Biscuits. Not on the point of an A and not over a gap: she goes where both paws have something to press on. */
+export function knead(c: Resident, seconds: number, after?: () => void) {
+  const { perch, size } = c;
+  let to = c.along,
+    best = 1e9;
+  if (perch && ledge(perch).tops)
+    for (let d = -90; d <= 90; d += 3) {
+      const x = c.along + d * size,
+        way = d ? sign(d) : c.cat.facing,
+        low = max(...[8, 14, 20, 26, 31].map((p) => under(perch, x + way * p * size))),
+        cost = low / size + abs(d) / 20;
+      if (x > 34 * size && x < ledge(perch).width - 34 * size && cost < best) ((best = cost), (to = x));
+    }
+  const go = () => c.do("knead", seconds, after);
+  if (abs(to - c.along) < 5 * size) go();
+  else walk(c, to, "walk", go);
 }
 
 /** A paw presses into a letter, and the letter gives. */

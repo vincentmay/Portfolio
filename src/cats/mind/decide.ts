@@ -5,7 +5,7 @@ import { view } from "../../lib/view";
 import { clear, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
-import { bump, fallen, pushLetter, putBack, stalk, stumble } from "../play/letters";
+import { fallen, knead, pushLetter, putBack, stalk, stumble } from "../play/letters";
 import { goTo, hide, leap, walk } from "../moves/travel";
 import { choosePerch, isTaken, nearestPerch, roofed } from "./places";
 import { duet } from "../play/together";
@@ -345,8 +345,7 @@ export function begin(home: Household, c: Resident, what: string): boolean {
       c.bigStretch();
       return true;
     case "knead":
-      c.do("knead", between(6, 10));
-      bump(home, c.perch!, c.x, 0.6);
+      knead(c, between(6, 10));
       return true;
     case "sleep":
       c.do("yawn", 2.3, doze);
@@ -475,7 +474,7 @@ export function decide(home: Household, cat: Resident) {
   ) {
     // a resting hand is an invitation
     const near = nearestPerch(home, px, py + 40 * cat.size),
-      stay = () => cat.do("knead", 4.5);
+      stay = () => knead(cat, 4.5);
     if (near && !isTaken(home, cat, near) && abs(level(near) - py) < 260) {
       cat.note("hand");
       if (near === cat.perch)

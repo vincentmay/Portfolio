@@ -134,7 +134,11 @@ export function buzz(home: Household, dt: number) {
         else c.cat.pose.earL += 0.7;
         continue;
       }
-      if (f.sitting > 1.1 && home.hunt?.c !== c && c.act !== "groom") {
+      if (f.firefly) {
+        // it sits there and glows, and she does not dare to move
+        c.struck = 0.6;
+        if (f.sitting < 0.3) c.emote(c.marla ? "heart" : "note");
+      } else if (f.sitting > 1.1 && home.hunt?.c !== c && c.act !== "groom") {
         c.emote("what");
         c.do("groom", 0.9, () => {
           f.dodge(c.x, c.size);
@@ -158,6 +162,10 @@ export function buzz(home: Household, dt: number) {
       continue;
     }
     if (!huntable(c)) continue;
+    if (f.firefly) {
+      if (d < 420 * c.size && !c.busy) c.struck = max(c.struck, 0.6);
+      continue;
+    } // nobody eats a star
     if (d < 420) c.chatter = max(c.chatter, 0.5);
     const above = c.y - f.y,
       side = abs(f.x - c.x);

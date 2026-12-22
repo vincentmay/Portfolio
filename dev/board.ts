@@ -142,7 +142,7 @@ const groups: [string, Entry[]][] = [
       },
       {
         name: "firefly",
-        note: "Slower, quiet, no trail, and its light comes and goes",
+        note: "Slower, quiet, and its light comes and goes. Nobody hunts it",
         who: "both",
         at: "crest",
         play: (h, c) => {
