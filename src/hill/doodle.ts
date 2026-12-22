@@ -4,7 +4,18 @@ import { cos, sin } from "./maths";
 
 export const LEAD = "#14120f",
   PAPER = "#e7e5dc";
-let tooth: CanvasPattern | null;
+let soft: CanvasPattern | null;
+/** Soft lead: black with the paper's tooth in it. Mixed once, or every blot would have to be filled in twice. */
+const lead = (c: CanvasRenderingContext2D) => {
+  if (soft) return soft;
+  const x = document.createElement("canvas").getContext("2d")!;
+  x.canvas.width = x.canvas.height = 192;
+  x.fillStyle = LEAD;
+  x.fillRect(0, 0, 192, 192);
+  x.globalAlpha = 0.2;
+  x.drawImage(grain(PAPER), 0, 0);
+  return (soft = c.createPattern(x.canvas, "repeat")!);
+};
 /** One stroke. */
 export const stroke = (k: Pencil, pts: Pt[], width = 1.1, alpha = 1) =>
   k.line(pts, width, LEAD, { passes: 1, wobble: 0.25, alpha });
@@ -29,15 +40,12 @@ export const ink = (k: Pencil, alpha: number, ...shapes: Pt[][]) => {
     }
   }
   c.globalAlpha = k.fade * alpha;
-  c.fillStyle = c.strokeStyle = LEAD;
+  c.fillStyle = lead(c);
+  c.strokeStyle = LEAD;
   c.lineWidth = 1;
   c.lineJoin = "round";
   c.fill();
   c.stroke();
-  // the paper shows through it a little
-  c.globalAlpha *= 0.2;
-  c.fillStyle = tooth ??= c.createPattern(grain(PAPER), "repeat")!;
-  c.fill();
 };
 /** Something round to be filled in with the rest. */
 export const ring = ([x, y]: Pt, r: number) =>

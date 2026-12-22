@@ -50,12 +50,20 @@ export const boid = (x: number, y: number, z = 0): Boid => ({
   to: { x: 0, y: 0, z: 0 },
 });
 
-/** `p` looks up. */
-export function heed(p: Boid, all: Boid[], { watch, apart, room, align, cohere, depth }: Rules, size: number) {
-  const near = all
+/** `p` looks up. `at` is where it takes somebody to be, if that is not where they are. */
+export function heed<B extends Boid>(
+  p: B,
+  all: B[],
+  { watch, apart, room, align, cohere, depth }: Rules,
+  size: number,
+  at: (q: B) => { x: number; y: number } = (q) => q,
+) {
+  const me = at(p),
+    near = all
       .filter((q) => q !== p)
       .map((q) => {
-        const [x, y, z] = [q.x - p.x, q.y - p.y, (q.z - p.z) * depth];
+        const it = at(q),
+          [x, y, z] = [it.x - me.x, it.y - me.y, (q.z - p.z) * depth];
         return { q, x, y, z, d: hypot(x, y, z) || 1 };
       })
       .sort((a, b) => a.d - b.d)
@@ -78,7 +86,14 @@ export function heed(p: Boid, all: Boid[], { watch, apart, room, align, cohere, 
   }
 }
 /** Rather not near (x, y), the less so the further away. Seen from `ahead`, where it will be in a moment. */
-export function shun(p: Boid, x: number, y: number, reach: number, force: number, ahead = p) {
+export function shun(
+  p: Boid,
+  x: number,
+  y: number,
+  reach: number,
+  force: number,
+  ahead: { x: number; y: number } = p,
+) {
   const dx = ahead.x - x,
     dy = ahead.y - y,
     l = hypot(dx, dy) || 1,
@@ -87,10 +102,18 @@ export function shun(p: Boid, x: number, y: number, reach: number, force: number
   p.to.y += dy * push;
 }
 
-/** Frighten everything within `reach` of (x, y). */
-export function startle(all: Boid[], x: number, y: number, reach: number, strength = 1) {
+/** Frighten everything within `reach` of (x, y). `at` is where you see it, if that is not where it is. */
+export function startle<B extends Boid>(
+  all: B[],
+  x: number,
+  y: number,
+  reach: number,
+  strength = 1,
+  at: (p: B) => { x: number; y: number } = (p) => p,
+) {
   for (const p of all) {
-    const k = strength * (1 - (hypot(p.x - x, p.y - y) / reach) * 0.5);
+    const seen = at(p),
+      k = strength * (1 - (hypot(seen.x - x, seen.y - y) / reach) * 0.5);
     if (k > strength * 0.5 && k > p.panic) Object.assign(p, { panic: k, fx: x, fy: y, look: 0 });
   }
 }
