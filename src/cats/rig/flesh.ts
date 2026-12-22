@@ -178,7 +178,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         floor: floor + l.low,
         shade,
         // folded up, her upper arm would be a ring on her shoulder: an arm only shows from the elbow down
-        grows: (t: number) => (l.fore ? (t - 0.34) / 0.16 : (t - 0.22) / 0.22),
+        grows: (t: number) => (l.fore ? (t - 0.3) / 0.24 : (t - 0.22) / 0.22),
       };
     clay.tube(rings, 12, skin);
     if (l.fore) putOn(cat, clay, "fore", rings, 12, skin);

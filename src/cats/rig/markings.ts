@@ -172,8 +172,9 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
     const d = 0.34 - max(0, up - 0.5) * 0.7;
     return is(d + n * 0.45, 0.88) ? ginger("warm", r, fine) : "base";
   }
-  // and all the way back between her legs, where it is narrower
-  if (p.part === "trunk" && up < -0.5 - clamp01((0.3 - a) * 5) * 0.3 + n * 0.12 + (r() - 0.5) * 0.2 && a > 0.02)
+  // white below, narrower between her hind legs, and in front her black sleeves come down over it
+  const legs = max(clamp01((0.3 - a) * 5) * 0.34, clamp01((a - 0.68) * 8) * 0.15);
+  if (p.part === "trunk" && up < -0.5 - legs + n * 0.12 + (r() - 0.5) * 0.2 && a > 0.02)
     return r() < 0.16 ? "glow" : "white";
   if (p.part === "trunk" && up > 0.55)
     // between her shoulder blades, and two swirls across her back
