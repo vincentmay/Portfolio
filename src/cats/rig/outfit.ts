@@ -113,7 +113,7 @@ export function hangTie(cat: Cat, clay: Clay, bones: Bones, floor: number) {
     cat.tie = undefined;
     return;
   }
-  const { bow, chest, head, trunk, neck, legs, phi } = bones,
+  const { bow, chest, head, trunk, neck, legs } = bones,
     lies = clamp01(cat.pose.lie),
     /** Her body as balls, without the rings that round off its end: the last ball is her breast already. */
     body = trunk.slice(7, -5).map((r): Ball => [r.at, r.low + 2.4]),
@@ -193,16 +193,18 @@ export function hangTie(cat: Cat, clay: Clay, bones: Bones, floor: number) {
     tie.was[0] = knot;
   }
   Object.assign(tie, { time: cat.time, vx, vy });
-  const line = tie.at,
-    lying = line.map(out),
-    // you see its broad side where it hangs free, and mostly also where it lies on something
-    view = mul([sin(phi), 0, cos(phi)], lying.reduce((n, [, , away]) => n + away[0] * sin(phi) + away[2] * cos(phi), 0) < 0 ? -1 : 1);
-  let last = view;
+  const line = tie.at;
+  let last: V3 | undefined;
   clay.tube(
     line.map((at, i): Ring => {
-      const [, near, away] = lying[i],
+      const [, near, away] = out(at),
         t = unit(sub(line[min(BITS - 1, i + 1)], line[max(0, i - 1)])),
-        up = square(blend(blend(away, view, mix(0.6, 1, clamp01(near / 3.5))), last, 0.4), t);
+        side = square(bow.out, t),
+        /** Its broad side goes where her chest goes, and turns a little on the way down. */
+        front = add(mul(cross(t, side), cos(0.07 * i)), side, sin(0.07 * i)),
+        flat = mul(away, dot(away, front) < 0 ? -1 : 1),
+        /** Where it lies on something, it lies flat on it. */
+        up = square(blend(blend(front, flat, 0.8 * (1 - clamp01(near / 2.5))), last ?? front, 0.35), t);
       last = up;
       return { at, up, out: cross(up, t), top: 0.7, low: 0.7, wide: [1.5, 1.9, 2.3, 2.7, 3, 3.2, 0.1][i] };
     }),
