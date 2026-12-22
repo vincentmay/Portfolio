@@ -65,18 +65,19 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
     fin = (s: number, f: number): Pt => at(7, s * cos(whip) + f * sin(whip), f * cos(whip) - s * sin(whip)),
     big = dark ? 1 : 1.35,
     tail = [fin(0.5, 0.5), fin(wide * 0.95, -5.5 * big), fin(wide * 0.2, -4.2 * big), fin(-wide * 0.95, -5.8 * big), fin(-0.5, 0.5)],
+    // paper covers whatever swims below her, however pale she is herself
     fill = (pts: Pt[], strength: number, color = LEAD) => {
-      c.globalAlpha = alpha * strength;
+      c.globalAlpha = color === PAPER ? strength : alpha * strength;
       c.fillStyle = color;
       c.fill(poly(pts));
     },
     line = (pts: Pt[], w: number, strength = 0.92, closed = true) =>
       k.line(pts, w, LEAD, { closed, passes: 1, wobble: 0.35, alpha: strength });
   k.fade = alpha;
-  // her shadow on the bottom, a smudge
-  c.translate(below * 0.25, below);
-  fill(body, 0.13);
-  c.translate(-below * 0.25, -below);
+  // her shadow on the bottom: one stroke with the side of the pencil
+  c.translate(below * 0.3, below);
+  line(SHAPE.map((_, i) => at(i, 0)), wide * 1.2, 0.13, false);
+  c.translate(-below * 0.3, -below);
   if (!dark)
     // see-through fins, folded back while she beats her tail and spread while she glides
     for (const s of [-1, 1]) {
@@ -89,15 +90,15 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
   if (!dark) line([fin(0, 0), fin(wide * 0.3, -4 * big)], 0.7, 0.5, false);
   fill(body, dark ? 0.86 : 1, dark ? LEAD : PAPER);
   if (kind === KOI)
-    for (const [i, from, to] of [
-      [0, -0.9, 0.95],
-      [2, -0.95, 0.35],
-      [4, -0.3, 0.95],
+    // a cap, a saddle and one before the tail
+    for (const [i, s, l, w] of [
+      [1, 0.4, 4.6, 3.9],
+      [3, 2.3, 6.4, 3.8],
+      [5, -1.1, 5, 3],
     ]) {
-      const w = (j: number, s: number) => at(j, SHAPE[j][1] * wide * s);
-      const patch = [w(i, from * 0.7), w(i + 1, from), w(i + 2, from * 0.6), w(i + 2, to * 0.4), w(i + 1, to), w(i, to * 0.6)];
-      fill(patch, 0.78);
-      line(patch, 0.8, 0.6);
+      const patch = [at(i, s, l), at(i, s + w, l * 0.3), at(i, s + w * 0.7, -l * 0.7), at(i, s, -l), at(i, s - w, -l * 0.5), at(i, s - w * 0.8, l * 0.5)];
+      fill(patch, 0.8);
+      line(patch, 0.9, 0.7);
     }
   if (kind === PALE)
     for (let i = 1; i < 7; i++) line([at(i, 1.6, -1), at(i, 0, 1.2), at(i, -1.6, -1)], 0.9, 0.75, false);
