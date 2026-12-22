@@ -45,7 +45,8 @@ export function passBy(resident: Resident): boolean {
   if (ahead < 30 * s || ahead > 150 * s || (o.goal !== undefined && sign(o.goal - o.along) === d))
     return false; // not there yet, or she is going the same way
   if ((g - o.along) * d < 0) {
-    if (ahead < 110 * s) resident.goal = resident.along; // she wanted to stop short of her anyway
+    // she wanted to stop short of her anyway. nose to nose is near enough, unless she is coming for a cuddle
+    if (ahead < 110 * s && (o.along - g) * d < 60 * s) resident.goal = resident.along;
     return false;
   }
   const l = ledge(perch),

@@ -817,7 +817,7 @@ export class Resident {
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */
-  aim = { x: 30, y: -40 };
+  aim: { x: number; y: number; far?: boolean } = { x: 30, y: -40 };
 
   punch = 0;
   starX = 0;

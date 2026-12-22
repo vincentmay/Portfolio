@@ -99,6 +99,6 @@ export function showTheWay(home: Household, cue: HTMLElement) {
     x > here.left &&
     x < here.left + here.width
   )
-    return walk(m, x - here.left, "walk", () => point());
+    return point();
   goTo(m, x, l.y, false, () => point(), cue);
 }

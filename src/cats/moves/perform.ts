@@ -81,6 +81,16 @@ export function perform(resident: Resident, q: Pose) {
       if (resident.other.act !== "wash")
         q.neat = resident.variant > 0.78 ? 1 : resident.variant > 0.45 ? 0.5 : 0;
       if (resident.variant > 0.78 && t > 0.7) q.stow = 1;
+      if (resident.other.act === "wash" && resident.other.clock > 0.6) {
+        // washed: her head gives way to every lick, and she could not be happier
+        const k = sin(resident.other.clock * 5 - 0.3);
+        q.headY += 1.5 - k * 1.8;
+        q.headX -= 1;
+        q.roll = (0.1 + k * 0.06) * -dir;
+        q.pitch = 0.04 + k * 0.05;
+        q.open = 0;
+        q.happy = 1;
+      }
       break; // they are not all ten out of ten
     case "insist": {
       // you. the button. you. the button. tap tap. well?
@@ -133,42 +143,55 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "bat": {
-      // one, two, three, and then the paw stays up there and thinks about it
-      const s = t % 1.75,
-        round = Math.floor(t / 1.75),
-        hits = [0.36, 0.64, 0.98, 1.22]
-          .slice(0, 1 + Math.floor(resident.dice(round) * 3.4))
-          .map((h, i) => h + resident.dice(round * 5 + i) * 0.08),
-        j = (v: number) => hits.reduce((sum, a) => sum + stroke(v - t + s, a, 0.05, 0.2), 0),
-        up = ease(s / 0.2) * (1 - ease((s - 1.45) / 0.3) * 0.6),
+      // she watches it. the paw comes up, her weight goes back. there! and again. and where is it now
+      const P = 1.95,
+        s = t % P,
+        round = Math.floor(t / P),
+        hits = [0.72, 0.98, 1.2].slice(0, 1 + Math.floor(resident.dice(round) * 2.6)),
+        // only at what she can reach. the rest she just looks at
+        j = (v: number) =>
+          resident.aim.far ? 0 : hits.reduce((sum, a) => sum + stroke(v - t + s, a, 0.05, 0.17), 0),
+        up = ease((s - (round ? 0.1 : 0.22)) / 0.26) * (1 - ease((s - 1.66) / 0.26) * 0.75),
+        wind = up * ease((s - 0.42) / 0.2) * (1 - ease((s - 0.72) / 0.06)),
         m = prey(world, resident),
         n = hits.filter((a) => s > a).length + round * 4;
-      if (j(t) < 0.05) resident.aim = { x: clamp(m.x, 24, 52), y: clamp(m.y, -84, -8) };
+      // the paw goes where it was a moment ago
+      if (j(t + 0.06) < 0.05)
+        resident.aim = {
+          x: clamp(m.x, 24, 50),
+          y: clamp(m.y, -86, -6),
+          far: hypot(m.x - 36, m.y + 46) > 62,
+        };
       const { x: dx, y: dy } = resident.aim,
         a = strike(
           resident,
           q,
           true,
-          mix(9, 23, up),
-          mix(0, clamp(dy + 6, -44, -26), up),
+          mix(9, 22 - wind * 4, up),
+          mix(0, clamp(dy + 8, -46, -22) - wind * 5, up),
           dx,
           dy,
           j,
-          4 + (n % 3) * 3,
+          5 + (n % 2) * 6,
         );
       q.fore = 1;
       q.wrist = mix(mix(0.3, 1, up), a + 0.25, clamp(j(t), 0, 1));
-      q.chestX -= up * 1.5;
+      q.chestX -= up * 1.5 + wind * 3;
+      q.headX -= wind * 4;
       q.hipX -= up * 1.5;
-      q.lock = 0.5;
-      q.yaw = 0.62 * dir;
-      q.gazeX = 0.7 * dir;
-      q.gazeY = clamp((-64 - dy) * -0.02, -1, 1);
-      q.pitch = clamp((-60 - dy) * 0.012, -0.5, 0.35);
-      q.wave = 0.5;
+      q.lock = 0.5 * (1 - ease((s - 1.45) / 0.2));
+      // her eyes stay on it wherever it goes, and her head comes after them
+      q.yaw = (0.3 + clamp(m.x / 60, 0, 0.6)) * dir;
+      q.gazeX = clamp((m.x - 14) / 30, -0.4, 1) * dir;
+      q.gazeY = clamp((-64 - m.y) * 0.025, -1, 1);
+      q.pitch = clamp((-60 - m.y) * 0.012, -0.5, 0.35);
+      q.pupil = 1;
+      q.twitch = 1;
+      q.wave = 0.14;
       if (n !== resident.pulls) {
         resident.pulls = n;
-        swat(world, resident, resident.x + dx * dir * size, resident.y + dy * size);
+        if (j(t))
+          swat(world, resident, resident.x + dx * dir * size, resident.y + dy * size);
       }
       break;
     }
@@ -593,14 +616,26 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "hero": {
-      const up = ease((t - 0.45) / 0.3);
+      const up = ease((t - 0.42) / 0.36);
       q.headY += (1 - up) * 13;
       q.headX -= (1 - up) * 2;
-      q.pitch = -0.4 + up * 0.5;
+      q.pitch = -0.4 + up * 0.55;
       q.yaw = (0.6 - up * 0.45) * dir;
-      q.wink = up * 0.64;
-      q.hipY += (1 - up) * 3;
-      q.tail = mix(2.75, 2.2, up);
+      q.wink = ease((t - 0.78) / 0.12) * 0.64;
+      // and then all of her stands up out of it, chest first, as tall as she goes
+      q.hipX = mix(q.hipX, -19, up);
+      q.hipY = mix(q.hipY + 3, -34, up);
+      q.chestX = mix(q.chestX, 15, up);
+      q.chestY = mix(q.chestY, -39, up);
+      q.headX = mix(q.headX, 24, up);
+      q.headY = mix(q.headY, -68, up);
+      q.fnX = mix(q.fnX, 14, up);
+      q.ffX = mix(q.ffX, 22, up);
+      q.hnX = mix(q.hnX, -24, up);
+      q.hfX = mix(q.hfX, -13, up);
+      q.hnY -= sin(up * PI) * 6;
+      q.ffY -= sin(up * PI) * 4;
+      q.tail = mix(2.75, 1.75, up);
       q.curl = 0.75;
       q.hook = 3.4;
       q.wave = 0.2;
@@ -801,12 +836,24 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "wash": {
-      const k = sin(t * 5);
-      q.headX += 9 + k * 4; // long strokes, the whole head going with them
-      q.headY += k * 6 - 2;
-      q.pitch = -0.2 + k * 0.26;
-      q.open = 0;
-      q.tongue = k > 0.1 ? k * 0.7 : 0;
+      // long strokes up the back of her sister's head, the whole head going with them
+      const o = resident.other,
+        k = sin(t * 5),
+        down = Math.cos(t * 5) < 0, // up again without the tongue
+        near = ease((t - 0.2) / 0.5) * (1 - ease((t - resident.until + 0.6) / 0.5)),
+        hx = ((o.x + o.cat.facing * o.cat.pose.headX * o.size - resident.x) * dir) / size,
+        hy = (o.y - resident.y) / size + (o.cat.pose.headY * o.size) / size;
+      if (hx > 20 && hx < 90) {
+        q.headX = mix(q.headX, hx - 32 + k * 2, near);
+        q.headY = mix(q.headY, hy - 24 - k * 5, near);
+        q.chestX += near * clamp(hx - 52, 0, 14);
+        q.hipX += near * clamp(hx - 52, 0, 8);
+      }
+      q.yaw = 0.72 * dir;
+      q.pitch = near * (-0.3 + k * 0.2);
+      q.roll = near * 0.12 * dir;
+      q.open = 1 - near;
+      q.tongue = near && !down ? 0.45 + 0.4 * sin((k * PI) / 2) : 0;
       break;
     }
     case "knead": {

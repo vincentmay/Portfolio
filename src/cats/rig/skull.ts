@@ -158,10 +158,11 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       inner = cup(0.12, 0.86, 0.34),
       outer = cup(0.95, 0.24, -0.06),
       heel = cup(0.56, 0.6, -0.48),
+      /** Lying down it goes out to the side and back, point first, however long it is. */
       tip = spot(
-        far + lie * 0.36 + w * 0.42 + p.sway * side * 0.4,
-        tall - lie * 0.8 - max(0, w) * 0.46,
-        -0.1 - lie * 0.5 - w * 0.1,
+        far + lie * 0.27 * tall + w * 0.42 + p.sway * side * 0.4,
+        tall - lie * (tall - 0.62) * 0.92 - max(0, w) * 0.46,
+        -0.1 - lie * 0.27 * tall - w * 0.1,
       ),
       rows = 8,
       wide = 9,

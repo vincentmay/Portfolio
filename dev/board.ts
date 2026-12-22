@@ -291,12 +291,9 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = 1e9;
           h.fly.start(cats().flyMark(h, c), false);
-          h.fly.lure(c.x + 44, c.y - 66, 0.01, () =>
-            h.fly.lure(c.x + 40, c.y - 60, 0.6, () =>
-              h.fly.lure(c.x + 46, c.y - 48, 1.6, () => {}),
-            ),
+          h.fly.lure(c.x + 90, c.y - 120, 0.01, () =>
+            cats().batAt(h, c, () => cats().batAt(h, c, () => cats().decide(h, c))),
           );
-          c.do("bat", 3, () => cats().decide(h, c));
         },
       },
       does("admire", "admire", "Looks at a project", "shot"),

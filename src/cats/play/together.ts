@@ -245,21 +245,19 @@ export function playTogether(home: Household, kind: string): boolean {
       });
     case "wash":
       n.do("sit", 9);
-      return visit(home, 80, false, (s) => {
+      return visit(home, 88, false, (s) => {
         meet(s);
         m.do("loaf", 5.5);
         m.fond = 5;
         n.do("wash", 4.6, () => n.do("sit", 2));
       });
     case "nap":
-      n.do("loaf", 12);
-      return visit(home, 132, false, (s) => { // head to head, not head in head
-        m.face(-s);
-        n.face(s);
-        m.do("yawn", 1.6, () => {
-          m.do("sleep", 12);
-        });
-        n.do("yawn", 2.2, () => n.do("sleep", 12));
+      n.do("sit", 12);
+      return visit(home, 104, false, (s) => {
+        // forehead to forehead. and a yawn goes round
+        meet(s);
+        m.do("yawn", 1.7, () => m.do("sleep", 12));
+        n.do("sit", 1, () => n.do("yawn", 1.9, () => n.do("sleep", 11)));
       });
     case "tail":
       n.do("sit", 14);
@@ -272,21 +270,25 @@ export function playTogether(home: Household, kind: string): boolean {
           m.face(-s);
           n.do("sit", 9);
           home.tease = { m, n, next: 0.3, n0: 0 };
-          m.do("peer", 1.5, () =>
-            m.do("wiggle", 0.7, () =>
-              m.do("bat", 3.5, () => {
-                // there is a tail here and nobody is using it
-                home.tease = undefined;
-                n.yell = 0.45;
-                n.face(s);
-                n.emote("what");
-                n.do("sit", 2.6);
-                m.emote("note");
-                m.face(s);
-                m.do("stargaze", 3);
-              }),
-            ),
-          );
+          m.do("peer", 1.3, () => {
+            // there is a tail here and nobody is using it. an arm's length away is close enough
+            const at = n.x + n.cat.tip[0] * n.size + s * 40 * m.size,
+              go = () => {
+                m.face(-s);
+                m.do("bat", 3.9, () => {
+                  home.tease = undefined;
+                  n.yell = 0.45;
+                  n.face(s);
+                  n.emote("what");
+                  n.do("sit", 2.6);
+                  m.emote("note");
+                  m.face(s);
+                  m.do("stargaze", 3);
+                });
+              };
+            if (!m.perch || abs(at - m.x) < 8 * m.size) return go();
+            walk(m, at - ledge(m.perch).left, "sneak", go);
+          });
         },
         -n.cat.facing,
       );

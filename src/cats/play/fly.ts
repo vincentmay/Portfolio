@@ -179,12 +179,20 @@ export function buzz(home: Household, dt: number) {
       above < 230 * c.size &&
       random() < 0.4
     ) {
-      c.face(f.x - c.x);
-      c.chatter = 0;
-      c.do("bat", 1.1);
-      setTimeout(() => f.dodge(c.x, c.size), 300);
+      batAt(home, c);
     }
   }
+}
+
+/** She bats at the fly: it comes past her nose, and it is somewhere else when the paw gets there. */
+export function batAt({ fly: f }: Household, c: Resident, then?: () => void) {
+  const side = sign(f.x - c.x) || 1;
+  c.face(side);
+  c.chatter = 0;
+  c.do("bat", 1.95, then);
+  f.lure(c.x + side * between(34, 50) * c.size, c.y - between(52, 80) * c.size, 0.74, () =>
+    f.dodge(c.x, c.size),
+  );
 }
 
 /** Who has something alive in her mouth. */

@@ -48,8 +48,9 @@ export function swat(home: Household, c: Resident, x: number, y: number) {
   if (q?.m === c) {
     const { cat, size } = q.n;
     if (hypot(q.n.x + cat.tip[0] * size - x, q.n.y + cat.tip[1] * size - y) < 46 * size) {
-      cat.poke(-between(20, 30));
+      cat.poke(-between(26, 38));
       q.next = 0.3;
+      q.n.irked = 0.7; // ears back. it was not the wind
     }
   } else if (f.alive && f.from(x, y) < 70 * c.size) f.dodge(c.x, c.size);
 }

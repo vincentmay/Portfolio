@@ -164,12 +164,10 @@ export function admire(c: Resident) {
   c.do("peer", between(2.2, 3), () => {
     c.emote("wow");
     c.struck = 2.1;
-    c.do("front", 2, () => {
-      c.do("peer", 1.8, () => {
-        c.emote(c.marla ? "heart" : "note");
-        c.do("sit", between(2, 4));
-      });
-      c.struck = 1.2;
+    // she looks at you. have you seen this
+    c.do("front", 2.4, () => {
+      c.emote(c.marla ? "heart" : "note");
+      c.do("sit", between(3, 5));
     });
   });
 }

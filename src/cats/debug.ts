@@ -6,6 +6,6 @@ export { playTogether } from "./play/together";
 export { knock, playFishy, playPatter } from "./play/fishy";
 export { skid } from "./play/chase";
 export { glyphs, leanOn, putBack, roomBeside, tipOver } from "./play/letters";
-export { chaseAfter, feast, flyMark, pin } from "./play/fly";
+export { batAt, chaseAfter, feast, flyMark, pin } from "./play/fly";
 export { fireLaser, sweepAway } from "./play/laser";
 export { begin, decide, measure } from "./mind/decide";
