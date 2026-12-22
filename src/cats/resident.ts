@@ -8,6 +8,7 @@ import { view } from "../lib/view";
 import { drag } from "../lib/drag";
 import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from "./moves/air";
 import { calm, small } from "./device";
+import { type Dream, dreamOf } from "./dream";
 import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./ledges";
 import { between, clamp, ease, toward, track } from "./motion";
 import { decide, settle } from "./mind/decide";
@@ -156,6 +157,9 @@ export class Resident {
   late = 0;
   gripV = 0;
   zed?: Element;
+  dream?: Dream;
+  /** One dream is enough for one sleep. */
+  dreamt = false;
   petting = 0;
   folded = 0;
   pulls = 0;
@@ -428,7 +432,17 @@ export class Resident {
     this.struck -= dt;
     this.bite -= dt;
     this.spook -= dt;
-    if (this.act === "sleep" && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
+    if ((this.act === "sleep" || this.act === "nap") && this.mode === "ground") {
+      if (!this.dreamt && !this.waits && this.visible && this.clock > 2.2 && this.cat.pose.open < 0.2) {
+        this.dreamt = true;
+        this.dream = dreamOf(this);
+      }
+    } else {
+      this.dreamt = false;
+      this.dream?.wake();
+    }
+    if (this.dream && !this.dream.update(dt)) this.dream = undefined;
+    if (this.act === "sleep" && !this.dream && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
       this.fizz = between(3.4, 5);
       this.zed = world.fx.snooze(
         this.x + (this.cat.pose.headX + 20) * this.cat.facing * this.size,

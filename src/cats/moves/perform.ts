@@ -82,6 +82,30 @@ const lick = (v: number) => {
 };
 
 /** The moving part of each act, laid over its pose. */
+/** Whatever she is dreaming about gets into the rest of her: Marla swims along, Manuka eats. */
+function dreaming(resident: Resident, q: Pose) {
+  const deep = resident.dream?.deep ?? 0,
+    t = resident.clock,
+    go = deep * ease(sin(t * 1.9) * 1.6 + 0.5),
+    flick = max(0, sin(t * 13)) * go;
+  if (!deep) return;
+  q.earL += flick * 0.35;
+  q.earR += max(0, sin(t * 11 + 2)) * go * 0.3;
+  q.wave += go * 0.25;
+  if (resident.marla) {
+    const paddle = sin(t * 17) * go;
+    q.fnX += paddle * 2.4;
+    q.ffX -= paddle * 2;
+    q.hnX -= paddle * 2;
+    q.hfX += paddle * 1.6;
+    q.headY -= abs(paddle) * 0.5;
+  } else {
+    q.jaw = max(0, sin(t * 9)) * go * 0.34;
+    q.headY += q.jaw * 2.5;
+    if (deep > 0.9 && go < 0.25) q.tongue = 0.7; // and what is left round her mouth
+  }
+}
+
 export function perform(resident: Resident, q: Pose) {
   let t = resident.clock;
   const dir = resident.cat.facing,
@@ -786,10 +810,7 @@ export function perform(resident: Resident, q: Pose) {
       q.wave = 0.3;
       if (nap) {
         q.happy = q.open = 0;
-        if (t % 5 > 3.4 && t % 5 < 3.9) {
-          q.fnX -= sin(t * 40) * 2;
-          q.earL = 0.4;
-        }
+        dreaming(resident, q);
       } else if (t > 4.7 && t < 6.6) {
         q.open = 1;
         q.happy = 0;
@@ -798,6 +819,9 @@ export function perform(resident: Resident, q: Pose) {
       }
       break;
     }
+    case "sleep":
+      dreaming(resident, q);
+      break;
     case "emerge": {
       // who is there. nobody. nnngh. one leg over the edge, then the other one
       const deep = resident.sink * 108,

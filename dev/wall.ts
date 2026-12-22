@@ -151,7 +151,7 @@ const wall: [string, Tile[]][] = [
       act("nap", 7),
       act("kick", 5),
       act("loaf", 6),
-      act("sleep", 6),
+      act("sleep", 10),
       act("stretch", 3.2),
       act("knead", 5),
       act("drape", 6, { high: true }),

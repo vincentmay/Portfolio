@@ -268,7 +268,7 @@ const groups: [string, Entry[]][] = [
       act("flop", 8, "Tips over and shows her belly"),
       act("nap", 7, "Asleep on her side"),
       act("loaf", 6, "A loaf"),
-      act("sleep", 6, "Curled up"),
+      act("sleep", 10, "Curled up, and dreaming"),
       act("drape", 6, "Over the edge, legs hanging", "bough"),
       act("drape on a picture", 6, "", "shot"),
       does("stretch", "stretch", "Front half, then back half"),
