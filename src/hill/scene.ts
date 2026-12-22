@@ -312,7 +312,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     below = 0,
     hook = { x: 0, y: 0 };
   const dome = (x: number) =>
-    ground + ((x - cx) / (W * 0.5)) ** 2 * H * 0.115 + Math.sin(x * 0.013) * 3;
+    // As steep as --rise in home.css says.
+    ground + ((x - cx) / (W * 0.5)) ** 2 * H * (W > 820 ? 0.115 : 0.08) + Math.sin(x * 0.013) * 3;
   /** Starlings and fish arrive in their own bundle; until then the sky and the water wait here. */
   type Flock = typeof import("./flock");
   let heaven: Sky | undefined,
@@ -492,7 +493,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       });
     };
     along("#bough", low.slice(1, 5), 16 * k);
-    const post = small ? w - 66 : cx + Math.min(w * 0.31, 430);
+    const post = w <= 350 ? w - 54 : w <= 420 ? w - 64 : w <= 820 ? w - 78 : cx + Math.min(w * 0.31, 430);
     Object.assign($("#go").style, { left: `${post}px`, top: `${dome(post) + 8}px` });
     const moon = moonAt(w, h);
     heaven = {
@@ -518,7 +519,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   /** It hangs just high enough for a cat on her hind legs. Both of them know about it. */
   const star = new Star(INK, calm, signal, 30);
   const hang = () =>
-    star.hang($(".top"), hook.x, hook.y, Math.max(26, dome(hook.x) - 100 * unit() - hook.y - 25));
+    star.hang($(".top"), hook.x, hook.y, Math.max(H < 480 ? 4 : 26, dome(hook.x) - 100 * unit() - hook.y - 25));
   /** As big as the cats are at this width. */
   function unit() {
     return Math.min(1.12, Math.max(0.74, innerWidth / 1300));

@@ -7,6 +7,7 @@ import { brand, exitArrow, frame, patch, underline } from "../hill/sketch";
 import { logoFor } from "../hill/logos";
 import { CopyMail, EMAIL } from "./Mail";
 import { Marked } from "./Marked";
+import { Out } from "./Out";
 import { Sheet, Title } from "./Sheet";
 
 /** A link drawn as a box. The first one gets the indigo scribble. */
@@ -84,26 +85,26 @@ function Study({ project }: { project: CaseStudy }) {
       cats
       pager={
         <nav className="pager" aria-label="Projects">
-            <Link
-              to="/work/$project"
-              params={{ project: prev.id }}
-              aria-label={`${t.previous}: ${prev.name}`}
-              aria-keyshortcuts="ArrowLeft"
-            >
-              <span aria-hidden="true">←</span> <span className="name">{prev.name}</span>
-            </Link>
-            <span className="count">
-              {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
-            </span>
-            <Link
-              to="/work/$project"
-              params={{ project: next.id }}
-              aria-label={`${t.next}: ${next.name}`}
-              aria-keyshortcuts="ArrowRight"
-            >
-              <span className="name">{next.name}</span> <span aria-hidden="true">→</span>
-            </Link>
-          </nav>
+          <Link
+            to="/work/$project"
+            params={{ project: prev.id }}
+            aria-label={`${t.previous}: ${prev.name}`}
+            aria-keyshortcuts="ArrowLeft"
+          >
+            <kbd aria-hidden="true">←</kbd> <span className="name">{prev.name}</span>
+          </Link>
+          <span className="count">
+            {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+          </span>
+          <Link
+            to="/work/$project"
+            params={{ project: next.id }}
+            aria-label={`${t.next}: ${next.name}`}
+            aria-keyshortcuts="ArrowRight"
+          >
+            <span className="name">{next.name}</span> <kbd aria-hidden="true">→</kbd>
+          </Link>
+        </nav>
       }
     >
       <section className="lead">
@@ -123,10 +124,7 @@ function Study({ project }: { project: CaseStudy }) {
             </a>
           </div>
         </div>
-        {/* On a phone the picture comes before the facts, on a wide screen after them. */}
-        <div className="hero">
-          <Marked image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
-        </div>
+        {/* What I did comes before the picture on every screen, what I used after it on a phone. */}
         <dl className="facts">
           <div>
             <dt>My contribution</dt>
@@ -136,7 +134,12 @@ function Study({ project }: { project: CaseStudy }) {
             <dt>Stage</dt>
             <dd>{project.stage}</dd>
           </div>
-          <div className="stack">
+        </dl>
+        <div className="hero">
+          <Marked image={project} seed={s + 3} sizes="(max-width: 1240px) 92vw, 1140px" eager />
+        </div>
+        <dl className="facts stack">
+          <div>
             <dt>Built with</dt>
             <dd>
               <ul>
@@ -162,9 +165,7 @@ function Study({ project }: { project: CaseStudy }) {
             <article className="feature" key={feature.image}>
               <Marked image={feature} seed={s + 11 + i} sizes="(max-width: 1240px) 92vw, 1140px" />
               <div className="note">
-                <h2>
-                  <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b> {feature.title}
-                </h2>
+                <h2>{feature.title}</h2>
                 <p>{feature.body}</p>
               </div>
             </article>
@@ -214,10 +215,10 @@ function Study({ project }: { project: CaseStudy }) {
               <h3>{section.title}</h3>
               <p>{section.body}</p>
               {section.link && (
-                <a className="more" href={section.link.href}>
+                <Out className="more" href={section.link.href}>
                   {section.link.label}
                   <Art svg={underline(s + 70)} />
-                </a>
+                </Out>
               )}
             </section>
           ))}
@@ -233,18 +234,18 @@ function Study({ project }: { project: CaseStudy }) {
       </section>
 
       <section className="next">
-            <Link
-              to="/work/$project"
-              params={{ project: next.id }}
-              aria-label={`${t.next}: ${next.name}`}
-              style={{ "--n": next.name.length } as CSSProperties}
-            >
-              <Words text={next.name} seed={20 + next.name.length * 7} look="ink" />
-              <Art svg={underline(s + 60)} />
-            </Link>
-            <p className="kind">
-              <b>{t.next}</b> {next.kind}
-            </p>
+        <Link
+          to="/work/$project"
+          params={{ project: next.id }}
+          aria-label={`${t.next}: ${next.name}`}
+          style={{ "--n": next.name.length } as CSSProperties}
+        >
+          <Words text={next.name} seed={20 + next.name.length * 7} look="ink" />
+          <Art svg={underline(s + 60)} />
+        </Link>
+        <p className="kind">
+          <b>{t.next}</b> {next.kind}
+        </p>
         <div className="also">
           <Link to="/work/$project" params={{ project: prev.id }}>
             ← {t.previous}: <b>{prev.name}</b>

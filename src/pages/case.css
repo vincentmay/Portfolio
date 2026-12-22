@@ -11,6 +11,7 @@ html:has(.case) {
   --violet: #4f52c4;
   --dim: #625d52;
   --side: clamp(20px, 6vw, 96px);
+  --edge: max(var(--side), calc(50% - 570px));
   color-scheme: light;
   position: relative;
   display: flex;
@@ -19,7 +20,7 @@ html:has(.case) {
   background: var(--bone);
   color: var(--ink);
   font:
-    500 17px/1.65 Manrope,
+    500 17px/1.65 Manrope, "Manrope Fallback",
     sans-serif;
   overflow-x: clip;
 }
@@ -126,7 +127,7 @@ html:has(.case) {
 .case .kind {
   color: var(--dim);
   font-weight: 650;
-  font-size: 15px;
+  font-size: 15.5px;
   letter-spacing: 0.01em;
 }
 
@@ -137,7 +138,8 @@ html:has(.case) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 26px clamp(20px, 3.4vw, 52px);
+  /* One left edge for the top, the text and the bottom of the page. */
+  padding: 26px var(--edge);
   font-weight: 600;
   font-size: 15.5px;
 }
@@ -185,6 +187,19 @@ html:has(.case) {
   padding-left: 26px;
   border-left: 2px solid var(--ink);
 }
+/* Prev and next, as the keys that turn the page. */
+.case .pager kbd {
+  display: inline-block;
+  margin-inline: 3px;
+  min-width: 25px;
+  padding: 1px 5px 2px;
+  border: 1.5px solid var(--ink);
+  border-bottom-width: 3px;
+  border-radius: 5px 7px 4px 6px;
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+}
 .case .count {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
@@ -205,10 +220,17 @@ html:has(.case) {
 @media (min-width: 1000px) {
   .case .lead:has(.what) {
     grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 18px;
+  }
+  .case .what {
+    grid-row: 1 / 3;
   }
   .case .hero {
-    order: 1;
-    grid-column: 1 / -1;
+    grid-area: 3 / 1 / 4 / -1;
+  }
+  .case .stack {
+    grid-area: 2 / 2;
   }
 }
 .case .summary {
@@ -221,6 +243,8 @@ html:has(.case) {
   display: grid;
   gap: 18px;
   align-content: start;
+}
+.case .facts:not(.stack) {
   padding-top: 20px;
   border-top: 2px solid var(--ink);
 }
@@ -245,7 +269,7 @@ html:has(.case) {
   align-items: center;
   gap: 6px;
   padding: 2px 11px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 650;
 }
 .case .stack .frame path {
@@ -267,6 +291,18 @@ html:has(.case) {
   align-items: center;
   gap: 16px 26px;
   margin-top: 8px;
+}
+/* On a line of its own on a phone, whatever the font and the length of the names. */
+@media (max-width: 480px) {
+  .case .ctas::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    margin-top: -16px;
+  }
+  .case .ctas .more {
+    order: 2;
+  }
 }
 .case .cta {
   position: relative;
@@ -317,7 +353,7 @@ html:has(.case) {
 .case .fig figcaption {
   margin-top: clamp(34px, 4.4vw, 58px);
   color: var(--dim);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .case .legend .notes {
   margin-top: clamp(34px, 4.4vw, 58px);
@@ -383,13 +419,6 @@ html:has(.case) {
   letter-spacing: -0.02em;
   font-weight: 800;
 }
-.case .note h2 b {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--violet);
-  font-size: 15px;
-  letter-spacing: 0;
-}
 
 .case .builds {
   max-width: 1140px;
@@ -434,7 +463,7 @@ html:has(.case) {
 .case .flow h3 {
   margin-bottom: 18px;
   color: var(--dim);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 650;
 }
 .case .flow ol {
@@ -483,7 +512,7 @@ html:has(.case) {
   margin-bottom: 12px;
   padding-top: 18px;
 }
-.case .why h3::before {
+.case :is(.why h3, .legal h2)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -530,7 +559,7 @@ html:has(.case) {
   color: var(--ink);
   font-weight: 800;
 }
-.case .next a {
+.case .next > a {
   position: relative;
   display: block;
   width: min(100%, calc(var(--n, 8) * 74px));
@@ -595,7 +624,7 @@ html:has(.case) {
   margin-left: auto;
   color: var(--dim);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 .case .index a {
   transition:
@@ -609,9 +638,15 @@ html:has(.case) {
 .case .plain .more:focus-visible {
   outline-offset: 10px;
 }
-/* Links outside a sentence show their line from the start. */
+/* Links outside a sentence show their line from the start, and press harder on it for the mouse. */
 .case .more .under {
   clip-path: inset(-50% 0 -50% 0);
+}
+.case .more .under path {
+  transition: stroke-width 0.2s;
+}
+.case .more:is(:hover, :focus-visible) .under path {
+  stroke-width: 6;
 }
 .case a.more {
   position: relative;
@@ -622,8 +657,11 @@ html:has(.case) {
 
 /* Legal pages. */
 .case .legal {
-  max-width: 760px;
+  max-width: 1140px;
   margin: clamp(28px, 7vh, 80px) auto 0;
+}
+.case .legal > * {
+  max-width: 760px;
 }
 .case .legal h1 {
   margin-bottom: 14px;
@@ -632,7 +670,9 @@ html:has(.case) {
   margin-top: 44px;
 }
 .case .legal h2 {
-  font-size: 20px;
+  position: relative;
+  padding-top: 16px;
+  font-size: 19px;
   font-weight: 800;
   margin-bottom: 12px;
 }
@@ -691,12 +731,12 @@ html:has(.case) {
 .case .foot > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 28px;
-  padding: 26px var(--side) 30px;
+  gap: 12px 28px;
+  padding: 26px var(--edge) 30px;
   background: var(--ink);
   color: var(--bone);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 .case .foot span {
   margin-right: auto;
@@ -742,7 +782,9 @@ html:has(.case) {
   .case .bar .pager a {
     padding: 10px 0;
   }
-  .case .foot span {
+}
+@media (max-width: 1140px) {
+  .case .foot span:first-child {
     flex-basis: 100%;
   }
 }
@@ -754,6 +796,10 @@ html:has(.case) {
   }
 }
 @media (max-width: 480px) {
+  .case .index span {
+    flex-basis: 100%;
+    margin-left: calc(2ch + 12px);
+  }
   .case .who {
     gap: 9px;
     font-size: 14px;

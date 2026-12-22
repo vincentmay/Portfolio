@@ -7,6 +7,7 @@ import { INDIGO } from "../hill/sketch";
 import { paperGrain } from "../hill/grain";
 import { seeded } from "../lib/random";
 import { EMAIL } from "./Mail";
+import { Out } from "./Out";
 import "./case.css";
 
 /** Fine paper grain, the same as on the homepage. */
@@ -101,12 +102,12 @@ export function Sheet({
         <div>
           <span>© {new Date().getFullYear()} Vincent May</span>
           <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-          <a href="https://github.com/vincentmay" rel="me">
+          <Out me href="https://github.com/vincentmay">
             GitHub
-          </a>
-          <a href="https://www.linkedin.com/in/vincent-may/" rel="me">
+          </Out>
+          <Out me href="https://www.linkedin.com/in/vincent-may/">
             LinkedIn
-          </a>
+          </Out>
           <Link to="/legal-notice">
             {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
           </Link>

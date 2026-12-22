@@ -141,32 +141,36 @@ export const exitArrow = (seed: number) =>
     { seed: seed + 1, wobble: 0.6, step: 6 },
   )}" stroke-width="2.4"/></svg>`;
 
-/** A loop round something, drawn a little more than once round and never quite closed. */
+/**
+ * A loop round something, drawn a little more than once round and never quite closed. It keeps close
+ * to the corners of the box, so that it goes round the words and not through their neighbours.
+ */
 export function ring(x: number, y: number, w: number, h: number, seed: number) {
   const r = seeded(seed),
-    rx = w / 2 + 12 + r() * 8,
-    ry = h / 2 + 10 + r() * 8,
-    from = -2.6 + r() * 0.9,
-    turn = Math.PI * 2 * (1.07 + r() * 0.1),
+    from = -2.5 + r() * 0.7,
+    turn = Math.PI * 2 * (1.05 + r() * 0.06),
+    corner = (v: number) => Math.sign(v) * Math.abs(v) ** 0.5,
     pts: Pt[] = [];
-  for (let i = 0; i <= 30; i++) {
-    const a = from + (turn * i) / 30,
-      k = 1 + (r() - 0.5) * 0.05 + (i / 30) * 0.07;
-    pts.push([x + w / 2 + cos(a) * rx * k, y + h / 2 + sin(a) * ry * k]);
+  for (let i = 0; i <= 36; i++) {
+    const a = from + (turn * i) / 36,
+      out = 5 + (i / 36) * 6 + (r() - 0.5) * 2.4;
+    pts.push([
+      x + w / 2 + corner(cos(a)) * (w / 2 + out),
+      y + h / 2 + corner(sin(a)) * (h / 2 + out),
+    ]);
   }
-  return rough(pts, { seed, wobble: 1.5, passes: 1, step: 1e4 });
+  return rough(pts, { seed, wobble: 0.8, passes: 1, step: 1e4 });
 }
 
-/** A quick line under something, there and half the way back. */
+/** A quick line under something. */
 export const strike = (x: number, y: number, w: number, seed: number) =>
   rough(
     [
-      [x - 8, y + 4],
-      [x + w / 2, y + 1],
-      [x + w + 10, y + 3],
-      [x + w * 0.45, y + 10],
+      [x - 6, y + 3],
+      [x + w * 0.4, y + 1],
+      [x + w + 8, y + 2],
     ],
-    { seed, wobble: 1.6, passes: 1, step: 60 },
+    { seed, wobble: 1.1, passes: 1, step: 70 },
   );
 
 /** An arrow with a bend in it, from a note to what it is about. */
@@ -182,7 +186,8 @@ export function arrow(a: Pt, b: Pt, seed: number) {
     pts.push([u * u * a[0] + 2 * u * t * mx + t * t * b[0], u * u * a[1] + 2 * u * t * my + t * t * b[1]]);
   }
   const into = Math.atan2(b[1] - my, b[0] - mx),
-    head = (s: number): Pt => [b[0] - cos(into + s) * 22, b[1] - sin(into + s) * 22];
+    size = min(22, hypot(b[0] - a[0], b[1] - a[1]) * 0.35),
+    head = (s: number): Pt => [b[0] - cos(into + s) * size, b[1] - sin(into + s) * size];
   return (
     rough(pts, { seed, wobble: 1.2, passes: 1, step: 1e4 }) +
     rough([head(0.5), b, head(-0.45)], { seed: seed + 1, wobble: 0.8, passes: 1, step: 1e4 }).replace("M", "L")

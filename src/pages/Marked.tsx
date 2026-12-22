@@ -47,10 +47,10 @@ function drawing(marks: Mark[], h: number, seed: number, arrows: boolean) {
       let to = "";
       if (arrows && m.note) {
         const left = m.side === "left",
-          edge = m.line ? x + w / 2 : left ? x - 26 : x + w + 26;
+          edge = left ? x - 24 : x + w + 24;
         to = `<path class="to" pathLength="1" style="--i:${i}" d="${arrow(
           [left ? -50 : W + 50, (middle(m) * h) / 100],
-          [edge, m.line ? y + t + 18 : y + t / 2],
+          [edge, m.line ? y + t : y + t / 2],
           s + 3,
         )}"/>`;
       }
@@ -92,21 +92,41 @@ export function Marked({
     h = Math.round((W * image.imageHeight) / image.imageWidth),
     // Where the notes stand under the picture, a phone needs all of it for the numbers.
     part = notes === "margin" || !noted.length ? image.phone : undefined,
-    look = image.phone ?? marks[0]?.at ?? [50, 50, 0, 0];
+    [failed, setFailed] = useState(false);
+  // The open picture is a step in the history, so that Back puts it away, as on every phone, and
+  // does not leave the page. The router does not hear of it: for it nothing has changed.
+  const open = () => {
+      History.prototype.pushState.call(window.history, { ...window.history.state, zoom: true }, "");
+      setBig(true);
+    },
+    close = () => (window.history.state?.zoom ? window.history.back() : setBig(false));
+  useEffect(() => {
+    if (!big) return;
+    const back = (e: PopStateEvent) => {
+      e.stopImmediatePropagation();
+      setBig(false);
+    };
+    addEventListener("popstate", back, true);
+    return () => {
+      removeEventListener("popstate", back, true);
+      root.current?.querySelector<HTMLElement>(".shot")?.focus({ preventScroll: true });
+    };
+  }, [big]);
   const hold =
     shot ??
     ((children: ReactNode) => (
       <a
         className="shot"
         href={image.image}
-        title="Open the whole picture"
+        title="Open larger"
         data-perch=""
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a new tab or window, as asked
           e.preventDefault();
-          setBig(true);
+          open();
         }}
       >
+        <span className="sr">Open larger: </span>
         {children}
       </a>
     ));
@@ -134,8 +154,16 @@ export function Marked({
 
   // Lazy pictures still load once the page has settled, so a quick scroll never finds an empty frame.
   useEffect(() => {
-    const wait = setTimeout(() => pic.current && (pic.current.loading = "eager"), 2500);
-    return () => clearTimeout(wait);
+    const img = pic.current!;
+    if (img.complete && !img.naturalWidth) setFailed(true); // before this script was here
+    let wait = 0;
+    const settle = () => (wait = window.setTimeout(() => (img.loading = "eager"), 2500));
+    if (document.readyState === "complete") settle();
+    else addEventListener("load", settle, { once: true });
+    return () => {
+      removeEventListener("load", settle);
+      clearTimeout(wait);
+    };
   }, []);
 
   return (
@@ -148,7 +176,10 @@ export function Marked({
         {hold(
           <>
             <Art svg={patch(1000, h, seed, 17, 5, 20)} />
-            <span className="pic">
+            <span
+              className={failed ? "pic failed" : "pic"}
+              style={{ "--shape": image.imageWidth / image.imageHeight } as CSSProperties}
+            >
               <img
                 ref={pic}
                 src={image.image}
@@ -163,6 +194,7 @@ export function Marked({
                 loading={eager ? "eager" : "lazy"}
                 fetchPriority={eager ? "high" : undefined}
                 decoding="async"
+                onError={() => setFailed(true)}
               />
             </span>
             <Art svg={frame(seed)} />
@@ -188,7 +220,7 @@ export function Marked({
                 {notes === "legend" && (
                   <i
                     className="peek"
-                    style={peek(around(m, image), image)}
+                    style={peek(m.peek ?? around(m, image), image)}
                   />
                 )}
               </li>
@@ -198,15 +230,11 @@ export function Marked({
       </div>
       <figcaption>
         {image.caption}
-        {!shot && <span className="tap"> · tap the picture to see all of it</span>}
+        {!shot && (
+          <span className="tap">{part ? "Tap for the whole picture" : "Tap to enlarge"}</span>
+        )}
       </figcaption>
-      {big && (
-        <Zoom
-          image={image}
-          look={[look[0] + look[2] / 2, look[1] + look[3] / 2]}
-          onClose={() => setBig(false)}
-        />
-      )}
+      {big && <Zoom image={image} onClose={close} />}
     </figure>
   );
 }

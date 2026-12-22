@@ -5,9 +5,10 @@ import { useDocument } from "../app/page";
 import { work, words as t } from "../portfolio";
 import { logo } from "../hill/logo";
 import { Art, Words } from "../hill/drawn";
-import { exitArrow, frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
-import { CopyMail, EMAIL } from "./Mail";
+import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
+import { CopyMail, EMAIL, useMailLink } from "./Mail";
 import { Marked } from "./Marked";
+import { Out } from "./Out";
 import { Team } from "./Team";
 import "./home.css";
 
@@ -19,7 +20,8 @@ const BONE = "#e7e5dc";
  * links and pictures are in the markup. The scene and the two cats are added in the browser.
  */
 export function Home() {
-  const root = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLDivElement>(null),
+    [mail, onMail] = useMailLink();
   useDocument();
   useEffect(() => {
     const visit = new AbortController();
@@ -101,12 +103,7 @@ export function Home() {
               right = project.marks?.filter((m) => m.note && m.side !== "left").length ?? 0,
               root = left === right ? (i % 2 ? "left" : "right") : left < right ? "left" : "right";
             return (
-              <section
-                className="work"
-                id={`work-${project.id}`}
-                key={project.id}
-                style={{ "--ratio": project.imageWidth / project.imageHeight } as CSSProperties}
-              >
+              <section className="work" id={`work-${project.id}`} key={project.id}>
                 <header>
                   <h2
                     style={{ "--w": `${project.name.length * 46}px` } as CSSProperties}
@@ -121,7 +118,7 @@ export function Home() {
                   image={project}
                   seed={7 + i}
                   notes="margin"
-                  sizes="(max-width: 1199px) 92vw, 60vw"
+                  sizes="(max-width: 1199px) 92vw, 65vw"
                   shot={(children) => (
                     <Link
                       className="shot"
@@ -144,12 +141,10 @@ export function Home() {
                       <Art svg={underline(30 + i)} />
                     </Link>
                     {project.demo && (
-                      <a className="more live" href={project.demo} target="_blank" rel="noreferrer">
+                      <Out className="more live" href={project.demo}>
                         {project.demoLabel}
-                        <span className="sr"> (opens in a new tab)</span>
-                        <Art svg={exitArrow(60 + i)} />
                         <Art svg={underline(40 + i)} />
-                      </a>
+                      </Out>
                     )}
                   </p>
                 </div>
@@ -193,15 +188,23 @@ export function Home() {
           <p className="write">
             <a href={`mailto:${EMAIL}`}>{EMAIL}</a> <CopyMail />
             <span>
-              or find me on <a href="https://www.linkedin.com/in/vincent-may/" rel="me">LinkedIn</a>{" "}
-              and <a href="https://github.com/vincentmay" rel="me">GitHub</a>
+              or find me on{" "}
+              <Out me href="https://www.linkedin.com/in/vincent-may/">
+                LinkedIn
+              </Out>{" "}
+              and{" "}
+              <Out me href="https://github.com/vincentmay">
+                GitHub
+              </Out>
             </span>
           </p>
           <div className="field">
             <canvas id="field" aria-hidden="true" />
-            <a className="post" id="post" href={`mailto:${EMAIL}`}>
+            <a className="post" id="post" href={`mailto:${EMAIL}`} onClick={onMail}>
               <Art svg={letterSign(BONE)} />
-              <span>Write to me</span>
+              <span>
+                {mail === "done" ? "Address copied" : mail ? "Address below" : "Write to me"}
+              </span>
             </a>
             <i className="ledge" id="soil" data-perch="" data-kind="ground" />
             <i className="ledge" id="jetty" data-perch="" data-kind="ground" data-lure="300" data-walk="" />
@@ -220,12 +223,12 @@ export function Home() {
               </a>
               <footer>
                 <span>© {new Date().getFullYear()} Vincent May</span>
-                <a href="https://github.com/vincentmay" rel="me">
+                <Out me href="https://github.com/vincentmay">
                   GitHub
-                </a>
-                <a href="https://www.linkedin.com/in/vincent-may/" rel="me">
+                </Out>
+                <Out me href="https://www.linkedin.com/in/vincent-may/">
                   LinkedIn
-                </a>
+                </Out>
                 <Link to="/legal-notice">
                   {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
                 </Link>

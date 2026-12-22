@@ -58,7 +58,8 @@ const picture = `
     `<g transform="translate(0 -40) scale(1.5)" stroke="${INDIGO}" stroke-width="2">
       <path d="M-21-14Q-12-8-5-9Q0-10 5-9Q12-8 21-14Q18-4 15 0Q16 8 0 9Q-16 8-15 0Q-18-4-21-14Z" style="fill:var(--bone)"/>
       <path d="M-27-2h4M-26 5l4-2M27-2h-4M26 5l-4-2" stroke-width="1.8"/>
-    </g>`,
+    </g>
+      <text x="-50" y="-34" font-size="18" font-weight="700" stroke="none" text-anchor="end" style="fill:var(--violet)">${t.us}</text>`,
   )}
 </g>`;
 

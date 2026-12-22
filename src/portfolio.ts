@@ -11,6 +11,8 @@ export type Mark = {
   line?: boolean;
   /** Where its number goes, in percent, when above-left of the loop would sit on another one. */
   no?: [number, number];
+  /** What a phone shows beside its note, in percent, when that is not simply its surroundings. */
+  peek?: [number, number, number, number];
 };
 export type ProjectImage = {
   image: string;
@@ -60,7 +62,7 @@ const blockwright: CaseStudy = {
   stage: "Personal toolchain · private repository",
   kind: "Minecraft studio for coding agents",
   summary:
-    "A studio inside Minecraft where AI agents design, render and check whole buildings. Describe what you want in the game, and get back a plan of every block that you can still edit: a schematic, which the Litematica mod loads.",
+    "A studio inside Minecraft where AI agents design, render and check large builds. Describe what you want in the game, and get back a schematic: a plan of every block, which you can still edit and which the Litematica mod shows in your world.",
   seo: {
     title: "Blockwright: AI Minecraft build studio | Vincent May",
     description:
@@ -79,6 +81,7 @@ const blockwright: CaseStudy = {
   marks: [
     {
       at: [42.5, 26, 21.5, 46],
+      no: [66.6, 27],
       note: "The brief asked for one giant turbine, cut open. It does not turn, and the agent said so.",
       side: "right",
       y: 34,
@@ -90,7 +93,8 @@ const blockwright: CaseStudy = {
       y: 30,
     },
     {
-      at: [52, 72.5, 10.5, 11],
+      at: [52, 74.5, 10.5, 9],
+      no: [65, 80],
       note: "The narrow seawater channel from the brief runs under the turbine.",
       side: "right",
       y: 80,
@@ -143,7 +147,7 @@ const blockwright: CaseStudy = {
     "In-game agent thread",
     "Programmatic geometry",
     "Inspect & revise",
-    "Verified schematic",
+    "Schematic with its check results",
   ],
   sections: [
     {
@@ -156,7 +160,11 @@ const blockwright: CaseStudy = {
     },
     {
       title: "Verification tied to the delivered schematic",
-      body: "The exported blocks are checked against the game’s own block registry and against the structure of the build. If a build is meant to do something, an isolated Minecraft GameTest can try it, and the result is recorded for exactly the file it ran on. A list of materials and a check against the terrain help to plan where it goes.",
+      body: "The exported blocks are checked against the game’s own block registry and against the structure of the build. If a build is meant to do something, an isolated Minecraft GameTest can try it, and the result is recorded for exactly the file it ran on. What nobody tried says “unverified”, like the turbine above.",
+    },
+    {
+      title: "The checks that big builds broke",
+      body: "The first checks went through every block of the volume, air included. Large, mostly empty scenes ran out of time, and the agents started to write replacements for the checks instead of designing. Now the checks run in processes of their own with a time limit, a light check that would take too long is reported as skipped, and a dragon of about a million blocks gets through.",
     },
   ],
   galleryHeading: "Builds the agents made.",
@@ -171,7 +179,7 @@ const blockwright: CaseStudy = {
       imageHeight: 760,
       alt: "Blockwright’s Minecraft studio showing the Tidal Engine brief and the agent’s design response.",
       caption: "Build brief · in-game studio",
-      phone: [19, 24, 44, 62],
+      phone: [20, 5.5, 40, 42],
       marks: [{ at: [20.5, 78.4, 16.7, 3.4] }, { at: [81.8, 82.6, 15.6, 3.2] }],
       title: "Direct the build in a persistent agent thread.",
       body: "Give the agent a brief, a reference image, or terrain context from the game. It can write geometry code, inspect renders, and revise the build in the same thread. The thread keeps the model, the design intent, the tool activity and every version together.",
@@ -184,10 +192,10 @@ const blockwright: CaseStudy = {
       imageHeight: 760,
       alt: "Blockwright’s studio with the delivered Tidal Engine schematic, structural evidence, and the independent review-model menu open.",
       caption: "Schematic delivered · choosing another model for the review",
-      phone: [19, 26, 42, 58],
-      marks: [{ at: [20.8, 53.9, 17.7, 6.6] }, { at: [82.6, 34, 15, 20.5] }],
-      title: "A separate model can review the build.",
-      body: "Pick another model from the list for a fresh look at the build. It can read but not change anything, and its verdict stays apart from the structural checks and the tests in the game. Every result names the version of the schematic it belongs to.",
+      phone: [74, 23.5, 26, 46.5],
+      marks: [{ at: [20.8, 54, 15.2, 6.4] }, { at: [82.3, 25.7, 7.2, 2.6], line: true }],
+      title: "A second model reviews the build.",
+      body: "Pick another model from the list for a fresh look. It sees the brief and the pictures, can change nothing, and has to name the three worst things first. About a jellyfish it wrote: “The trailing tentacles read as rain, not tentacles.” Its verdict stays apart from the checks of the file, and every result names the version it belongs to.",
     },
   ],
 };
@@ -202,7 +210,7 @@ const povline: CaseStudy = {
   stage: "Independent fan project · live",
   kind: "Multi-stream viewer for GTA V roleplay · live web app",
   summary:
-    "On NoPixel, a GTA V server, streamers play characters who share one city, so every story is on several streams at once. POVLINE finds who is live in a crew, puts up to four streams side by side the way you like, and finds a moment again across the recordings.",
+    "On NoPixel, a roleplay server for the game GTA V, streamers play characters who share one city, so every story is on several streams at once. POVLINE shows who of a crew, a group that plays together, is live. It puts up to four streams side by side the way you like, and finds the same moment again in the recordings.",
   seo: {
     title: "POVLINE: NoPixel multi-stream viewer | Vincent May",
     description:
@@ -238,7 +246,7 @@ const povline: CaseStudy = {
     },
     {
       at: [81.6, 56.1, 7, 2.9],
-      note: "Every stream starts on its own and has its own sound.",
+      note: "You start each stream yourself, and each has its own sound.",
       side: "right",
     },
   ],
@@ -258,7 +266,11 @@ const povline: CaseStudy = {
     },
     {
       title: "Live data that says how fresh it is",
-      body: "The Effect backend checks every public feed it reads, caches what it got, merges identical requests and backs off when a source fails. On Cloudflare, a Durable Object refreshes the data on a timer, keeps the last snapshot and pushes updates over WebSockets that sleep while nothing happens. Tabs in one browser share a connection; hidden or offline pages let go of it and catch up from the latest snapshot, with polling as a fallback. Each source’s timestamp shows whether its data is fresh, old or missing.",
+      body: "The Effect backend checks every public feed it reads, merges identical requests and backs off when a source fails. On Cloudflare, a Durable Object, a small server with its own storage, keeps the latest state and pushes changes over WebSockets that sleep while nothing happens. Hidden tabs let go of the connection and catch up later, with polling as a fallback. Each source’s timestamp shows whether its data is fresh, old or missing.",
+    },
+    {
+      title: "The limit that took the site down",
+      body: "At first that object saved everything it held on every read. With a few tabs open all day it reached the free plan’s 100,000 written rows, and from then on every request failed. Now it saves at most every five minutes, or at once when its list of sources changes. If the storage refuses, it answers from memory instead of not at all.",
     },
     {
       title: "Saved scenes that stay private",
@@ -276,7 +288,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s layout with four tiles of the same size: previews of the Twitch streams of anthonyz, buddha, omie and xqc.",
       caption: "The same crew · four tiles of one size · October 2026",
-      phone: [13, 15, 87, 84],
+      phone: [12.3, 9, 87.7, 90.5],
       marks: [{ at: [17.9, 11.5, 5.6, 3.3] }],
       title: "Arrange the streams the way you watch.",
       body: "Give one stream the main stage, or keep all four the same size. Pick a layout, move or swap the panes, and drag the lines between them.",
@@ -289,7 +301,7 @@ const povline: CaseStudy = {
       imageHeight: 1080,
       alt: "POVLINE’s Brick Bois page for the crew Brick Bois: five members, four of them live with a preview of their stream, and a button that opens all four.",
       caption: "A crew with four members live · public community data · October 2026",
-      phone: [65.4, 27, 33.4, 40],
+      phone: [13.4, 29.6, 34, 45.6],
       marks: [{ at: [89.8, 34.4, 6.9, 3.7] }],
       title: "Open a whole crew at once.",
       body: "Find a crew, see who is in it and open everybody who is live with one click. The scene can follow the crew when members come and go, or stay a selection of your own. If you prefer Twitch or Kick, the viewer remembers.",
@@ -315,8 +327,8 @@ const povline: CaseStudy = {
       imageHeight: 1200,
       alt: "POVLINE’s comparison of the broadcasts that were running on 20 December 2026 at 20:30: 101 of them, each with the time since it started and a link to the recording.",
       caption: "Every broadcast at one moment · public data · 20 December 2026",
-      phone: [18.5, 8, 46, 46],
-      marks: [{ at: [20.3, 14.7, 27.8, 4.9] }, { at: [81.6, 57.9, 14.1, 4.2] }],
+      phone: [19, 4.5, 38, 64],
+      marks: [{ at: [20.3, 15.5, 27.8, 4] }, { at: [82.2, 81, 13, 3.6] }],
       title: "Find the moment across broadcasts.",
       body: "Choose a time and see every broadcast that was running then. On Twitch the link jumps to about the right place in the recording. A moment you save stays private and opens the same list again later.",
     },
@@ -334,9 +346,9 @@ const shot = (name: string, width: number, height: number) => ({
 const lemma: CaseStudy = {
   id: "lemma",
   name: "Lemma",
-  kind: "AI study app · Moodle and lectures",
+  kind: "AI study app for Moodle and lectures · private beta",
   summary:
-    "Lemma brings a student’s courses and lecture recordings onto their own computer, finds anything in them and cites the exact slide or minute. The AI agent the student already pays for, Claude Code or Codex, turns them into practice exams, flashcards and a study plan.",
+    "Lemma brings a student’s material from Moodle, their university’s course site, and the transcripts of their lectures onto their own computer. It finds anything in there and cites the exact slide or minute. The AI agent the student already pays for, Claude Code or Codex, turns it into practice exams, flashcards and a study plan.",
   seo: {
     title: "Lemma: AI study app for Moodle and lectures | Vincent May",
     description:
@@ -357,36 +369,40 @@ const lemma: CaseStudy = {
   ],
   ...shot("lemma-today", 1440, 1120),
   alt: "Lemma’s home screen: a question box, today’s plan with two study sessions, an exam goal per module, and upcoming deadlines from Moodle and from a lecture.",
-  caption: "Home · today’s plan · sample semester",
-  phone: [32, 13.5, 41, 39],
+  caption: "Home · today’s plan · sample semester in German",
+  phone: [31.8, 17.3, 35.7, 29.6],
   marks: [
     {
-      at: [33.8, 19.9, 29, 1.7],
-      line: true,
+      at: [32.8, 18.5, 52.7, 8.6],
+      no: [30, 18.5],
+      peek: [31.8, 17.3, 35.7, 11],
       note: "Ask about anything in the semester. The answer cites the slide or the minute.",
-      side: "left",
-      y: 22,
-    },
-    {
-      at: [32.8, 34.3, 52.9, 11.8],
-      note: "Today’s plan, made again every day from what was actually done.",
       side: "right",
-      y: 38,
+      y: 18,
     },
     {
-      at: [72.3, 51, 12.3, 6.8],
-      no: [89.4, 54.4],
+      at: [32.8, 34.4, 52.7, 11.6],
+      no: [30, 34.4],
+      peek: [31.8, 29.8, 35.7, 17],
+      note: "Today’s plan, made again every day from what was actually done.",
+      side: "left",
+      y: 40,
+    },
+    {
+      at: [72.2, 51.7, 12.3, 6],
+      no: [69.4, 54.4],
+      peek: [57.2, 47.4, 28.6, 11],
       note: "A goal for each exam. A higher goal gets more of the week.",
       side: "right",
-      y: 58,
+      y: 55,
     },
     {
-      at: [37.1, 95.8, 7.6, 1.6],
-      no: [30.4, 96.4],
-      line: true,
-      note: "What a lecturer only said out loud, and the minute they said it.",
-      side: "left",
-      y: 88,
+      at: [32.8, 93.6, 52.7, 4.6],
+      no: [30, 95.4],
+      peek: [33, 92.6, 41, 5.9],
+      note: "Only said out loud: “Round robin will certainly be in the exam”, with the minute.",
+      side: "right",
+      y: 93,
     },
   ],
   demo: "https://lemma.vincentmay.com",
@@ -395,7 +411,7 @@ const lemma: CaseStudy = {
     {
       ...shot("lemma-search", 1200, 776),
       alt: "Lemma search for “Scheduling” with eight results from section headings and slides of the Betriebssysteme module.",
-      caption: "Search · slides, scripts and lectures · sample data",
+      caption: "Search · slides, scripts and lectures · sample data in German",
       phone: [14.5, 32, 50, 60],
       marks: [{ at: [19, 85.6, 11.5, 2.1], line: true }],
       title: "Every citation opens the exact page or minute.",
@@ -404,7 +420,7 @@ const lemma: CaseStudy = {
     {
       ...shot("lemma-notes", 1200, 912),
       alt: "Lemma study notes for Betriebssysteme written by Claude Code, with a table of contents and an exam note linked to minute 9:00 of a lecture.",
-      caption: "Study notes · written in an agent thread · sample module",
+      caption: "Study notes · written in an agent thread · sample module in German",
       phone: [27, 46, 47, 42],
       marks: [{ at: [14.4, 12.3, 26.5, 1.8], line: true }, { at: [29.8, 57.8, 16.5, 2.2], line: true }],
       title: "Ask your own agent, get cited notes.",
@@ -413,18 +429,18 @@ const lemma: CaseStudy = {
     {
       ...shot("lemma-exam", 1200, 760),
       alt: "A Lemma practice exam: task 1 of 16 with true or false statements about processes and threads, a timer and a hand-in button.",
-      caption: "Practice exam · online-exam format · sample questions",
-      phone: [44.5, 6, 51, 50],
-      marks: [{ at: [78.8, 9.6, 7.2, 5.2] }],
-      title: "Practice that adapts.",
-      body: "Practice exams follow the online-exam format of FOM, a German university of applied sciences. Flashcards adapt to the answers: a card that went wrong comes back soon, one that is known waits longer. A port of the FSRS‑6 scheduler decides when, and a question can have up to four variants.",
+      caption: "Practice exam · true or false about threads · sample questions in German",
+      phone: [26, 17.5, 40.5, 38],
+      marks: [{ at: [78.8, 10, 6.2, 4.4] }],
+      title: "Practice in the format of the real exam.",
+      body: "Practice exams follow the online exams of FOM, a German university of applied sciences: tasks, points, a clock and a hand-in. Flashcards then work on what went wrong. A missed card comes back soon, one that is known waits longer, and a port of the FSRS‑6 scheduler decides when. A question can have up to four variants.",
     },
     {
       ...shot("lemma-inbox", 1440, 1040),
       alt: "Lemma inbox with six upcoming items from Moodle, the campus system and a lecture, a meeting invitation from the group and an open task.",
-      caption: "Inbox · Moodle, campus and lecture deadlines · sample data",
+      caption: "Inbox · Moodle, campus and lecture deadlines · sample data in German",
       phone: [30, 19, 42, 43],
-      marks: [{ at: [34, 44, 23.5, 7.1] }],
+      marks: [{ at: [33.6, 43.6, 24.2, 7.8] }],
       title: "Deadlines, even the ones only said out loud.",
       body: "The inbox and calendar gather deadlines from Moodle and the campus system and the lectures themselves, each with its source. Work that was handed in ticks itself off. The rest the student ticks off by hand.",
     },
@@ -448,8 +464,12 @@ const lemma: CaseStudy = {
       body: "Every browser has its own signing key, and the computer only accepts its owner’s Convex session. Each direction has its own encryption key, and every request is sealed and numbered, so the Cloudflare tunnel in between carries only ciphertext. There is one exception, and the student has to switch it on: a private copy in Convex, kept in the EU, for when the computer is off.",
     },
     {
-      title: "Citations as a contract",
-      body: "A source ID comes from where its file lives on disk, so renaming a folder would break every citation. That is why one file pins down the folder layout, and sync never deletes. Shared items describe their sources by file hash, so a classmate’s copy opens the same page in their own files.",
+      title: "Citations that last",
+      body: "When a lecturer uploads a corrected file, it becomes a new version of the same source and old citations still open. That is why a source’s ID is not the file’s hash. It belongs to the file’s place on disk, so one file in the code pins down the folder layout. Items shared with classmates describe their sources by hash instead, and open the same page in the classmate’s own copy.",
+    },
+    {
+      title: "What never deleting got wrong",
+      body: "A sync never deletes a file, because a citation may point at it. So files that Moodle had dropped stayed in the folder, and two students of one course saw different material. Now every sync writes down what Moodle still lists. The rest stays on the disk and its citations still open, but it is out of the course.",
     },
   ],
 };
@@ -459,7 +479,7 @@ const kiming: CaseStudy = {
   name: "Kiming",
   kind: "Esports and chess tracker · live web app",
   summary:
-    "Live matches, schedules, brackets and rankings for seven esports and chess in one calm view, in your own time zone. Every team gets a rating from Kiming’s own model.",
+    "Live matches, schedules, brackets and rankings for seven esports and chess in one calm view, in your own time zone. All but one of the games also have a rating from Kiming’s own model.",
   seo: {
     title: "Kiming: esports and chess tracker | Vincent May",
     description:
@@ -471,28 +491,29 @@ const kiming: CaseStudy = {
   ...shot("kiming-live", 1440, 900),
   alt: "Kiming’s Live page in the dark theme: a DreamLeague match between Natus Vincere and Liquid up front, three more live Dota games, the events running now and the next chess match.",
   caption: "Live · dark theme · real public match data",
-  phone: [5.5, 14, 52, 42],
+  phone: [6, 43.5, 32, 56.5],
   marks: [
     {
-      at: [6.5, 9.2, 32.3, 4.3],
+      at: [6.5, 9.4, 32.3, 3.9],
       note: "Esports and chess side by side, filtered by game.",
       side: "left",
       y: 10,
     },
     {
-      at: [78.9, 1.8, 10.4, 4.2],
+      at: [78.9, 1.9, 13.6, 4],
+      peek: [76, 0, 18, 8],
       note: "One search for every team, player and event.",
       side: "right",
       y: 2,
     },
     {
       at: [80.8, 17.3, 10, 2.7],
-      note: "Why this match comes first: it is the biggest one live.",
+      note: "One match leads the page, and Kiming says why.",
       side: "right",
       y: 22,
     },
     {
-      at: [7.3, 93.8, 5, 4.8],
+      at: [7.3, 93.8, 4.3, 4.6],
       note: "Each match shows its start time and how long until it starts.",
       side: "left",
       y: 90,
@@ -506,10 +527,10 @@ const kiming: CaseStudy = {
       ...shot("kiming-light", 1440, 900),
       alt: "Kiming’s Live page in the light theme: the next big chess match up front, a PGL Major card with upcoming matches and results, and four live DreamLeague games.",
       caption: "Live · light theme · real public match data",
-      phone: [44, 13.5, 49.5, 40],
+      phone: [50, 43.6, 43, 46],
       marks: [{ at: [82.3, 17.3, 8.5, 2.7] }],
-      title: "The biggest match first, the rest close by.",
-      body: "Live opens on the biggest match, live or next up: here the chess world championship, which goes on in three hours. Below it is what comes next and the latest results, grouped by event. Following builds a personal timeline, and scores can stay hidden for watching later.",
+      title: "One match up front, the rest close by.",
+      body: "One match leads the page, being played or coming up: here the chess world championship, which goes on in three hours. Below it is what comes next and the latest results, grouped by event. Following builds a personal timeline, and scores can stay hidden for watching later.",
     },
     {
       ...shot("kiming-schedule", 1440, 900),
@@ -523,20 +544,20 @@ const kiming: CaseStudy = {
     {
       ...shot("kiming-rankings", 1440, 900),
       alt: "Kiming rankings with the top five in Counter-Strike 2, League of Legends and Rocket League, and chess players by FIDE rating.",
-      caption: "Rankings · every game on one page",
+      caption: "Rankings · seven games on one page",
       phone: [5.5, 31, 44, 45],
-      marks: [{ at: [6.6, 37.5, 29, 4.5] }, { at: [57.4, 59.2, 7.2, 2] }],
+      marks: [{ at: [6.6, 37.5, 29, 4.5] }, { at: [55.4, 59.2, 7, 2.4], line: true }],
       title: "Rankings next to the official ones.",
-      body: "Every esports ranking shows recent form and how sure the rating is, as a band. Counter-Strike shows Kiming’s rating next to Valve’s ranking, chess shows FIDE next to a live Kiming rating, and a team with a rebuilt roster is flagged.",
+      body: "Every esports ranking shows recent form and how sure the rating is, as a band. Only Trackmania has none: it has played too few events. Counter-Strike shows Kiming’s rating next to Valve’s ranking, chess shows FIDE next to a live Kiming rating, and a team with a rebuilt roster is flagged.",
     },
     {
       ...shot("kiming-rating", 1440, 900),
       alt: "The Kiming rating for League of Legends: 50 teams with ratings and uncertainty, and a chart of how close the top 15 are.",
       caption: "Kiming rating · League of Legends · 50 teams",
       phone: [66.5, 46.5, 27, 48],
-      marks: [{ at: [68.8, 50.3, 20.8, 2.3], line: true }, { at: [58.9, 55, 4.7, 3.7] }],
+      marks: [{ at: [68.8, 50.3, 21, 2], line: true }, { at: [58.9, 55, 4.7, 3.7] }],
       title: "A rating fitted from every map.",
-      body: "Every day Kiming fits a Bradley–Terry model over two years of map results, with a 120-day half-life, so recent maps count most. “How close the top is” draws each rating with its band and shows where the leaders really overlap.",
+      body: "A match is played over several maps, and each one says something. Every day Kiming fits a Bradley–Terry model to two years of them, in which a map counts half after 180 days, and mixes in a rating of the players. “How close the top is” draws each team with its band, so you see where the leaders overlap.",
     },
   ],
   intro:
@@ -559,7 +580,7 @@ const kiming: CaseStudy = {
     },
     {
       title: "Ratings driven by research",
-      body: "The first rating was Glicko-2. It ranked teams from isolated weak leagues too high, because they mostly played each other. Kiming now fits a per-map Bradley–Terry model. In a test on matches it was never tuned on, its favourite won 65.6% of 11,703 Counter-Strike series, up from 63.2%, and 69.5% of 3,083 in League of Legends, up from 66.1%. It still logs every prediction before the match and scores it afterwards.",
+      body: "The first rating was Glicko-2. It ranked teams from isolated leagues too high, because they mostly played each other: T1 Academy, a second team, stood first in the world. The model that replaced it was tested on matches it was never tuned on. Its favourite won 65.6% of 11,703 Counter-Strike series, up from 63.2%, and 69.5% of 3,083 in League of Legends, up from 66.1%. Since December a second version adds regions and players. It is not finished: Galions and Solary from the French league still stand high, on few matches against the bigger leagues.",
       link: {
         href: "https://github.com/vincentmay/Kiming/blob/master/docs/research/RATINGS.md",
         label: "Read the study",
@@ -592,13 +613,13 @@ export const words = {
   /** The drawn statement under the hill, in two lines. */
   hero: ["From first sketch", "to working software"],
   intro:
-    "By day I’m a full-stack developer at GFOS, where I build business software. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them.",
+    "By day I’m a full-stack developer at GFOS, a company that makes software for time tracking and manufacturing. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them. Next, I’d like a product engineering role.",
   cta: "See my work",
   read: "How I built",
   source: "Source code",
   aboutBody: [
     "I’m Vincent. At GFOS I build business software with Java, React and TypeScript. The four projects above are my own.",
-    "Next, I’d like a product engineering role: owning a feature from the problem to the release, working directly with the people who use it, and making it better after launch. I care about interfaces that explain themselves and systems that keep running.",
+    "The role I’m looking for is product engineering: owning a feature from the problem to the release, working directly with the people who use it, and making it better after launch. I care about interfaces that explain themselves and systems that keep running.",
     "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
   team: {
@@ -615,6 +636,7 @@ export const words = {
       { name: "Manuka", role: "Lead Bug Hunter" },
     ],
     normie: "average dev",
+    us: "with cats",
     chart:
       "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
   },
