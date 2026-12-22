@@ -97,6 +97,9 @@ const DOME = Array.from({ length: 9 * 25 }, (_, k): [number, number, number, num
   ];
 });
 
+/** Along a limb: its fur is lost in hers for a while, all its own at `at`, and from there on it gets an edge. */
+const grown = (at: number, root: number, edge: number) => (t: number) => (t - at) / (t < at ? root : edge);
+
 export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: number): Cuts {
   const { pose: p, build } = cat,
     fat = build.limb,
@@ -178,7 +181,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         floor: floor + l.low,
         shade,
         // folded up, her upper arm would be a ring on her shoulder: an arm only shows from the elbow down
-        grows: (t: number) => (l.fore ? (t - 0.3) / 0.24 : (t - 0.22) / 0.22),
+        grows: l.fore ? grown(0.3, 0.24, 0.1) : grown(0.22, 0.22, 0.14),
       };
     clay.tube(rings, 12, skin);
     if (l.fore) putOn(cat, clay, "fore", rings, 12, skin);
@@ -200,7 +203,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         patch: patches[l.fore ? (l.right ? "pawFR" : "pawFL") : l.right ? "pawHR" : "pawHL"],
         id: (l.fore ? 9 : 11) + (l.right ? 0 : 1),
         floor: floor + l.low,
-        grows: (t) => t * 4 - 1.4,
+        grows: grown(0.3, 0.25, 0.12),
       },
       (3.4 + fat * 0.3) * k,
     );
@@ -230,7 +233,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
     clay.tube(closed(rings), 12, {
       patch: patches.tail,
       id: 13,
-      grows: (t) => (t - 0.1) / 0.08,
+      grows: grown(0.1, 0.08, 0.05),
     });
   }
   cuts.tail = [at, start()];
