@@ -11,9 +11,9 @@
  * at most, and only while the pond is on screen.
  */
 import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
-import { LEAD, PAPER } from "./doodle";
+import { LEAD, PAPER, stroke } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
-import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, round, sin } from "./maths";
+import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, random, round, sin } from "./maths";
 import { bank, shore } from "./shore";
 import { stage } from "./stage";
 import { box, Pencil, poly, type Pt } from "../cats/rig/pencil";
@@ -72,14 +72,16 @@ const OPEN = [
 /** The minnows' rules: closer together than the starlings, and quicker to close up. */
 const SHOAL: Rules = { watch: 5, apart: 54, room: 4, align: 1.5, cohere: 1.5, depth: 0 };
 
-/** A polygon with points every few pixels, so the pencil keeps its corners instead of rounding them off. */
+/** A polygon with every corner in it twice, so the pencil keeps them instead of rounding them off. */
 const sharp = (pts: Pt[]) =>
-  pts.flatMap(([ax, ay], i): Pt[] => {
-    const [bx, by] = pts[(i + 1) % pts.length],
-      n = (hypot(bx - ax, by - ay) / 6 + 1) | 0;
-    return Array.from({ length: n }, (_, j): Pt => [ax + ((bx - ax) * j) / n, ay + ((by - ay) * j) / n]);
+  pts.flatMap(([x, y], i): Pt[] => {
+    const [u, v] = pts[(i + 1) % pts.length];
+    return [
+      [x, y],
+      [x, y],
+      [(x + u) / 2, (y + v) / 2],
+    ];
   });
-
 const sheet = () => document.createElement("canvas").getContext("2d")!;
 
 export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
@@ -101,8 +103,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     /** CSS pixels per drawing unit for a fish. */
     size = 0.6,
     drawn = "",
-    clock = 0,
-    kiss = 2,
     lure = { x: 0, y: 0, t: 0 };
 
   /** The middle of the water on this canvas. */
@@ -150,7 +150,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       const n = rx < 180 ? 8 : 13,
         r = seeded(5);
       fish = Array.from({ length: n }, (_, i) => {
-        const kind = i ? +(i === 1 && n > 8) * 2 : 1,
+        const kind = [1, n > 8 ? 2 : 0][i] ?? 0,
           a = r() * 6.3,
           q = r() * 0.16;
         return {
@@ -267,15 +267,15 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         v = -0.3 + r() * 1.1;
       const [px, py] = at(u * s.rx, v * s.rx),
         l = (8 + r() * 26) * g;
-      k.line(
+      stroke(
+        k,
         [
           [px, py],
           [px + l * 0.5, py + (r() - 0.5) * 1.2],
           [px + l, py + (r() - 0.5) * 1.2],
         ],
         1,
-        LEAD,
-        { passes: 1, alpha: 0.4, wobble: 0.5 },
+        0.4,
       );
     }
     x.restore();
@@ -287,15 +287,14 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       for (let n = 0; n < 3; n++) {
         const l = (3 + r() * 8) * g,
           lean = (r() - 0.5) * 6;
-        k.line(
+        stroke(
+          k,
           [
             [px + n * 2 - 2, py + 3],
             [px + n * 2 - 2 + lean * 0.4, py - l * 0.5],
             [px + n * 2 - 2 + lean, py - l],
           ],
           1.3,
-          LEAD,
-          { passes: 1, wobble: 0.2 },
         );
       }
     }
@@ -328,14 +327,14 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       k.shade(path, box(pts), 0.7 + r(), 3.4, 0.9, LEAD, 0.3);
       for (let i = 0; i < 7; i++) {
         const a = notch + 0.7 + (i / 6) * (PI * 2 - 1.4);
-        k.line(
+        stroke(
+          k,
           [
             [px, py],
             [px + cos(a) * R * 0.85, py + sin(a) * R * q * 0.85],
           ],
           0.7,
-          LEAD,
-          { passes: 1, alpha: 0.45 },
+          0.45,
         );
       }
       k.line(pts, 1.6, LEAD, { closed: true, wobble: 0.6 });
@@ -390,7 +389,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     /** Paper round it first, so it shows against the hill as well as the water. */
     const stalk = (pts: Pt[], width: number) => {
       k.line(pts, (width + 2.6) * g, PAPER, { passes: 1, wobble: 0.4, alpha: 1 });
-      k.line(pts, width * g, LEAD, { passes: 1, wobble: 0.4 });
+      stroke(k, pts, width * g);
     };
     const reed = (bx: number, by: number, h: number, lean: number, head: boolean) => {
       const tx = bx + sin(lean) * h,
@@ -473,14 +472,14 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     k.fill(dp, 2);
     k.shade(dp, box(deck), 0.08, 6, 0.8, LEAD, 0.22);
     for (let bx = x0 + 9 * g; bx < x1 - 3; bx += (9 + r() * 3) * g)
-      k.line(
+      stroke(
+        k,
         [
           [bx + j.deep * 0.2, back + 0.5],
           [bx, y0 - 0.5],
         ],
         0.9,
-        LEAD,
-        { passes: 1, alpha: 0.7, wobble: 0.3 },
+        0.7,
       );
     k.line(sharp(deck), 1.7, LEAD, { closed: true, wobble: 0.6 });
     // its front edge, in shadow
@@ -573,7 +572,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     if (o > 1) f.kick = min(f.kick, 0.2); // nose against the bank: think again
     f.rise -= dt;
     const up = f.rise > 0,
-      deep = up ? 0 : lure.t > 0 ? 3 : by(11, 15) + sin(clock * 0.3 + kind * 2 + f.x * 0.01) * 6;
+      deep = up ? 0 : lure.t > 0 ? 3 : by(11, 15) + sin(f.beat * 0.03 + f.x * 0.01) * 6;
     f.z += (deep - f.z) * ease(dt * (up ? 2.5 : 0.6));
     if (up && f.z < 1.2) {
       // it touches the surface with its nose, and goes down again
@@ -584,7 +583,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   }
 
   function step(dt: number) {
-    clock += dt;
     lure.t -= dt;
     roam.forEach((to, kind) => {
       const { x, y } = middle(fish.filter((f) => f.kind === kind));
@@ -597,12 +595,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     });
     for (const f of fish) swim(f, dt);
     // now and then one comes up and touches the surface
-    kiss -= dt;
-    if (kiss < 0) {
-      kiss = between(1.5, 5);
-      const f = any(fish);
-      if (!f.panic) f.rise = 2;
-    }
+    const f = any(fish);
+    if (random() < dt / 3 && !f.panic) f.rise = 2;
     for (const r of rings) {
       r.r += dt * 26 * unit;
       r.life -= dt * 0.55;
@@ -700,7 +694,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
      * sitting still on the jetty she is the most interesting thing in the world.
      */
     cat(x: number, y: number, moving: boolean) {
-      if (!w || calm) return;
+      if (!w) return;
       const j = w.jetty,
         onJetty = x > j.x0 - 10 && x < j.x1 + 10 && abs(y - (j.y - j.deep / 2)) < 30;
       if (onJetty) {
@@ -718,7 +712,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
      * falling in, which throws the water up high.
      */
     swipe(x: number, how: "dip" | "miss" | "fall" = "miss") {
-      if (!w || calm) return;
+      if (!w) return;
       const to = local(x, w.jetty.y + w.ry * 0.3),
         [px, py] = plane(...to);
       ring(px, py);
@@ -734,7 +728,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     out: (x: number) => !!w && x > w.x - w.rx * 0.75,
     /** A wet cat shakes herself at (x, y) in the field: drops fly off her both ways. */
     spray(x: number, y: number) {
-      if (w && !calm) splash(...local(x, y), 18, 230, 40);
+      if (w) splash(...local(x, y), 18, 230, 40);
     },
     /** Where the school is, in the field's coordinates, for a cat to stare at. */
     school() {

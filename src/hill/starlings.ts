@@ -167,7 +167,6 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
 
   /** Up, away from whatever it was, the nearest first. Whoever is not here yet comes. */
   function burst(x: number, y: number, hurry = 1) {
-    if (calm) return;
     goal.x = x; // roam() goes for the other side
     for (const b of birds) {
       if (b.mode === "gone") enter(b);
@@ -351,12 +350,12 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
   }
 
   /**
-   * Flying, they are drawn as often as the screen allows, or thirty times a second on a phone.
+   * Flying, they are drawn sixty to a hundred times a second, whatever the screen, or thirty on a phone.
    * Sitting still, eight times a second is plenty: only a head turns, and the lines boil.
    */
   function every() {
-    const still = state === "gone" || (state === "sit" && birds.every((b) => !b.hop && !b.off && b.is.open < 0.05));
-    return still ? 125 : small ? 32 : 0;
+    const still = state === "gone" || (state === "sit" && since > 1 && birds.every((b) => !b.hop));
+    return still ? 125 : small ? 32 : 10;
   }
 
   function paint(boil: number) {
@@ -403,7 +402,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         const all = up().filter((b) => b.x > 0 && b.x < sky.w);
         return all.length > 5 ? middle(all) : undefined;
       }
-      const near = (b: Bird) => (b.mode === "sit" ? hypot(b.x - x, b.y - y) : 1e9),
+      const near = (b: Bird) => hypot(b.x - x, b.y - y),
         b = birds.reduce((p, q) => (near(q) < near(p) ? q : p));
       if (near(b) < 360 * unit) return { x: b.x, y: b.y - 8 * perch };
     },

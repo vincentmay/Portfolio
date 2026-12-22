@@ -5,7 +5,7 @@
  * from you and spread herself to land, and she never has to flip from one drawing to another.
  */
 import type { Pencil, Pt } from "../cats/rig/pencil";
-import { blot, dot, PAPER, stroke } from "./doodle";
+import { eye, ink, PAPER, ring, stroke } from "./doodle";
 import { cos, hypot, max, min, sin } from "./maths";
 
 /** You look up at them a little, so the wings always show. */
@@ -55,41 +55,42 @@ export function flying(k: Pencil, b: Air) {
     hand = mix(-0.06, 0.1 + 1.1 * cos(b.beat - 0.9)),
     tip = 0.34 * sy,
     fold = b.flap * 0.75 * max(0, -sin(b.beat - 0.3)),
-    wing = (side: number, alpha: number) => {
+    wing = (side: number) => {
       // tipped a little, so that a wing is never only a line, wherever she is going
       const p = (a: number, s: number, bend: number, s2 = 0): Pt =>
         at(a, side * (1.4 + s * cos(arm) + s2 * cos(bend)), 1 - a * tip + s * sin(arm) + s2 * sin(bend));
       const wrist = 8 - 2 * fold,
         reach = 13 - 6.5 * fold;
-      blot(
-        k,
-        [
-          p(4.6, 0, arm),
-          p(6.2 + fold, wrist, arm),
-          p(2.4 - 3 * fold, wrist, hand, reach * 0.55),
-          p(-4.5 - 5 * fold, wrist, hand, reach),
-          p(-3.4 - 3 * fold, wrist, hand, reach * 0.35),
-          p(-4.8, wrist * 0.55, arm),
-          p(-5.4, 0, arm),
-        ],
-        alpha,
-      );
+      return [
+        p(4.6, 0, arm),
+        p(6.2 + fold, wrist, arm),
+        p(2.4 - 3 * fold, wrist, hand, reach * 0.55),
+        p(-4.5 - 5 * fold, wrist, hand, reach),
+        p(-4.5 - 5 * fold, wrist, hand, reach),
+        p(-3.4 - 3 * fold, wrist, hand, reach * 0.35),
+        p(-4.8, wrist * 0.55, arm),
+        p(-5.4, 0, arm),
+      ];
     },
     near = cr * cy + sr * sp * sy > sr * cp * 0.61 ? 1 : -1, // her right side, or her left
     n = hypot(f[0], f[1]) || 1,
     // round things keep their width however short she looks
     girth = (a: number, w: number): Pt => [f[0] * a - (f[1] / n) * w, f[1] * a + (f[0] / n) * w],
     fan = 1.6 + 3.6 * b.brake;
-  wing(-near, 0.82);
-  blot(k, [at(-5, -1.2, 0.3), at(-13, -fan, -b.brake * 3), at(-13, fan, -b.brake * 3), at(-5, 1.2, 0.3)]);
+  ink(k, 0.82, wing(-near));
   if (b.brake > 0.2)
     for (const s of [-1.3, 1.3]) stroke(k, [at(-1, s, -2.5), at(-1 + 4 * b.brake, s, -3 - 6 * b.brake)], 1);
-  blot(k, [girth(-7.5, 1), girth(-3, 2.9), girth(2, 3.4), girth(6.8, 2.8), girth(6.8, -2.8), girth(2, -3.4), girth(-3, -2.9), girth(-7.5, -1)]);
-  dot(k, at(1, 0, 0), 3.4);
-  dot(k, at(7.8, 0, 0.6), 2.8);
-  blot(k, [at(9.4, -1, 1.1), at(13.8, 0, 0.1), at(9.4, 1, -0.6)]);
-  if (n > 0.5) dot(k, at(8.9, near * 1.2, 1.6), 0.7, PAPER);
-  wing(near, 1);
+  ink(
+    k,
+    1,
+    [at(-5, -1.2, 0.3), at(-13, -fan, -b.brake * 3), at(-13, fan, -b.brake * 3), at(-5, 1.2, 0.3)],
+    [girth(-9, 1), girth(-2, 3.6), girth(6.8, 3.2), girth(6.8, -3.2), girth(-2, -3.6), girth(-9, -1)],
+    ring(at(1, 0, 0), 3.4),
+    ring(at(7.8, 0, 0.6), 2.8),
+    [at(9.4, -1, 1.1), at(13.8, 0, 0.1), at(13.8, 0, 0.1), at(9.4, 1, -0.6)],
+    wing(near),
+  );
+  if (n > 0.5) eye(k, at(8.9, near * 1.2, 1.6), 1.8);
 }
 
 /** On a branch, feet at 0,0, facing right. */
@@ -101,32 +102,35 @@ export function perched(k: Pencil, p: Perch) {
     hy = y(p.y),
     t = 0.1 - p.tail,
     tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))],
-    wing = (o: number, alpha?: number) =>
-      blot(k, [[1.5, y(-10)], [-3 - 7 * o, y(-12 - 12 * o)], [-9 - 6 * o, y(-7 - 10 * o)], [-5, y(-5)]], alpha);
+    // folded at 0
+    wing = (o: number): Pt[] => [[1.5, y(-10)], [-3 - 7 * o, y(-12 - 12 * o)], [-9 - 6 * o, y(-7 - 10 * o)], [-5, y(-5)]],
+    // half way round she looks at you, so the beak never quite goes
+    ahead = look < 0 ? min(-0.45, look) : max(0.45, look),
+    beak = (a: number): Pt[] => {
+      const tip: Pt = [hx + 7.6 * ahead * cos(a), hy + 7.6 * sin(a)];
+      return [[hx + 2.4 * ahead, hy - 1.3], tip, tip, [hx + 2.4 * ahead, hy + 1.4]];
+    };
   for (const x of [-1.4, 1.5]) stroke(k, [[x * 0.7, y(-4.5)], [x, 0]], 1);
-  // the wings while they are not folded yet, one behind her and one in front
-  if (open > 0.05) wing(open * 0.7, 0.8);
-  blot(k, [[-2, y(-7.5)], tail(9, t, -6.4), tail(8.4, t - 0.24, -4), [-1, y(-4)]]);
-  blot(k, [
-    [-4.4 * w, y(-5.2)],
-    [-1, y(-3)],
-    [2.6 * w, y(-3.6)],
-    [5.4 * w, y(-6.6)],
-    [5.7 * w, y(-10)],
-    [hx + 2.4, hy + 2],
-    [hx - 3, hy + 0.4],
-    [-2.4 * w, y(-12)],
-    [-5 * w, y(-8.4)],
-  ]);
-  dot(k, [hx, hy], 3.5);
-  if (open > 0.05) wing(open);
-  else
-    k.line([[1.5 * w, y(-10.4)], [2 * w, y(-7)], [-1.5, y(-5.2)], [-5.4 * w, y(-4.6)]], 0.8, PAPER, { passes: 1, wobble: 0.3, alpha: 0.65 });
-  // half way round she looks at you, so the beak never quite goes
-  const ahead = look < 0 ? min(-0.45, look) : max(0.45, look),
-    beak = (a: number) =>
-      blot(k, [[hx + 2.4 * ahead, hy - 1.3], [hx + 7.6 * ahead * cos(a), hy + 7.6 * sin(a)], [hx + 2.4 * ahead, hy + 1.4]]);
-  beak(p.nod - p.gape * 0.35);
-  if (p.gape > 0.1) beak(p.nod + p.gape * 0.35);
-  dot(k, [hx + 1.3 * ahead, hy - 1], 0.85, PAPER);
+  ink(
+    k,
+    1,
+    [[-2, y(-7.5)], tail(9, t, -6.4), tail(8.4, t - 0.24, -4), [-1, y(-4)]],
+    [
+      [-4.4 * w, y(-5.2)],
+      [-1, y(-3)],
+      [2.6 * w, y(-3.6)],
+      [5.4 * w, y(-6.6)],
+      [5.7 * w, y(-10)],
+      [hx + 2.4, hy + 2],
+      [hx - 3, hy + 0.4],
+      [-2.4 * w, y(-12)],
+      [-5 * w, y(-8.4)],
+    ],
+    ring([hx, hy], 3.5),
+    beak(p.nod - p.gape * 0.35),
+    beak(p.nod + p.gape * 0.35),
+    wing(open),
+  );
+  k.line([[1.5 * w, y(-10.4)], [2 * w, y(-7)], [-1.5, y(-5.2)], [-5.4 * w, y(-4.6)]], 0.8, PAPER, { passes: 1, wobble: 0.3, alpha: 0.65 * (1 - open) });
+  eye(k, [hx + 1.3 * ahead, hy - 1], 2.2);
 }
