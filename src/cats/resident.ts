@@ -17,7 +17,7 @@ import { stride } from "./moves/stride";
 import { bump } from "./play/letters";
 import { hurtle } from "./moves/zoom";
 import { gait } from "./rig/gait";
-import { climbUp, cling, doze, drop, emerge, passBy, peek, place, scramble, stroll } from "./moves/travel";
+import { climbUp, cling, doze, drop, emerge, freeSpot, passBy, peek, place, scramble, stroll } from "./moves/travel";
 import { animate } from "./moves/animate";
 import { choosePerch, perchAhead } from "./mind/places";
 
@@ -743,7 +743,7 @@ export class Resident {
       const to = choosePerch(world, this, this.other.perch, true);
       if (to) {
         place(this, to);
-        this.along = ledge(to).width * (this.marla ? 0.4 : 0.68);
+        this.along = freeSpot(this, to, ledge(to).width * (this.marla ? 0.4 : 0.68));
         this.do("loaf", 1e9);
       }
       return;

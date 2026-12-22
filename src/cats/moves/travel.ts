@@ -164,11 +164,11 @@ export function leap(
 }
 
 /** Where the other one sits on it, or is about to. */
-const takenOn = ({ other: o }: Resident, el: HTMLElement) =>
+export const takenOn = ({ other: o }: Resident, el: HTMLElement) =>
   (o.perch ?? o.flight?.to) === el ? o.spot.x - ledge(el).left : undefined;
 /** Neither under the caption nor on top of the other one, if there is such a place. */
 export const freeSpot = (c: Resident, el: HTMLElement, along: number) =>
-  clear(el, along, c.size, takenOn(c, el)) ?? clear(el, along, c.size) ?? along;
+  clear(el, along, c.size, takenOn(c, el)) ?? along;
 
 /** Put her somewhere nobody is looking. */
 export function place(resident: Resident, el: HTMLElement) {

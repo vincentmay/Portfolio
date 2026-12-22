@@ -2,12 +2,12 @@
 import type { Household } from "../household";
 import { buttonBox, showTheWay } from "../play/cue";
 import { view } from "../../lib/view";
-import { holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
+import { clear, holds, inView, type Kind, kindOf, ledge, level } from "../ledges";
 import { admire, playStar, scratchTree, starPerch } from "../play/star";
 import { fetch, playFishy, putDown } from "../play/fishy";
 import { fallen, knead, pushLetter, putBack, stalk, stumble } from "../play/letters";
-import { freeSpot, goTo, hide, leap, walk } from "../moves/travel";
-import { choosePerch, isTaken, nearestPerch, roofed } from "./places";
+import { freeSpot, goTo, hide, leap, takenOn, walk } from "../moves/travel";
+import { choosePerch, isTaken, nearestPerch, perchAhead } from "./places";
 import { duet } from "../play/together";
 import { between, clamp } from "../motion";
 import type { Resident } from "../resident";
@@ -454,9 +454,14 @@ export function decide(home: Household, cat: Resident) {
     py = home.pointer.y + view.y;
   if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
   if (slept) return cat.bigStretch(); // nobody gets up without one
-  if (kindOf(cat.perch) === "project" && roofed(home, cat.perch) && begin(home, cat, "move")) return; // there is no spot on it that does not hide the caption
-  const spot = freeSpot(cat, cat.perch, cat.along);
-  if (abs(spot - cat.along) > 20 * cat.size)
+  const spot = clear(cat.perch, cat.along, cat.size, takenOn(cat, cat.perch));
+  if (spot === undefined && kindOf(cat.perch) === "project") {
+    // wherever she sat, she would hide the caption or sit on the other one. on to another one, in sight or not
+    if (begin(home, cat, "move")) return;
+    const next = perchAhead(home, cat);
+    if (next) return leap(cat, next);
+  }
+  if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)
     return walk(cat, spot, "walk", () => decide(home, cat)); // out from under the caption, or from behind the sign, first
   if (
     cat === home.manuka &&
