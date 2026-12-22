@@ -531,6 +531,9 @@ export class Cat {
   /** How far each bone of her tail hangs out to her right, how fast that changes, and the heading she had when she last looked. */
   lash: number[] = [];
   lashV: number[] = [];
+  /** Where her tail is between one thump on the floor and the next, and how hard it has just come down. */
+  beat = Math.random() * 9;
+  whack = 0;
   wheeled = 0;
   /** She is somewhere else all of a sudden, and nothing about her is still on its way there. */
   settle() {

@@ -29,11 +29,8 @@ export function wish(cat: Cat) {
     start = mix(free, PI + drop, rests); // sitting, it goes down to the floor first and then along it
   const now = cat.time,
     slow = sin(now * 0.83) * sin(now * 0.31 + 1.7),
-    beat = now * 0.62,
-    n0 = Math.floor(beat),
-    u = beat - n0,
-    loud = abs(sin(n0 * 91.7)) > 0.3 ? 0.6 + 0.5 * abs(sin(n0 * 37)) : 0,
-    slap = p.thump * loud * ease(u / 0.42) * (1 - ease((u - 0.5) / 0.09)); // up it goes, slowly. thump
+    u = cat.beat % 1,
+    slap = p.thump * loud(cat) * ease(u / 0.42) * (1 - ease((u - 0.5) / 0.09)); // up it goes, slowly. thump
   const sway = 0.7 + 1.5 * max(0, sin(now * 0.47 + 1) * sin(now * 1.1)),
     angles = Array.from({ length: n }, (_, i) => {
       const t = i / n,
@@ -47,6 +44,12 @@ export function wish(cat: Cat) {
     });
   return { first, angles, floor, rests };
 }
+
+/** Now and then she skips one. Not when she means it. */
+const loud = (cat: Cat) => {
+  const n = Math.floor(cat.beat);
+  return cat.pose.thump > 1.2 || abs(sin(n * 91.7)) > 0.3 ? 0.6 + 0.5 * abs(sin(n * 37)) : 0;
+};
 
 /** Her heading, as one number that only ever moves on. */
 const turnedTo = (cat: Cat) =>
@@ -95,6 +98,9 @@ export function swingTail(cat: Cat) {
     return;
   }
   if (dt <= 0) return;
+  const was = cat.beat % 1;
+  cat.beat += dt * (0.62 + 0.6 * max(0, p.thump - 0.9));
+  if (was < 0.57 && cat.beat % 1 >= 0.57 && max(p.haunch, p.square, p.tuck, p.lie) > 0.6) cat.whack = p.thump * loud(cat);
   const lim = (v: number, m: number) => max(-m, min(m, v)),
     soft = min(1, dt * 40); // it hangs on her hips, and whatever they do it hears about last
   cat.pull = [0, 1].map(

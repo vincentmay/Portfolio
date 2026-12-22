@@ -835,8 +835,8 @@ export const poses = {
     chestY: -42,
     chestR: 13.5,
     arch: 41,
-    headX: 35,
-    headY: -50,
+    headX: 42, // clear of her shoulders, or her ears lie down inside them
+    headY: -55,
     yaw: 0.35,
     pitch: -0.2,
     fnX: 15,

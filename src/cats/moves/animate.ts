@@ -5,6 +5,7 @@ import { between, clamp, ease, mix, spring, toward } from "../motion";
 import {
   adrift,
   brisk,
+  faceOf,
   feels,
   late,
   limbs,
@@ -17,17 +18,19 @@ import {
   ringing,
   springy,
   still,
+  tails,
   turns,
   weighty,
 } from "../acts";
 import { view } from "../../lib/view";
 import { mouthful } from "../play/fly";
+import { bump } from "../play/letters";
 import { perform } from "./perform";
 
 const { PI, sin, max, min, sign, abs, hypot, random, atan2, cos } = Math;
 
 /** What her tail has to say about it. It usually knows before she does. */
-export function wag(resident: Resident, q: Pose, moving: boolean) {
+export function wag(resident: Resident, q: Pose, moving: boolean, mood?: Mood) {
   const t = resident.clock,
     { world, size, act } = resident,
     w = resident.phase * PI * 2,
@@ -54,7 +57,7 @@ export function wag(resident: Resident, q: Pose, moving: boolean) {
     q.twitch = max(q.twitch, 1);
     if (!moving) q.wave = min(q.wave, 0.16);
   } // a hunter keeps still. all but the last ten centimetres
-  if (rests && t > 2 && resident.variant > 0.2) {
+  if (rests && t > 2 && resident.variant > 0.2 && mood !== "annoyed") {
     q.wrap = 1;
     q.twitch = 0.6;
   } else if (sits) {
@@ -62,17 +65,20 @@ export function wag(resident: Resident, q: Pose, moving: boolean) {
     q.thump = prey ? 0 : 0.55;
     q.twitch = max(q.twitch, 0.35);
   }
-  if (act === "flop" || act === "loaf" || act === "peer" || act === "groom") {
+  if (act === "flop" || act === "peer") {
     q.thump = act === "flop" ? 1 : 0.45;
     q.twitch = max(q.twitch, 0.6);
-  } else if (act === "nap") q.thump = 0.35;
-  else if (act === "insist") {
-    q.thump = 0.8;
-    q.twitch = 0.6;
   } else if (act === "drape") {
     q.wave = 0.26;
     q.twitch = 0.5;
-  }
+  } else if (mood && !moving && !adrift.has(act)) {
+    const [wave, twitch, thump, quiver, wrap] = tails[mood][+resident.marla];
+    q.wave = wave;
+    q.twitch = max(q.lock > 0.25 ? 1 : 0, twitch);
+    q.thump = prey ? 0 : thump;
+    q.quiver = quiver;
+    if (sits && wrap) q.wrap = 1;
+  } // the same thing her face says
   if (act === "strut" || act === "hero" || act === "rub" || (resident.fond > 0 && !sits))
     q.quiver = 0.8;
   else if (q.puff > 0.6) {
@@ -257,16 +263,23 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   const mood = moodOf(resident),
     quick = brisk.has(resident.act) && !moving;
   if (mood) {
-    const [back, out, fan, pupil, lid, pads, droop] = moods[mood];
-    q.earL = q.earR = back;
-    q.swL = q.swR = out * (marla ? 1 : 0.85);
-    q.fan = fan * (marla ? 0.8 : 1.1);
-    Object.assign(q, { pupil, lid: marla && lid ? lid + 0.08 : lid, pads, droop });
+    const [, , , , , , , , , , down, tilt] = moods[mood][+marla];
+    Object.assign(q, faceOf(mood, marla));
+    if (!self || resident.act === "loaf") {
+      q.headY += down;
+      q.roll += tilt * dir;
+    }
     if (mood === "hunting") q.fan += sin(cat.time * 50) * 0.12;
-    if (mood === "startled") q.wide = 0.4;
+    if (mood === "startled") {
+      q.wide = 0.4;
+      // pinpricks first. and then there is nothing in there but pupil
+      if (resident.act === "big") q.pupil = mix(q.pupil, 1.1, ease((resident.clock - 0.9) / 0.4));
+    }
     if (mood === "embarrassed") {
-      q.gazeY = -0.8;
-      q.pitch -= 0.14;
+      // Manuka studies the floor. Marla studies the sky. nothing happened
+      q.gazeY = marla ? 0.8 : -0.8;
+      q.gazeX = marla ? 0.6 * dir : q.gazeX;
+      q.pitch += marla ? 0.1 : -0.14;
     }
   }
   if (resident.mode !== "held") {
@@ -494,7 +507,13 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   perform(resident, q);
   if (resident.mode === "ground" && !moving && !resident.sink && q.over < 0.5)
     for (const k in resident.quirk) q[k as keyof Pose] += resident.quirk[k as keyof Pose]!;
-  wag(resident, q, moving);
+  wag(resident, q, moving, mood);
+  if (cat.whack) {
+    // a tail like that weighs something: the letter underneath hears about it
+    const x = resident.x + (p.wrap > 0.5 ? 26 : -58) * dir * size;
+    if (resident.perch) bump(world, resident.perch, x, cat.whack * 0.3);
+    cat.whack = 0;
+  }
   if (!self && !held && !purr && resident.mode === "ground") manner(resident, q, moving);
   if (!self && !moving && !purr && resident.blep > 0) q.tongue = 0.35;
   if (cat.carrying) q.tongue = q.jaw = 0; // her mouth is full

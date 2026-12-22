@@ -1100,19 +1100,22 @@ export function perform(resident: Resident, q: Pose) {
         hit,
         8,
       );
-      q.wrist = last ? 0.35 : mix(1, 0.45, slap);
+      q.wrist = last ? 0.1 : mix(1, 0.45, slap);
       q.chestY += slap * 3;
       if (last) {
-        q.fnX = 21;
-        q.fnY = -12;
-        q.ffX = 30;
-        q.ffY = -10;
+        // both paws flat on it, all her weight on the two of them, and the end of it still going
+        q.fnX = 33;
+        q.fnY = -8;
+        q.ffX = 40;
+        q.ffY = -8;
       }
       if (last) {
         q.happy = t > 4.5 ? 1 : 0;
         q.open = 1 - q.happy;
-        q.chestX += 3;
-        q.chestY += 3;
+        q.chestX += 10;
+        q.chestY += 7;
+        q.headX += 7;
+        q.hipX += 2;
       }
       break;
     }
