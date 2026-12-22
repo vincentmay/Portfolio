@@ -29,6 +29,8 @@ export type Cuts = {
   near: [number, number];
   far: [number, number];
   tail: [number, number];
+  /** Each of her legs by itself. */
+  legs: [number, number][];
   /** Her skull without her ears, her ears, and all of the above together. */
   skull: [number, number];
   ears: [number, number];
@@ -101,7 +103,13 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
   const { pose: p, build } = cat,
     fat = build.limb,
     start = () => clay.corners;
+  const cuts = { legs: [] as Cuts["legs"] } as Cuts;
   const leg = (l: Leg) => {
+    const from = start();
+    limb(l);
+    cuts.legs.push([from, start()]);
+  };
+  const limb = (l: Leg) => {
     const side = l.right ? 1 : -1,
       [a, b, w, e] = l.j,
       f = l.fore ? bones.bow : bones.aft,
@@ -190,8 +198,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
       (3.4 + fat * 0.3) * k,
     );
   };
-  const near = Math.cos(bones.phi) >= 0,
-    cuts = {} as Cuts;
+  const near = Math.cos(bones.phi) >= 0;
   let at = start();
   for (const l of bones.legs) if (l.right !== near) leg(l);
   cuts.far = [at, start()];

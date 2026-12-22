@@ -300,7 +300,7 @@ export class Toy {
       this.x = h.x;
       this.y = h.y + 10 * size;
       this.angle = h.a;
-      if (!["hug", "kick", "lift", "brood", "patter", "brawl"].includes(c.act)) {
+      if (!["hug", "kick", "brood", "patter", "brawl"].includes(c.act)) {
         if (c.mode === "ground" && c.perch && this.y > c.y - 46 * size) {
           const p = c.perch,
             y = this.y;

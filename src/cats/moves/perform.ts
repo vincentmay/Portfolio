@@ -276,32 +276,6 @@ export function perform(resident: Resident, q: Pose) {
       q.pupil = mix(0.75, 1, b);
       break;
     }
-    case "lift": {
-      // everybody look
-      const k = ease((t - 0.2) / 0.5) * (1 - ease((t - resident.until + 0.45) / 0.4)),
-        shake = sin(t * 27) * 0.5 * ease((t - 0.8) / 0.3) * k;
-      resident.grasp = "front";
-      q.pX = shake;
-      q.pY = mix(-25, -108, k);
-      q.pA = shake * 0.04;
-      const wide = sin(k * PI) * 13;
-      q.fnX = mix(-11, -23, k) - wide + shake;
-      q.ffX = mix(11, 23, k) + wide + shake;
-      q.fnY = q.ffY = mix(-22, -98, k);
-      q.bow = k * 1.1;
-      q.wrist = 0.15;
-      q.fore = k > 0.08 ? 2 : 1;
-      q.chestY -= k * 7;
-      q.pitch = k * 0.3;
-      q.awe = k * 0.8;
-      q.pupil = mix(q.pupil, 1.02, k);
-      q.jaw = t > 0.6 && t < 1.7 ? 0.35 : 0;
-      q.gazeY = k;
-      q.headY += (1 - k) * 3;
-      q.open = t < resident.until - 0.7 ? 1 : 0;
-      q.happy = 1 - q.open;
-      break;
-    }
     case "kick": {
       // got him. the front two hold him under her chin, the back two do the rest. that is love
       const n = Math.floor(max(0, t - 0.8) / 2.2),
@@ -1088,40 +1062,46 @@ export function perform(resident: Resident, q: Pose) {
       break;
     }
     case "hug": {
-      // both arms all the way round him, her cheek on his head, and everything rocks together
-      const s = sin(t * 1.5) * 1.4,
-        squeeze = max(0, sin(t * 2.2 - 0.6)) ** 4,
-        wash = t > 2.4 && t < 3.6 ? max(0, sin(t * 8)) : 0,
-        up = ease((t - 0.2) / 0.35);
+      // he sits upright in her lap with a paw on either side of him and her cheek on his head. She
+      // rocks him, rubs her cheek on him, squeezes, and washes him behind the fin, wherever that is
+      const over = ease((t - resident.until + 0.5) / 0.42), // and she sets him down where he can see her
+        up = ease((t - 0.25) / 0.4) * (1 - over),
+        s = sin(t * 2.3 - 1.2) * up,
+        squeeze = up * max(0, sin(t * 1.55 - 1.9)) ** 5,
+        wash = track(t, 2.9, 0, 3.1, 1, 4.1, 1, 4.3, 0),
+        rub = up * (1 - wash) * sin(t * 4.6) * 1.6,
+        lick = wash * max(0, sin(t * 11)),
+        x = 12 + s * 3.4;
       resident.grasp = "front";
-      q.pX = mix(26, 9 + s, up);
-      q.pY = mix(-9, -35 + squeeze, up);
-      q.pA = mix(-0.2, -1.15 + s * 0.02, up);
-      q.fnX = mix(20, 17 + s - squeeze * 2, up);
-      q.fnY = mix(-6, -28, up);
-      q.ffX = mix(26, s + squeeze * 2, up);
-      q.ffY = mix(-5, -27, up);
-      q.bow = 0.3;
-      q.wrist = 0;
-      q.hipX += s * 0.3;
-      q.chestX += s * 0.8;
-      q.chestY += squeeze * 1.5;
-      q.headX = -8 + s;
-      q.headY += 4 + squeeze * 2;
-      q.roll = (0.2 + squeeze * 0.04) * dir;
-      q.yaw = 0.16 * dir;
-      q.sy = 1 - squeeze * 0.025;
+      q.pX = mix(24, x, up);
+      q.pY = mix(-10, -32 - squeeze * 2.5 + abs(s) * 1.2, up);
+      q.pA = mix(-0.2, -1.12 + s * 0.16, up);
+      q.fnX = mix(18, x - 5 + squeeze * 2, up);
+      q.fnY = mix(-7, -22 - squeeze * 2, up);
+      q.ffX = mix(26, x + 6 - squeeze * 2, up);
+      q.ffY = mix(-7, -26 - squeeze * 2, up);
+      q.wrist = 0.2;
+      q.hipX += s * 1.2;
+      q.chestX += s * 3.2;
+      q.chestY += squeeze * 2;
+      q.headX = mix(6, -5 + s * 4.4 + squeeze * 2.5, up);
+      q.headY += mix(9, 1 + squeeze * 3 + rub - lick * 2, up);
+      q.roll = (0.2 + s * 0.1 + squeeze * 0.08 + rub * 0.03) * dir;
+      q.yaw = mix(0.3, 0.2, up) * dir;
+      q.pitch = mix(-0.34, -0.06 - lick * 0.12, up);
+      q.sy = 1 - squeeze * 0.035;
       q.fore = 2;
-      if (t < 0.55) {
+      q.wave = 0.5;
+      q.fan = 0.3 + squeeze * 0.5;
+      if (t < 0.6 || over > 0.3) {
         q.open = 1;
         q.happy = 0;
         q.gazeY = -1;
-        q.pitch = -0.34;
         q.awe = 0.35;
         q.pupil = 1.05;
         q.lid = 0;
       } // him
-      q.tongue = wash * 0.7;
+      q.tongue = lick * 0.7;
       break;
     }
     case "yawn": {

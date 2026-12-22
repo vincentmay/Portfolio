@@ -232,7 +232,7 @@ export function retrieve(home: Household, m: Resident) {
 export function playFishy(home: Household, kind?: string): boolean {
   if (kind) return fishyGame(home, kind);
   if (!home.bag.length)
-    home.bag = ["hug", "kick", "lift", "brood", "patter", "parade", "miss", "toss", "duel"].sort(
+    home.bag = ["hug", "kick", "brood", "patter", "parade", "miss", "toss", "duel"].sort(
       () => random() - 0.5,
     );
   const i = home.bag.findIndex((k) => fishyGame(home, k));
@@ -372,17 +372,6 @@ export function grabFishy(home: Household, c: Resident, how: Act) {
   takeFishy(home, c);
   const d = c.cat.facing;
   switch (how) {
-    case "lift":
-      home.fx.shine(c.x, c.y - 112 * s, s);
-      if (c.other.visible && !c.other.busy && !c.other.asleep) {
-        c.other.face(c.x - c.other.x);
-        c.other.perk = 3;
-        c.other.emote("wow");
-      }
-      return c.do("lift", 3.2, () => {
-        c.emote("heart");
-        c.do("hug", 3.4, () => c.do("loaf", between(5, 8)));
-      });
     case "kick":
       return c.do("kick", between(3.6, 5), () => {
         // one kick too many. what goes up
@@ -499,12 +488,12 @@ export function toss(home: Household, m: Resident): boolean {
                 m.emote("what");
                 return m.do("shake", 0.9, () => m.do("front", 2));
               }
-              return grabFishy(home, m, random() < 0.5 ? "lift" : "hug");
+              return grabFishy(home, m, "hug");
             } // got him. or he got her
             if (toy.mode === "fly" && n++ < 120) return m.do("await", 0.03, wait);
             if (
               toy.mode !== "lie" ||
-              !reachFor(home, m, () => grabFishy(home, m, random() < 0.5 ? "hug" : "lift"), true)
+              !reachFor(home, m, () => grabFishy(home, m, "hug"), true)
             )
               m.do("front", 2);
           };

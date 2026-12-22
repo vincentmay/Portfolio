@@ -109,7 +109,6 @@ const groups: [string, Entry[]][] = [
     [
       game("hug", "hug", "Sitting up, rocking him, washing his head"),
       game("kick", "kick", "On her back, belly trap, all four on him"),
-      game("lift", "lift", "Behold, then a hug"),
       game("brood", "brood", "Walks over him, sits down on him, very innocent, gets up and checks"),
       game("patter", "patter", "Both paws fast, smack, after him"),
       game("parade", "parade", "Round of honour with him in her mouth"),

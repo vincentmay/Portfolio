@@ -339,7 +339,7 @@ export class Cat {
       },
       across: V3 = [cos(phi), 0, -sin(phi)];
     clay.warp = undefined;
-    // what her body can be in front of: her face, and him
+    // what the rest of her can be in front of: her face, and him
     let held: Cut | undefined;
     if (this.prop === "front") {
       const [u, v] = [cos(p.pA) * dir, sin(p.pA)],
@@ -372,7 +372,7 @@ export class Cat {
     shoot(rest, { behind: cuts.skull });
     if (held) {
       hold();
-      shoot([all], { behind: held });
+      shoot(cuts.legs, { behind: held }); // her arms go round him; her chin does not go over him
     }
     if (p.hum > 0.4) {
       const [x] = seen(bones.hip, phi);

@@ -68,7 +68,7 @@ export function handed(resident: Resident, vx: number, vy: number): boolean {
     resident.errand = () => {
       resident.face(toy.x - resident.x);
       if (toy.mode !== "lie") resident.do("front", 2);
-      else if (resident.marla) grabFishy(world, resident, random() < 0.5 ? "hug" : "lift");
+      else if (resident.marla) grabFishy(world, resident, "hug");
       else playPatter(world, resident, 1);
     };
     return true;

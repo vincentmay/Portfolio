@@ -165,7 +165,7 @@ const wall: [string, Tile[]][] = [
       act("flop", 7, { name: "flop, dressed", work: true }),
     ],
   ],
-  ["Fishy", ["hug", "kick", "lift", "brood", "patter", "parade", "miss", "toss", "duel"].map(game)],
+  ["Fishy", ["hug", "kick", "brood", "patter", "parade", "miss", "toss", "duel"].map(game)],
   ["The two of them", ["boop", "wash", "nap", "surprise", "tail"].map((n) => pair(n))],
   ["All round", (["stand", "sit", "crouch", "loaf", "sleep", "flop", "big", "rear"] as Act[]).map(turns)],
 ];

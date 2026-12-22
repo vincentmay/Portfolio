@@ -123,35 +123,6 @@ export class Fx {
       ),
     );
   }
-  /** Rays, for something very important. */
-  shine(x: number, y: number, size: number) {
-    if (this.calm()) return;
-    const rays = Array.from({ length: 11 }, (_, i) => {
-      const a = -PI * (i / 10),
-        l = i % 2 ? 46 : 62;
-      return `M${(cos(a) * 34).toFixed(1)} ${(sin(a) * 34).toFixed(1)}L${(cos(a) * l).toFixed(1)} ${(sin(a) * l).toFixed(1)}`;
-    }).join("");
-    const el = sprite(
-      this.layer,
-      x,
-      y,
-      130 * size,
-      `<path d="${rays}" fill="none" stroke="${this.look.ginger}" stroke-width="3.4" stroke-linecap="round"/>`,
-    );
-    gone(
-      el,
-      el.animate(
-        [
-          { transform: "scale(.4)", opacity: 0 },
-          { transform: "scale(1.06)", opacity: 1, offset: 0.16 },
-          { transform: "scale(.96)", opacity: 1, offset: 0.4 },
-          { transform: "scale(1.06)", opacity: 1, offset: 0.65 },
-          { transform: "scale(1.1)", opacity: 0 },
-        ],
-        { duration: 2900, delay: 380, fill: "backwards", easing: "ease-in-out" },
-      ),
-    );
-  }
   /**
    * Somebody measured the loaf: a pencil box round all of her below the ears, from her back (or
    * the tip of her tail) to her chest (or her paws), and its width over its height. Paws and tail
