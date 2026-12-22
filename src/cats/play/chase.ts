@@ -242,6 +242,9 @@ export function zoomies(home: Household): boolean {
     if (!run.on) return;
     const s = runner.spot,
       d = sign(chaser.x - s.x) || 1;
+    // she has stopped for something else, or hangs off a letter: that was the last lap
+    if (runner.mode === "ground" && !["run", "crouch", "rev", "wiggle"].includes(runner.act)) return finale();
+    if (chaser.perch === runner.perch && abs(s.x - chaser.x) < 170 * z) return chaser.do("crouch", 0.4, chase);
     if (
       !goTo(chaser, s.x + d * 140 * z, s.y, true, () => {
         skid(home, chaser);

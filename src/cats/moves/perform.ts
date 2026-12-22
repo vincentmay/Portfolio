@@ -8,6 +8,7 @@ import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
 import { faceOf, patterSteps, ringing } from "../acts";
 import { clawMarks } from "../play/star";
+import { dip } from "../ledges";
 
 const { hypot, max, atan2, min, sin, PI, sign, abs } = Math;
 
@@ -1022,14 +1023,12 @@ export function perform(resident: Resident, q: Pose) {
       }
       if (n === resident.pulls || t < 0.5 || resident.mode !== "ground") break;
       resident.pulls = n;
-      if (!up)
-        clawMarks(
-          world,
-          resident.x + dir * (44 + (n % 3) * 4) * size,
-          resident.y + 7 * size,
-          dir * 0.1 + PI / 2,
-          size * 0.62,
-        );
+      if (!up) {
+        const out = dir * (44 + (n % 3) * 4) * size,
+          { perch, along } = resident,
+          drop = perch ? dip(perch, along + out) - dip(perch, along) : 0;
+        clawMarks(world, resident.x + out, resident.y + drop + 7 * size, dir * 0.1 + PI / 2, size * 0.62);
+      }
       else if (resident.post)
         clawMarks(
           world,

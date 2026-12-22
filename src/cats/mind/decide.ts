@@ -451,11 +451,9 @@ export function decide(home: Household, cat: Resident) {
   if (cat.cat.carrying) return putDown(home, () => decide(home, cat), cat);
   if (cat.act === "sleep" || cat.act === "nap") return cat.bigStretch(); // nobody gets up without one
   if (kindOf(cat.perch) === "project" && roofed(home, cat.perch) && begin(home, cat, "move")) return; // there is no spot on it that does not hide the caption
-  if (kindOf(cat.perch) === "project") {
-    const spot = clear(cat.perch, cat.along, cat.size);
-    if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)
-      return walk(cat, spot, "walk", () => decide(home, cat)); // out from under the caption first
-  }
+  const spot = clear(cat.perch, cat.along, cat.size);
+  if (spot !== undefined && abs(spot - cat.along) > 20 * cat.size)
+    return walk(cat, spot, "walk", () => decide(home, cat)); // out from under the caption, or from behind the sign, first
   if (
     cat === home.manuka &&
     home.still < 4 &&

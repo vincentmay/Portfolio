@@ -210,13 +210,16 @@ export function clear(el: HTMLElement, along: number, size: number): number | un
   const k = kindOf(el);
   if (k !== "project" && k !== "ground") return along;
   const l = ledge(el),
+    x = l.left - view.x,
     near =
       k === "project"
         ? words(el, size)
         : [...document.querySelectorAll("#go,#post")]
             .map((e) => e.getBoundingClientRect())
-            .filter((b) => b.bottom + view.y > l.y - 200 * size && b.top + view.y < l.y + 20), // not in front of the signs
-    x = l.left - view.x,
+            .filter((b) => {
+              const y = l.y + dip(el, b.left + b.width / 2 - x) - view.y;
+              return b.bottom > y - 200 * size && b.top < y + 20;
+            }), // not behind the signs
     free = (a: number) =>
       !near.some((b) => b.left < x + a + 80 * size && b.right > x + a - 80 * size); // her and her tail
   for (let d = 0; d < l.width; d += 30 * size)
