@@ -450,7 +450,7 @@ export class Household {
   tease?: { m: Resident; n: Resident; next: number; n0: number };
 
   /** Who runs, who runs after her, and for how much longer. */
-  tag?: { a: Resident; b: Resident; t: number; laps: number; back: boolean };
+  tag?: { a: Resident; b: Resident; t: number; laps: number; back: boolean; /** She is jumping over the other one, and then on to there. */ over?: number };
 
   // ---------------------------------------------------------------- letters, and other things that fall over
   readonly letters = new WeakMap<HTMLElement, HTMLElement[]>();

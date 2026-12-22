@@ -721,7 +721,8 @@ export function perform(resident: Resident, q: Pose) {
       q.roll = (track(t, 0.4, 0, 0.6, 0.1, 0.9, -0.1, 1.1, 0) + (leg - leg2) * 0.14) * dir;
       q.fnX = mix(-19, -7, home);
       q.ffX = mix(19, 7, home);
-      q.fnY = q.ffY = -deep;
+      q.fnY = q.ffY = -max(0, deep - 9); // over the edge, where the two paws holding on to it are drawn
+      if (deep > 9) resident.cat.pose.fnY = resident.cat.pose.ffY = q.fnY; // and they do not come after her
       q.bow = over;
       q.hipY += over * 4;
       q.hipX = shake - (leg - leg2) * 4;

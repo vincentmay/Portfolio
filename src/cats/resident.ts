@@ -540,10 +540,12 @@ export class Resident {
           target = {
             ...gait(this.phase, 1),
             blur: 1,
-            sx: 1.4,
-            sy: 0.8,
-            headX: 42,
-            headY: -47,
+            sx: 1.15, // no more than this, or her head is a seal's
+            sy: 0.93,
+            headX: 40,
+            headY: -49,
+            earL: 1,
+            earR: 1,
             tail: 3.1,
             curl: -0.1,
             hook: 0,

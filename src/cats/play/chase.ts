@@ -100,6 +100,11 @@ export function tagging(home: Household, dt: number) {
   const { a, b } = q,
     s = a.size;
   q.t += dt;
+  if (q.over !== undefined) {
+    if (a.mode === "air" && b.mode === "ground") return;
+    if (a.mode === "ground" && a.perch) race(a, q.over); // down on the other side, and on
+    q.over = undefined;
+  }
   if (
     a.mode !== "ground" ||
     b.mode !== "ground" ||
@@ -154,13 +159,22 @@ export function tagging(home: Household, dt: number) {
     }
   }
   if (a.goal !== undefined && sign(a.goal - a.along) !== d) {
-    if (abs(gap) < 260 * s) {
-      race(b, b.along - d * 4);
+    if (abs(gap) < 290 * s) {
+      const land = b.along - d * 150 * s;
+      if (b.act !== "crouch") {
+        b.goal = undefined;
+        skid(home, b);
+        b.do("crouch", 3);
+      }
       b.face(gap);
       b.struck = 0.2;
+      if (abs(gap) < 170 * s && land > lo - 30 * s && land < hi + 30 * s) {
+        q.over = a.goal;
+        leap(a, a.perch, "crouch", land, true, true, 1.5);
+      }
       return;
     }
-  } // she has turned round and is coming straight at her. let her through, then after her
+  } // she has turned round and is coming straight at her. duck, and over she goes, and then after her
   race(b, clamp(a.along - d * 92 * s, lo, hi));
   if (abs(gap) < 120 * s && q.t > 0.8) b.reachy = 0.2;
   if (q.t > 14) q.laps = -1;
