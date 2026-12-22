@@ -34,6 +34,10 @@ export function isTaken(home: Household, cat: Resident, el: HTMLElement) {
     room = el.dataset.for ? 0 : 60 * s; // the desks stand close together: only the one she sits on is taken
   return (
     roofed(home, el) ||
+    // beside the caption there is room for one
+    (kindOf(el) === "project" &&
+      (cat.other.perch ?? cat.other.flight?.to) === el &&
+      clear(el, o.x - l.left, s, o.x - l.left) === undefined) ||
     (cat.other.mode !== "away" &&
       l.width < 285 * s &&
       abs(o.y - level(el)) < 90 * s &&

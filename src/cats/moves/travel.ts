@@ -103,7 +103,7 @@ export function leap(
     if (abs(spot - taken) < gap)
       spot = taken + gap < l.width - edge ? taken + gap : taken - gap > edge ? taken - gap : spot;
   }
-  if (kind === "project" && !exact) spot = clear(to, spot, resident.size) ?? spot; // not under the caption
+  if (kind === "project" && !exact) spot = freeSpot(resident, to, spot); // not under the caption
   const dx = l.left + spot - resident.x,
     dy = l.y + dip(to, spot) - resident.y;
   const short =
@@ -163,15 +163,22 @@ export function leap(
   else resident.do("wiggle", resident.marla ? 0.62 : 0.5, go);
 }
 
+/** Where the other one sits on it, or is about to. */
+const takenOn = ({ other: o }: Resident, el: HTMLElement) =>
+  (o.perch ?? o.flight?.to) === el ? o.spot.x - ledge(el).left : undefined;
+/** Neither under the caption nor on top of the other one, if there is such a place. */
+const freeSpot = (c: Resident, el: HTMLElement, along: number) =>
+  clear(el, along, c.size, takenOn(c, el)) ?? clear(el, along, c.size) ?? along;
+
 /** Put her somewhere nobody is looking. */
 export function place(resident: Resident, el: HTMLElement) {
   const l = ledge(el),
     edge = min(52 * resident.size, l.width / 2),
-    o = resident.other;
+    taken = takenOn(resident, el);
   let along = between(edge, l.width - edge);
-  if (o.perch === el && abs(o.along - along) < 160 * resident.size)
-    along = o.along > l.width / 2 ? edge : l.width - edge;
-  along = clear(el, along, resident.size) ?? along;
+  if (taken !== undefined && abs(taken - along) < 160 * resident.size)
+    along = taken > l.width / 2 ? edge : l.width - edge;
+  along = freeSpot(resident, el, along);
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;

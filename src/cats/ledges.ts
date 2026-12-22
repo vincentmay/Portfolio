@@ -205,8 +205,8 @@ function words(el: HTMLElement, size: number) {
   return out;
 }
 
-/** The nearest place along a picture where she hides none of the words above it, if there is one. */
-export function clear(el: HTMLElement, along: number, size: number): number | undefined {
+/** The nearest place along a picture where she hides none of the words above it, if there is one. `taken`: the other one sits there. */
+export function clear(el: HTMLElement, along: number, size: number, taken = -1e9): number | undefined {
   const k = kindOf(el);
   if (k !== "project" && k !== "ground") return along;
   const l = ledge(el),
@@ -221,6 +221,7 @@ export function clear(el: HTMLElement, along: number, size: number): number | un
               return b.bottom > y - 200 * size && b.top < y + 20;
             }), // not behind the signs
     free = (a: number) =>
+      abs(a - taken) > 140 * size &&
       !near.some((b) => b.left < x + a + 80 * size && b.right > x + a - 80 * size); // her and her tail
   for (let d = 0; d < l.width; d += 30 * size)
     for (const a of [along + d, along - d])
