@@ -409,16 +409,17 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       }
     } else if (state === "land") {
       // one after the other, whoever has a branch ahead of her, and the rest keep turning above them
-      if (lead && random() < dt * (since > 9 ? 9 : 4)) {
+      if (lead && random() < dt * 6) {
         const b = any(all),
           seat = branch.free((x, y) => {
             const l = hypot(x - b.x, y - b.y);
-            return since > 12 || (l > 120 * unit && l < 360 * unit && (x - b.x) * b.vx > 0.5 * l * abs(b.vx));
+            return since > 10 || (l > 120 * unit && l < 360 * unit && (x - b.x) * b.vx > 0.5 * l * abs(b.vx));
           });
         if (seat >= 0) swoop(b, seat);
-        else if (since > 12) b.leave = b.seen.x > sky.crown.x ? 1 : -1;
+        // the tree is full: the others go and find another one
+        else if (branch.free() < 0) for (const q of all) q.leave ||= b.seen.x > sky.crown.x ? 1 : -1;
       }
-      if (!lead && !birds.some((b) => b.mode === "land")) now("sit", 40, 70);
+      if (!lead && !birds.some((b) => b.mode === "land")) now("sit", 45, 80);
     } else if (late)
       // they come in, or nobody frightened them and one goes and then the others
       burst(sky.crown.x + between(-1, 1) * sky.crown.r, sky.crown.y, 0.35);
@@ -475,10 +476,13 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
 
   return {
     fit,
-    /** A cat moved at (x, y), in the hill's coordinates. Sitting birds nearby leave. */
+    /**
+     * A cat moved at (x, y), in the hill's coordinates. The birds near her change branches, and if
+     * she gets among them they all leave.
+     */
     cat(x: number, y: number) {
       branch.notice(x, y, true);
-      if (birds.some((b) => b.mode === "sit" && !b.off && hypot(b.x - x, b.y - y) < 100 * unit)) burst(x, y);
+      if (birds.some((b) => b.mode === "sit" && !b.off && hypot(b.x - x, b.y - y) < 52 * unit)) burst(x, y);
     },
     /**
      * Something for a cat at (x, y) to look at: the middle of the flock while it flies, or the

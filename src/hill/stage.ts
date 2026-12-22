@@ -1,10 +1,11 @@
 /**
  * A canvas of their own for the birds and for the fish, over the drawing they live in. Nothing
  * runs while it is off screen, and time passes at its own pace however far apart the frames are.
+ * A slow device draws less often, so that the page and the cats still get their turn.
  */
 import { Pencil } from "../cats/rig/pencil";
 import { PAPER } from "./doodle";
-import { hypot, min } from "./maths";
+import { hypot, max, min } from "./maths";
 
 type Show = {
   /** Milliseconds from one drawing to the next. */
@@ -24,6 +25,8 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
   let seen = false,
     running = false,
     last = 0,
+    /** Milliseconds one drawing takes here, more or less. */
+    took = 0,
     clock = 0,
     px = 0,
     py = 0;
@@ -44,14 +47,17 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       running = seen && !signal.aborted;
       if (!running) return;
       requestAnimationFrame(frame);
-      if (now - last < show.every()) return;
+      // seven eighths of the time are for everybody else
+      if (now - last < max(show.every(), took * 8)) return;
       // in steps short enough to steer by
       const dt = min(0.2, (now - last) / 1000),
         n = (dt / 0.034 + 1) | 0;
       last = now;
       clock += dt;
+      const began = performance.now();
       for (let i = 0; i < n; i++) show.step(dt / n);
       paint();
+      took += (min(20, performance.now() - began) - took) * 0.1;
     },
     on = {
       c,

@@ -247,9 +247,9 @@ export function roost(tree: {
       if (b.wary > 0) b.wary = 0;
       return false;
     }
-    const near = l < 46 * tree.unit();
     // too close: off to another branch
-    if (who.hand && near && random() < dt * 7 && away(b, who.x, who.y, 90 * tree.unit(), 1e4)) return false;
+    const reach = (who.hand ? 46 : 100) * tree.unit();
+    if (l < reach && who.moved < 0.6 && random() < dt * 7 && away(b, who.x, who.y, reach * 1.9, 1e4)) return false;
     if (!b.wary && (who.moved < 0.4 ? random() < dt * 6 : random() < dt / 9))
       b.wary = who.moved < 0.4 ? between(1.6, 5) : between(0.8, 2);
     // seen enough
