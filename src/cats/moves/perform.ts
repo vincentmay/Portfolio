@@ -1429,7 +1429,14 @@ export function perform(resident: Resident, q: Pose) {
       if (hiss > 0.45 && resident.pulls !== -3) {
         resident.pulls = -3;
         const [k, say] = marla ? [0.7, "mip"] : [1, "hsss"]; // she did try
-        world.fx.bzz(resident.x + dir * 86 * size, resident.y - 44 * size, size * k, say); // in front of her mouth, under the "!"
+        const o = resident.other,
+          near = o.visible && (o.x - resident.x) * dir > 0 && abs(o.x - resident.x) < 170 * size; // not all over her sister's face
+        world.fx.bzz(
+          resident.x + dir * (near ? 20 : 86) * size,
+          resident.y - (near ? 104 : 44) * size,
+          size * k,
+          say,
+        ); // in front of her mouth, under the "!"
       }
       break;
     }

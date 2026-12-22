@@ -118,10 +118,10 @@ export function skeleton(cat: Cat): Bones {
     phi = mix(from, mix(PI / 2, m < 0 ? (3 * PI) / 2 : -PI / 2, back), sq);
 
   /** A place given on paper. `x` and `z` are what the paper does not say: how far forwards it is if she faces you, and how far out if she does not. */
-  const lift = (X: number, Y: number, x: number, z: number): V3 => [
+  const lift = (X: number, Y: number, x: number, z: number, across = X): V3 => [
       mix(X, x, sq),
       Y,
-      mix(m * z, mix(-m, m, back) * X, sq),
+      mix(m * z, mix(-m, m, back) * across, sq),
     ],
     /** That depth, for sitting up, hanging from somewhere, and hanging from a branch by her arms. */
     deep = (up: number, hung: number, clings: number) => mix(up, mix(hung, clings, back), over),
@@ -197,22 +197,26 @@ export function skeleton(cat: Cat): Bones {
     const right = near === m > 0,
       side = right ? 1 : -1,
       /** This leg's numbers. With her back to you it is the other way round. */
-      of = (a: number, b: number) => (near ? mix(a, b, back * sq) : mix(b, a, back * sq));
+      of = (a: number, b: number) => (near ? mix(a, b, back * sq) : mix(b, a, back * sq)),
+      { hnX, hfX, fnX, ffX } = cat.other ?? p,
+      hinds = [of(p.hnX, p.hfX), of(hnX, hfX)],
+      fores = [of(p.fnX, p.ffX), of(fnX, ffX)];
+    if (cat.faces) (hinds.reverse(), fores.reverse());
     legs.push(
-      hind(cat, { X: of(p.hnX, p.hfX), Y: of(p.hnY, p.hfY), side, near, right }),
-      fore(cat, { X: of(p.fnX, p.ffX), Y: of(p.fnY, p.ffY), side, near, right }),
+      hind(cat, { X: hinds[0], across: hinds[1], Y: of(p.hnY, p.hfY), side, near, right }),
+      fore(cat, { X: fores[0], across: fores[1], Y: of(p.fnY, p.ffY), side, near, right }),
     );
   }
 
-  type Which = { X: number; Y: number; side: number; near: boolean; right: boolean };
+  type Which = { X: number; across: number; Y: number; side: number; near: boolean; right: boolean };
 
-  function hind(cat: Cat, { X, Y, side, near, right }: Which): Leg {
+  function hind(cat: Cat, { X, across, Y, side, near, right }: Which): Leg {
     const [femur, shin, foot] = LEGS[cat.coat].hind,
       wide = trunk[5].wide,
       root = add(add(add(hip, aft.up, -p.hipR * 0.08), aft.along, -1), aft.out, side * wide * mix(0.52, 0.42, sits)),
       z = mix(mix(wide * 0.62, wide * 0.8, sits), wide * 0.9, tuck),
       at = blend(
-        round4(lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side), right ? 0.6 : 0.1),
+        round4(lift(X, Y, deep(Y < -4 ? 12 : 3, 9, 4), z * m * side, across), right ? 0.6 : 0.1),
         rolling(hip, rolls, X, Y, z * side),
         clamp01(p.lie * 6),
       ),
@@ -247,7 +251,7 @@ export function skeleton(cat: Cat): Bones {
     return { fore: false, near, right, j: [root, knee, hock, ball], toes, top: dorsal(toes, aft), low: moved[1] };
   }
 
-  function fore(cat: Cat, { X, Y, side, near, right }: Which): Leg {
+  function fore(cat: Cat, { X, across, Y, side, near, right }: Which): Leg {
     const [arm, lower, hand] = LEGS[cat.coat].fore,
       rub = near ? clamp01(p.rub) : 0,
       wide = trunk[n - 7].wide,
@@ -256,9 +260,9 @@ export function skeleton(cat: Cat): Bones {
       hangs = clamp01((Y - 2) / 5) * (1 - sq),
       loose = cat.loose[near ? 0 : 1];
     // facing you, a paw up at her face is in front of it
-    const face = sq * clamp01((-Y - 40) / 18) * clamp01((30 - abs(X)) / 8);
+    const face = sq * clamp01((-Y - 40) / 18) * clamp01((30 - abs(across)) / 8);
     let F = blend(
-      round4(lift(X, Y, deep(mix(12, 20, raised) + 15 * face + 7 * hugs, 13, 5), z * m * side), right ? 0 : 0.5),
+      round4(lift(X, Y, deep(mix(12, 20, raised) + 15 * face + 7 * hugs, 13, 5), z * m * side, across), right ? 0 : 0.5),
       rolling(chest, leads, X, Y, z * side),
       clamp01(p.lie * 6),
     );

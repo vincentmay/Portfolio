@@ -531,6 +531,13 @@ export class Cat {
   /** How far each bone of her tail hangs out to her right, how fast that changes, and the heading she had when she last looked. */
   lash: number[] = [];
   lashV: number[] = [];
+  /**
+   * Facing you, a paw's number says how far across her it is; from the side it says how far forwards.
+   * While she turns from one to the other this keeps the number she is turning away from, so her
+   * paws come round with her and do not cut through her on the way. `faces` is what the pose means now.
+   */
+  other?: Record<"fnX" | "ffX" | "hnX" | "hfX", number>;
+  faces = false;
   /** Where her tail is between one thump on the floor and the next, and how hard it has just come down. */
   beat = Math.random() * 9;
   whack = 0;

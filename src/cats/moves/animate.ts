@@ -29,6 +29,11 @@ import { perform } from "./perform";
 
 const { PI, sin, max, min, sign, abs, hypot, random, atan2, cos } = Math;
 
+const paws = ["fnX", "ffX", "hnX", "hfX"] as const;
+/** Where her paws are when she sits, from the side and facing you. */
+const sideways = { fnX: 8, ffX: 17, hnX: 0, hfX: 4 };
+const facing = { fnX: -6.2, ffX: 6.2, hnX: -15.5, hfX: 15.5 };
+
 /** What her tail has to say about it. It usually knows before she does. */
 export function wag(resident: Resident, q: Pose, moving: boolean, mood?: Mood) {
   const t = resident.clock,
@@ -697,7 +702,18 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       hfX: -14,
       tail: 2.2,
     }); // first she stands
-  const over = resident.mode === "ground" && p.lie > 0.02;
+  const over = resident.mode === "ground" && p.lie > 0.02,
+    faces = q.square > 0.5,
+    was = (cat.other ??= { ...(faces ? sideways : facing) });
+  if (faces !== cat.faces) {
+    // a paw's number means something else from now on, and she turns away from the old one
+    cat.faces = faces;
+    for (const k of paws) {
+      [p[k], was[k]] = [was[k], p[k]];
+      resident.pace2[k] = 0;
+    }
+  }
+  if (faces ? p.square > 0.98 : p.square < 0.02) Object.assign(was, faces ? sideways : facing);
   for (const k in q) {
     const key = k as keyof Pose,
       aim = key === "yaw" || key === "pitch" || key === "roll";
