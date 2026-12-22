@@ -418,7 +418,11 @@ export function perform(resident: Resident, q: Pose) {
       // Marla's back legs have decided. it takes her front legs a moment to hear about it
       const w = min(1, t / 0.5),
         news = marla ? clamp01((t - 0.6) / 0.35) : w,
-        fast = w > 0.8;
+        fast = w > 0.8,
+        // down first, and then her legs take over and she hangs in the air above them
+        up = ease((t - 0.36) / 0.14),
+        front = up * ease(news * 1.4 - 0.4),
+        rattle = up * (0.8 + min(1.2, t));
       resident.phase += resident.tick * mix(1.2, 5.5, w * w);
       const g = gait(resident.phase, mix(0.5, 1, w));
       for (const k of ["hnX", "hnY", "hfX", "hfY"] as const) q[k] = g[k]!;
@@ -426,10 +430,10 @@ export function perform(resident: Resident, q: Pose) {
       q.blur = fast ? (news > 0.8 ? 2 : 1) : 0;
       q.hipX = mix(-20, -27, w);
       q.chestX = mix(17, 12, w);
-      q.hipY = mix(-33, -27, w) + (fast ? sin(t * 70) * 1.1 : 0);
-      q.chestY = mix(-35, -30, w) + (fast ? sin(t * 63) * 1.1 : 0);
-      q.headX = mix(30, 27, w);
-      q.headY = mix(-58, -49, w);
+      q.hipY = mix(-33, -26, ease(t / 0.3)) - up * (marla ? 14 : 17) + sin(t * 70) * rattle;
+      q.chestY = mix(-35, -29, ease(t / 0.3)) - up * 5 - front * (marla ? 8 : 11) + sin(t * 63) * rattle;
+      q.headX = mix(30, 27, w) + up * 5;
+      q.headY = mix(-58, -48, ease(t / 0.3)) - up * 5 - front * 8 + sin(t * 63 - 0.8) * rattle * 0.7;
       q.pupil = 1;
       q.lock = marla ? news : w;
       if (marla && news < 1) {
@@ -442,10 +446,15 @@ export function perform(resident: Resident, q: Pose) {
       q.wave = 0.7;
       q.sx = 1 + w * 0.05;
       q.sy = 1 - w * 0.05;
-      const n = Math.floor(t / 0.09);
+      // a little dust, and then a lot of it, and when she is gone most of all
+      const off = resident.until - t < 0.05,
+        n = off ? 99 : Math.floor(t / 0.075);
       if (fast && n !== resident.pulls) {
         resident.pulls = n;
-        world.fx.puff(resident.x - dir * 38 * size, resident.y, size * 0.6, dir);
+        const k = clamp01((t - 0.4) / 0.6);
+        world.fx.puff(resident.x - dir * (36 + k * 14) * size, resident.y, size * (0.65 + k * 0.75), dir);
+        if (off)
+          for (const d of [8, 34]) world.fx.puff(resident.x - dir * d * size, resident.y - 4 * size, size * 1.3, dir);
       }
       break;
     }

@@ -50,7 +50,7 @@ export class Fx {
           x + (dir ? dx * 0.3 : side * between(26, 38) * size), // out from under her on both sides, not over her
           y - r * 0.6,
           r * 2.6,
-          `<path d="${blob(r)}" fill="${paper}" stroke="${lead}" stroke-width="1.6" stroke-linejoin="round"/>`,
+          `<g fill="${paper}" stroke="${lead}" stroke-linecap="round" stroke-linejoin="round"><path d="${billow(r)}" stroke-width="1.5"/>${i % 2 ? `<path d="M${(-r * 0.34).toFixed(1)} ${(r * 0.1).toFixed(1)}a${(r * 0.34).toFixed(1)} ${(r * 0.32).toFixed(1)} 0 0 1 ${(r * 0.56).toFixed(1)} ${(-r * 0.16).toFixed(1)}" fill="none" stroke-width="1" opacity=".6"/>` : ""}</g>`,
         );
       if (!over) this.layer.prepend(el);
       gone(
@@ -598,6 +598,25 @@ function blob(r: number) {
       x = cos(a) * q,
       y = sin(a) * q * 0.8;
     d += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d + "Z";
+}
+
+/** A ball of dust: a handful of round bulges, none of them like the next. */
+function billow(r: number) {
+  const n = r > 9 ? 6 : r > 6 ? 5 : 4,
+    turn = random() * 6,
+    p = Array.from({ length: n }, (_, i) => {
+      const a = turn + ((i + between(-0.16, 0.16)) / n) * PI * 2,
+        q = r * between(0.66, 0.86);
+      return [cos(a) * q, sin(a) * q * 0.84];
+    });
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 1; i <= n; i++) {
+    const [x, y] = p[i % n],
+      [u, v] = p[i - 1],
+      k = (hypot(x - u, y - v) * between(0.54, 0.62)).toFixed(1);
+    d += `A${k} ${k} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
   }
   return d + "Z";
 }

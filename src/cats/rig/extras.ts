@@ -248,7 +248,7 @@ export function drawBubble(cat: Cat, k: Pencil) {
   c.restore();
 }
 
-/** A few quick strokes round legs that go too fast to be drawn one at a time. */
+/** Legs that go too fast to be drawn one at a time: whoever tries ends up with a wheel, gone round and round with the pencil. */
 export function wheels(cat: Cat, k: Pencil, phi: number) {
   const { pose: p, look } = cat,
     c = k.c,
@@ -257,11 +257,31 @@ export function wheels(cat: Cat, k: Pencil, phi: number) {
     [p.hipX - 2, 15, p.hipY + p.hipR],
     [p.chestX + 6, 14, p.chestY + p.chestR],
   ].slice(0, p.blur > 1.5 ? 2 : 1)) {
-    const y = min(-r + 1, belly + r - 2);
+    const y = min(-r + 1, belly + r - 2),
+      high = belly < -20;
     c.save();
     c.scale(cos(phi), 1);
     c.strokeStyle = look.lead;
     c.lineCap = "round";
+    if (high) {
+      // standing still at full speed there is time to see all of it
+      const from = -t * 27;
+      k.seed(Math.floor(t * 24) + 1);
+      for (const [n, wide] of [
+        [2.3, 1.18],
+        [1.5, 0.86],
+      ])
+        k.line(
+          Array.from({ length: 40 }, (_, i): Pt => {
+            const a = from * (wide > 1 ? 1 : 1.3) + (i / 39) * n * PI * 2,
+              q = r * wide * (1 + 0.07 * sin(a * 2.7 + from));
+            return [x + cos(a) * q * 1.3, min(0.5, y + sin(a) * q)];
+          }),
+          1.1,
+          look.lead,
+          { passes: 1, wobble: 0.6, alpha: 0.62 },
+        );
+    }
     for (let i = 0; i < 3; i++) {
       const a = -t * 34 + i * 2.1 + x,
         q = r * (1.05 + i * 0.12);
