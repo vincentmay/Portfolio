@@ -342,11 +342,12 @@ export function peek(
   resident.veil = { ...tree, side };
   resident.along = tree.x - l.left - side * 11 * resident.size;
   resident.cat.facing = side;
+  Object.assign(resident.cat.pose, poses.peek, { headX: -12 }); // nothing of her shows yet
   snap(resident);
   resident.do("peek", 3.5, () => {
     if (resident.veil) resident.veil.out = true;
     const x = resident.veil?.x ?? tree.x; // the window may have changed size since
-    walk(resident, x - ledge(on).left + side * between(135, 190) * resident.size, "walk", then);
+    walk(resident, x - ledge(on).left + side * (tree.half + between(130, 185) * resident.size), "walk", then); // tail and all
   });
 }
 
@@ -369,7 +370,8 @@ export function hide(resident: Resident) {
   walk(resident, at + s * gap, "walk", () => {
     const now = resident.world.tree() ?? tree; // the window may have changed size since
     resident.veil = { ...now, side: s };
-    walk(resident, now.x - ledge(on).left - s * 82 * resident.size, "sneak", () => {
+    // as far as it takes for the last of her tail to be behind it too
+    walk(resident, now.x - ledge(on).left - s * 140 * resident.size, "sneak", () => {
       const side = random() < 0.65 ? -s : s;
       resident.do("front", between(0.8, 1.6), () =>
         peek(resident, on, side, () => {

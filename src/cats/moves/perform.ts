@@ -837,7 +837,7 @@ export function perform(resident: Resident, q: Pose) {
     case "peek": {
       // one eye. gone. both eyes. oh, it is you
       const how = Math.floor(resident.variant * 4),
-        one = ease((t - 0.4) / 0.35) * (1 - ease((t - 1.5) / 0.13)),
+        one = ease((t - 0.4) / 0.35) * (1 - ease((t - 1.45) / 0.22)),
         all = ease((t - 2) / (how === 3 ? 0.09 : 0.24)),
         o = one * 27 + all * 43;
       if (how === 1) {

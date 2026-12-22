@@ -6,7 +6,7 @@ import { brisk, still } from "../acts";
 import { kindOf, ledge, under } from "../ledges";
 import { drawBrawl } from "../rig/extras";
 
-const { abs, min } = Math;
+const { abs, max, min } = Math;
 
 /** Whatever the landscape covers is gone, down to the last twig. Between two lines, or everywhere. */
 export function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
@@ -144,5 +144,11 @@ export function drawResident(resident: Resident, dt: number) {
   ctx.restore();
   if (v) carve(resident, ctx, v.x - v.half * 2, v.x + v.half * 2);
   if (over && resident.sink < 0.75) resident.cat.clutch(ctx);
-  if (v?.out && (resident.x - v.x) * v.side > 80 * size) resident.veil = undefined;
+  // the trunk stays in front of her until the last of her tail is out from behind it
+  if (v?.out) {
+    const past = (resident.x - v.x) * v.side,
+      reach = max(...(resident.cat.laid?.line.map(([x]) => abs(x)) ?? [0])) + 14;
+    if (past > v.half + reach * size || (past > 80 * size && !resident.moving && resident.since > 1))
+      resident.veil = undefined;
+  }
 }
