@@ -32,6 +32,7 @@ import type { Star } from "../hill/star";
 import { between, clamp } from "./motion";
 import { calm } from "./device";
 import { decide, direct, settle, startle } from "./mind/decide";
+import { inkOf } from "./ink";
 import { inView, kindOf, ledge, ledges, remeasure } from "./ledges";
 import { admire } from "./play/star";
 import { peek, place } from "./moves/travel";
@@ -62,7 +63,7 @@ export type Options = {
  * more, or if this browser has no WebGL 2 to draw them with: then it is a page without cats.
  */
 export async function ready(signal: AbortSignal) {
-  if (!stage().works) return false;
+  if (!(await stage().works())) return false;
   for (const coat of ["calico", "tabby"] as const) await new Cat(coat).prepare(false, signal);
   return !signal.aborted;
 }
@@ -212,6 +213,8 @@ export class Household {
       settle(this.manuka);
     }
     let gear = 30;
+    /** Reading the letters takes a moment, so it is one at a time, before anybody needs them. */
+    const unread = [...this.options.host.querySelectorAll<HTMLElement>(".glyph")].reverse();
     const loop = (now: number) => {
       if (this.options.signal.aborted) return;
       requestAnimationFrame(loop);
@@ -231,6 +234,8 @@ export class Household {
       this.scrolled += dt;
       this.wary -= dt;
       this.star?.update(dt);
+      const g = unread.pop();
+      if (g) inkOf(g);
       if (!met && (calm.matches || now - begun > delay)) {
         met = true;
         if (marla && !calm.matches && inView(marla)) peek(this.marla, marla, -1);

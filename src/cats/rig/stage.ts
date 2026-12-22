@@ -76,6 +76,8 @@ class Stage {
   private readonly canvas = document.createElement("canvas");
   private gl?: WebGL2RenderingContext | null;
   private at: Record<string, WebGLUniformLocation | null> = {};
+  /** Still being compiled. Asking how it went makes the page wait for it. */
+  private program?: WebGLProgram;
   private coats = new Map<HTMLCanvasElement, WebGLTexture>();
   /** What the graphics card already has: she is drawn two or three times for one picture. */
   private sent: { clay?: Clay; stamp: number } = { stamp: 0 };
@@ -91,23 +93,38 @@ class Stage {
         premultipliedAlpha: true,
       }));
     if (!gl) return gl;
-    this.ready(gl);
+    this.compile(gl);
     canvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
     canvas.addEventListener("webglcontextrestored", () => {
       this.coats.clear();
       this.sent.clay = undefined;
-      this.ready(gl);
+      this.compile(gl);
     });
     return gl;
   }
 
-  /** Whether this browser can draw them at all. */
-  get works() {
-    return !!this.open();
+  /** Whether this browser can draw them at all. The page goes on while the graphics card gets ready. */
+  async works() {
+    const gl = this.open(),
+      aside = gl?.getExtension("KHR_parallel_shader_compile");
+    while (
+      gl &&
+      aside &&
+      this.program &&
+      !gl.isContextLost() &&
+      !gl.getProgramParameter(this.program, aside.COMPLETION_STATUS_KHR)
+    )
+      await new Promise((go) => setTimeout(go, 20));
+    return !!gl && this.ready(gl);
   }
 
-  private ready(gl: WebGL2RenderingContext) {
-    const program = gl.createProgram()!;
+  /** The browser took the graphics card away for a moment. */
+  get lost() {
+    return !!this.gl?.isContextLost();
+  }
+
+  private compile(gl: WebGL2RenderingContext) {
+    const program = (this.program = gl.createProgram()!);
     for (const [type, source] of [
       [gl.VERTEX_SHADER, VERTEX],
       [gl.FRAGMENT_SHADER, FRAGMENT],
@@ -119,8 +136,19 @@ class Stage {
     }
     ["p", "n", "t", "e", "r"].forEach((name, i) => gl.bindAttribLocation(program, i, name));
     gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost())
-      throw new Error(gl.getProgramInfoLog(program) ?? "no program");
+  }
+
+  /** Everything is in place to draw with. */
+  private ready(gl: WebGL2RenderingContext) {
+    const { program } = this;
+    if (gl.isContextLost()) return false;
+    if (!program) return true;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      this.gl = null; // the same as a browser that never had any
+      console.warn(gl.getProgramInfoLog(program));
+      return false;
+    }
+    this.program = undefined;
     gl.useProgram(program);
     for (const name of ["V", "A", "B", "W", "C", "S", "K"])
       this.at[name] = gl.getUniformLocation(program, name);
@@ -136,6 +164,7 @@ class Stage {
     gl.enable(gl.CULL_FACE);
     gl.enable(gl.SCISSOR_TEST);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
   }
 
   private texture(gl: WebGL2RenderingContext, coat: HTMLCanvasElement) {
@@ -151,7 +180,7 @@ class Stage {
   /** Draws it onto `ctx`, wherever that is turned and moved to at the moment. */
   draw(ctx: CanvasRenderingContext2D, shot: Shot) {
     const gl = this.open();
-    if (!gl || gl.isContextLost()) return;
+    if (!gl || !this.ready(gl)) return;
     const { clay, phi, above = 0, take, halo, behind, hand, cuts } = shot,
       { data, index } = clay,
       // read once: every look at a DOMMatrix is a call into the browser

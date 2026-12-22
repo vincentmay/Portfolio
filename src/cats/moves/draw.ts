@@ -5,6 +5,7 @@ import { calm, small } from "../device";
 import { brisk, still } from "../acts";
 import { kindOf, ledge, under } from "../ledges";
 import { drawBrawl } from "../rig/extras";
+import { stage } from "../rig/stage";
 
 const { abs, max, min } = Math;
 
@@ -90,7 +91,7 @@ export function drawResident(resident: Resident, dt: number) {
             : small
               ? 12
               : 18);
-  if (resident.frame < 1) return;
+  if (resident.frame < 1 || stage().lost) return; // the last picture of her stays
   resident.frame %= 1;
   const oy = min(OY, BOX - 26 - cat.below);
   if (oy !== resident.oy) {

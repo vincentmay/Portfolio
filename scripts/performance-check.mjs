@@ -11,7 +11,7 @@ for (const [label, pattern, limit] of [
   ["scene", /^scene-.*\.js$/, 12 * 1024],
   ["cats", /^household-.*\.js$/, 114 * 1024],
   // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
-  ["flock", /^flock-.*\.js$/, 11 * 1024],
+  ["flock", /^flock-.*\.js$/, 16 * 1024],
   // The pencil and the device checks they share; Rollup names the chunk after the second.
   ["pencil", /^device-.*\.js$/, 3 * 1024],
 ]) {

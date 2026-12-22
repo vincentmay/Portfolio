@@ -76,9 +76,9 @@ export function choosePerch(home: Household, cat: Resident, except?: HTMLElement
         el !== except &&
         kindOf(el) !== "cue" &&
         !(appear && el.dataset.walk !== undefined) &&
-        !isTaken(home, cat, el) &&
+        inView(el, 112 * cat.size) &&
         ledge(el).width > 40 &&
-        inView(el, 112 * cat.size),
+        !isTaken(home, cat, el), // the most work, so it comes last
     )
     .map((el) => ({
       el,
@@ -100,9 +100,9 @@ export function perchAhead(home: Household, cat: Resident) {
       return (
         kindOf(el) !== "cue" &&
         el.dataset.walk === undefined &&
-        !isTaken(home, cat, el) &&
+        (down ? y > h + 100 * cat.size && y < h * 2 : y < -6 && y > -h) &&
         ledge(el).width > 60 &&
-        (down ? y > h + 100 * cat.size && y < h * 2 : y < -6 && y > -h)
+        !isTaken(home, cat, el)
       );
     })
     .map((el) => {
