@@ -66,6 +66,10 @@ const oval = (lon: number, lat: number, x: number, y: number, a: number, b: numb
   return 1 - hypot((u * c + v * s) / a, (v * c - u * s) / b);
 };
 
+/** Every hair at the top of a leg still belongs to her side or her thigh, and further down fewer and fewer do. */
+const rooted = ({ part, s }: Spot, r: Dice): Spot["part"] | undefined =>
+  (part === "fore" || part === "hind") && s < 0.26 + r() * 0.3 ? undefined : part;
+
 type Flame = readonly [a0: number, h0: number, a1: number, h1: number, w: number, thick: number, tint: Colour];
 
 /** Her right side: a ginger collar, a black shoulder that goes on down her leg, brindled ribs, a black saddle and a flame down her thigh. */
@@ -114,7 +118,8 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
   if (plain) r = () => 0.5;
   const { a, h, z, up, right, s, round, lon, lat } = p,
     n = noise(a * 7 + 3, h * 9, right ? 1.5 : 7.5),
-    m = noise(a * 19, h * 23, right ? 3.1 : 9.7) * fine;
+    m = noise(a * 19, h * 23, right ? 3.1 : 9.7) * fine,
+    part = rooted(p, r);
   /** Whether a hair here is one of these: surely inside, now and then near the edge. */
   const is = (d: number, thick = 1) =>
       plain ? thick > 0.75 && d * 2 + n * 0.5 > 0 : d * 2.4 + n * 0.75 + m * 0.8 + (r() - 0.5) * 0.7 > 0 && r() < thick;
@@ -131,12 +136,12 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
     if (s > 0.66 && s < 0.9 && q > 0.42) return "deep";
     return "base";
   }
-  if (p.part === "fore") {
+  if (part === "fore") {
     if (s > 0.86 + noise(round * 9, right ? 1 : 2) * 0.03 + (r() - 0.5) * 0.03) return "white";
     if (!right && s < 0.3 && r() < 0.12) return "deep";
     return r() < 0.05 * fine ? "hint" : "base";
   }
-  if (p.part === "hind") {
+  if (part === "hind") {
     // white foot, a ginger band, and a black heel with a thin ginger edge
     const j = noise(round * 7, right ? 3 : 4) * 0.035 + (r() - 0.5) * 0.04;
     if (s + j > 0.86) return "white";
@@ -167,7 +172,8 @@ export function manuka(p: Spot, r: Dice, fine: number): Colour {
     const d = 0.34 - max(0, up - 0.5) * 0.7;
     return is(d + n * 0.45, 0.88) ? ginger("warm", r, fine) : "base";
   }
-  if (p.part === "trunk" && up < -0.5 + n * 0.12 + (r() - 0.5) * 0.2 && a > 0.02)
+  // and all the way back between her legs, where it is narrower
+  if (p.part === "trunk" && up < -0.5 - clamp01((0.3 - a) * 5) * 0.3 + n * 0.12 + (r() - 0.5) * 0.2 && a > 0.02)
     return r() < 0.16 ? "glow" : "white";
   if (p.part === "trunk" && up > 0.55)
     // between her shoulder blades, and two swirls across her back
@@ -216,7 +222,8 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
   const { a, h, z, up, right, s, round, lon, lat } = p,
     side = right ? 2.3 : 8.1,
     n = noise(a * 5 + 1, h * 6, side),
-    m = noise(a * 15, h * 17, side + 3) * fine;
+    m = noise(a * 15, h * 17, side + 3) * fine,
+    part = rooted(p, r);
   /** What is between the stripes: grey-brown, paler here, rusty there. */
   const ground = (light = 0): Colour => {
       const q = noise(a * 6.8 + 9, h * 8.4, side + 1) * 0.9 + m * 0.3 + (r() - 0.5) * 0.6 * fine;
@@ -237,7 +244,7 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
     if (s > 0.74 + m * 0.05 || band(s * 7.2 + 0.2 + top * 0.05, 0.5 + top * 0.14)) return "dark";
     return top > -0.2 + n * 0.3 || r() < 0.4 ? "back" : ground(0);
   }
-  if (p.part === "fore" || p.part === "hind") {
+  if (part === "fore" || part === "hind") {
     if (s > 0.93) return "paw";
     const outer = 1 - min(1, abs(round) * 1.7); // the back of a leg is paler, the stripes end there
     if (s > 0.16 && band(s * (p.part === "fore" ? 6.4 : 6) + n * 0.12 + abs(round) * 0.45, 0.14 + outer * 0.24)) return "dark";
@@ -261,7 +268,7 @@ export function marla(p: Spot, r: Dice, fine: number): Colour {
   if (up > 0.8 + n * 0.12) return r() < 0.55 - n * 0.5 ? "dark" : r() < 0.2 + n * 0.4 ? "deep" : "back";
   // round her haunch in arcs, down her ribs in broken stripes, each one wide at the top
   const haunch = hypot((a + 0.02) * 0.95, h - 0.42),
-    arcs = p.part === "thigh" || (haunch < 0.36 && a < 0.2);
+    arcs = p.part === "thigh" || p.part === "hind" || (haunch < 0.36 && a < 0.2);
   if (arcs) return band(haunch * 7.4 + n * 0.22 + 0.35, 0.46) ? "dark" : ground();
   const wide = 0.32 + clamp01((h - 0.42) / 0.5) * 0.42 + noise(a * 9, h * 5, side + 6) * 0.14;
   if (band(a * 4.4 + (1 - h) * 0.5 + n * 0.22 + 0.1, wide)) return h > 0.7 || r() < 0.9 ? "dark" : "back";

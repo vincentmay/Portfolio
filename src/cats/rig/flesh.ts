@@ -11,6 +11,7 @@ import {
   blend,
   type Clay,
   cross,
+  dot,
   far,
   mul,
   type Ring,
@@ -118,7 +119,10 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         size = [d * 0.5 + k * 0.38, k * mix(0.6, 0.72, clamp01(p.haunch)), k * 0.38 + 1],
         up = cross(axis, out),
         patch = patches[l.right ? "thighR" : "thighL"],
-        way = mul(out, side);
+        way = mul(out, side),
+        // where her shank goes on from it, seen from the middle of the patch
+        on = sub(blend(b, w, 0.35), middle),
+        go = Math.atan2(dot(on, up), dot(on, axis));
       clay.sheet(
         9,
         25,
@@ -137,7 +141,16 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
           return [patch[0] + patch[2] * u, patch[1] + patch[3] * v];
         },
         way,
-        { patch, id: l.right ? 3 : 4, shade },
+        {
+          patch,
+          id: l.right ? 3 : 4,
+          shade,
+          // it comes out of her hip and goes on into her shank: only her knee has an edge
+          grows: (t, q) => {
+            const turn = (at: number) => Math.cos(q * 2 * PI - at);
+            return (0.2 - t) * 3 + max(0, turn(0) * 4 * t) - max(0, turn(go) * 3 - 1.8);
+          },
+        },
         { loop: true, pole: way },
       );
     }
@@ -165,7 +178,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         floor: floor + l.low,
         shade,
         // folded up, her upper arm would be a ring on her shoulder: an arm only shows from the elbow down
-        grows: (t: number) => (l.fore ? (t - 0.34) / 0.16 : (t - 0.12) / 0.3),
+        grows: (t: number) => (l.fore ? (t - 0.34) / 0.16 : (t - 0.22) / 0.22),
       };
     clay.tube(rings, 12, skin);
     if (l.fore) putOn(cat, clay, "fore", rings, 12, skin);
@@ -187,6 +200,7 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
         patch: patches[l.fore ? (l.right ? "pawFR" : "pawFL") : l.right ? "pawHR" : "pawHL"],
         id: (l.fore ? 9 : 11) + (l.right ? 0 : 1),
         floor: floor + l.low,
+        grows: (t) => t * 4 - 1.4,
       },
       (3.4 + fat * 0.3) * k,
     );
@@ -213,7 +227,11 @@ export function flesh(cat: Cat, bones: Bones, tail: V3[], clay: Clay, floor: num
   if (p.stow < 0.985) {
     const r = girth(cat),
       rings = wrapped(tail.map((q, i) => [q, r[i], 1]), [0, -1, 0.2]);
-    clay.tube(closed(rings), 12, { patch: patches.tail, id: 13 });
+    clay.tube(closed(rings), 12, {
+      patch: patches.tail,
+      id: 13,
+      grows: (t) => (t - 0.1) / 0.08,
+    });
   }
   cuts.tail = [at, start()];
   Object.assign(cuts, head(cat, clay, bones.head, bones.phi));

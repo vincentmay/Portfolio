@@ -45,7 +45,7 @@ export type Skinned = {
   /** How far the ends of the coat are from the ends of the part, 0 to 1 along it. */
   from?: number;
   to?: number;
-  /** How much of the line inside her there is, along the part and round it, both 0 to 1: a limb has no edge where it grows out of her. */
+  /** How far it has grown out of her, along the part and round it, both 0 to 1: at -1 its fur is lost in hers, at 0 it is all its own, and at 1 it has an edge. */
   grows?: (along: number, round: number) => number;
 };
 

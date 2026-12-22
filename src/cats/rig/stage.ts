@@ -24,13 +24,18 @@ q.z+=W.x>0.?m.z*w:0.;
 vec2 o=vec2(A.x*q.x+A.z*q.y+B.x,A.y*q.x+A.w*q.y+B.y);
 gl_Position=vec4(o.x/B.z*2.-1.,1.-o.y/B.w*2.,-q.z/400.,1.);
 u=t;f=m;g=vec4(e.y,s.x*2.3+s.y*2.9+k*9.,e.w,0.);}`,
+  // where a limb grows out of her its fur lies a little deeper, hair by hair: hers and its own run into each other
   FRAGMENT = `#version 300 es
 precision highp float;
+#define DEEP ${(9 / 800).toFixed(5)}
 in vec2 u;in vec4 g;in vec3 f;uniform sampler2D T;uniform vec4 C;uniform vec4 S;uniform vec4 K;out vec4 o;
 float H(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float N(vec2 p){vec2 i=floor(p),q=fract(p);q=q*q*(3.-2.*q);return mix(mix(H(i),H(i+vec2(1,0)),q.x),mix(H(i+vec2(0,1)),H(i+1.),q.x),q.y);}
 void main(){vec3 c=texture(T,u).rgb*g.x;float l=dot(c,vec3(.3,.59,.11));vec2 h=u*vec2(${SHEET.join(".,")}.);
+gl_FragDepth=gl_FragCoord.z;
 if(C.a==0.){
+if(g.z<0.){vec2 y=vec2(h.x*.97+h.y*.2,h.y*.97-h.x*.2);float b=N(y*vec2(.13,.95))*.7+N(y*vec2(.3,2.3)+7.)*.3;
+gl_FragDepth+=DEEP*(1.-smoothstep(b-.1,b+.1,g.z+1.));}
 if(K.x>0.){float d=smoothstep(.42,1.,.5-.5*dot(normalize(f),vec3(-.32,-.82,.47)));
 c*=1.-K.x*.34*smoothstep(1.-d*1.5,1.25-d*1.5,.5+.5*sin((h.x*.85+h.y*1.2)*2.3+N(h*.45)*5.));}
 o=vec4(c,1.);return;}
