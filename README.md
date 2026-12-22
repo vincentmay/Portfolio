@@ -54,7 +54,12 @@ redirect (`public/_redirects`).
   means they only get there on foot and never hang off it.
 - Cats: `src/cats/`. `household.ts` runs the two of them and reads their `data-` attributes
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
-  out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
+  out, `play/` holds the games, and `rig/` is the drawing. There a pose (`poses.ts`) bends a
+  skeleton (`bones.ts`), which carries the flesh (`flesh.ts`, `skull.ts`, `tail.ts`) and the
+  clothes (`outfit.ts`). Each cat's coat is painted once in pencil strokes, after photos of the
+  real one (`coat.ts`, `markings.ts`), and WebGL 2 puts it on her with a drawn outline
+  (`stage.ts`), so what is behind is hidden whichever way she turns. Eyes, nose and mouth are
+  pencil on top (`head.ts`). A browser without WebGL 2 gets the page without the cats.
 - What both share: `src/lib/`.
 - Logos in each case study's "Built with" list: `src/hill/logos.ts`, one-colour paths from
   Simple Icons (CC0), Java from svgl. `brand` in `src/hill/sketch.ts` draws them in pencil. A tool
