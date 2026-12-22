@@ -21,14 +21,12 @@ export type Boid = {
   fy: number;
   /** Seconds until it looks up again. */
   look: number;
-  /** Where the others would have it go. */
-  to: Way;
+  /** Where it would like to go, all things considered. */
+  to: { x: number; y: number; z: number };
 };
-export type Way = { x: number; y: number; z: number };
 export type Rules = {
-  /** How many neighbours it watches. */
+  /** How many neighbours it watches, and the distance it likes. */
   watch: number;
-  /** The distance it likes. */
   apart: number;
   room: number;
   align: number;
@@ -36,7 +34,23 @@ export type Rules = {
   /** How much of the distance away from you counts: seen from the side, somebody straight behind is still in the way. */
   depth: number;
 };
-const { hypot, min, random } = Math;
+const { hypot, min, max, random, atan2, sin, cos, exp } = Math;
+export const clamp = (v: number, a: number) => max(-a, min(a, v)),
+  /** The short way round. */
+  round = (a: number) => atan2(sin(a), cos(a)),
+  /** How much of the way to go in this step, for something that eases at `rate`. */
+  ease = (rate: number) => 1 - exp(-rate),
+  between = (a: number, b: number) => a + random() * (b - a),
+  any = <T>(all: T[]) => all[(random() * all.length) | 0],
+  middle = (all: { x: number; y: number }[]) => {
+    let x = 0,
+      y = 0;
+    for (const p of all) {
+      x += p.x / all.length;
+      y += p.y / all.length;
+    }
+    return { x, y };
+  };
 
 export const boid = (x: number, y: number, z = 0): Boid => ({
   x,
@@ -48,28 +62,30 @@ export const boid = (x: number, y: number, z = 0): Boid => ({
   panic: 0,
   fx: 0,
   fy: 0,
-  look: random() * 0.2,
+  look: 0,
   to: { x: 0, y: 0, z: 0 },
 });
 
 /** `p` looks up. */
-export function heed(p: Boid, all: Boid[], { watch, apart, room, align, cohere, depth }: Rules) {
+export function heed(p: Boid, all: Boid[], { watch, apart, room, align, cohere, depth }: Rules, size: number) {
   const near = all
       .filter((q) => q !== p)
-      .map((q) => ({ q, x: q.x - p.x, y: q.y - p.y, z: (q.z - p.z) * depth, d: 0 }))
-      .map((o) => ((o.d = hypot(o.x, o.y, o.z) || 1), o))
+      .map((q) => {
+        const [x, y, z] = [q.x - p.x, q.y - p.y, (q.z - p.z) * depth];
+        return { q, x, y, z, d: hypot(x, y, z) || 1 };
+      })
       .sort((a, b) => a.d - b.d)
       .slice(0, watch),
-    to = p.to;
-  to.x = to.y = to.z = 0;
-  const n = near.length;
+    n = near.length;
+  p.to = { x: 0, y: 0, z: 0 };
   for (const { q, x, y, z, d } of near) {
     const v = (hypot(q.vx, q.vy, q.vz) || 1) * n,
+      l = d / apart / size,
       // too close: away from it. Too far: towards it, and more so the further it is
-      pull = d < apart ? -room * (1 - d / apart) ** 2 : (min(1, d / apart - 1) * cohere) / n;
-    to.x += (q.vx / v) * align + (x / d) * pull;
-    to.y += (q.vy / v) * align + (y / d) * pull;
-    to.z += (q.vz / v) * align + (z / d) * pull;
+      pull = (l < 1 ? -room * (1 - l) ** 2 : (min(1, l - 1) * cohere) / n) / d;
+    p.to.x += (q.vx / v) * align + x * pull;
+    p.to.y += (q.vy / v) * align + y * pull;
+    p.to.z += (q.vz / v) * align + z * pull;
     if (q.panic * 0.88 > p.panic + 0.05) {
       p.panic = q.panic * 0.88;
       p.fx = q.fx;
@@ -77,15 +93,20 @@ export function heed(p: Boid, all: Boid[], { watch, apart, room, align, cohere, 
     }
   }
 }
+/** Rather not near (x, y), the less so the further away. Seen from `ahead`, where it will be in a moment. */
+export function shun(p: Boid, x: number, y: number, reach: number, force: number, ahead = p) {
+  const dx = ahead.x - x,
+    dy = ahead.y - y,
+    l = hypot(dx, dy) || 1,
+    push = (force * max(0, 1.1 - l / reach)) / l;
+  p.to.x += dx * push;
+  p.to.y += dy * push;
+}
 
 /** Frighten everything within `reach` of (x, y). */
 export function startle(all: Boid[], x: number, y: number, reach: number, strength = 1) {
   for (const p of all) {
     const k = strength * (1 - (hypot(p.x - x, p.y - y) / reach) * 0.5);
-    if (k < strength * 0.5 || k <= p.panic) continue;
-    p.panic = min(1, k);
-    p.fx = x;
-    p.fy = y;
-    p.look = 0;
+    if (k > strength * 0.5 && k > p.panic) Object.assign(p, { panic: k, fx: x, fy: y, look: 0 });
   }
 }

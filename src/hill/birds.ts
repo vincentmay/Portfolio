@@ -4,10 +4,9 @@
  * thought of in the round and drawn afresh for every frame, so she can bank, climb, turn away
  * from you and spread herself to land, and she never has to flip from one drawing to another.
  */
-import { grain, poly, type Pencil, type Pt } from "../cats/rig/pencil";
+import type { Pencil, Pt } from "../cats/rig/pencil";
+import { blot, dot, PAPER, stroke } from "./doodle";
 
-export const LEAD = "#14120f",
-  PAPER = "#e7e5dc";
 const { sin, cos, max, min, hypot } = Math;
 /** You look up at them a little, so the wings always show. */
 export const [LIFT, SINK] = [cos(0.55), sin(0.55)];
@@ -38,36 +37,6 @@ export type Perch = {
   tail: number;
   open: number;
 };
-
-let lead: CanvasPattern | undefined;
-/** Soft lead: black with the paper's tooth in it. */
-const soft = () => {
-  if (lead) return lead;
-  const q = document.createElement("canvas"),
-    x = q.getContext("2d")!;
-  q.width = q.height = 192;
-  x.fillStyle = LEAD;
-  x.fillRect(0, 0, 192, 192);
-  x.globalAlpha = 0.2;
-  x.drawImage(grain(PAPER), 0, 0);
-  return (lead = x.createPattern(q, "repeat")!);
-};
-/** Pressed hard: filled in, then gone over once so the edge is not too clean. */
-const blot = (k: Pencil, pts: Pt[], alpha = 1) => {
-  const c = k.c;
-  c.globalAlpha = k.fade * alpha;
-  c.fillStyle = soft();
-  c.fill(poly(pts));
-  k.line(pts, 1.2, LEAD, { closed: true, passes: 1, wobble: 0.55, alpha });
-};
-const dot = (k: Pencil, x: number, y: number, r: number, color = LEAD) => {
-  k.c.fillStyle = color;
-  k.c.beginPath();
-  k.c.arc(x, y, r, 0, 7);
-  k.c.fill();
-};
-const tick = (k: Pencil, a: Pt, b: Pt, w = 1.1) =>
-  k.line([a, b], w, LEAD, { passes: 1, wobble: 0.2 });
 
 export function flying(k: Pencil, b: Air) {
   const [cy, sy, cp, sp, cr, sr] = [cos(b.yaw), sin(b.yaw), cos(b.pitch), sin(b.pitch), cos(b.roll), sin(b.roll)],
@@ -114,13 +83,12 @@ export function flying(k: Pencil, b: Air) {
   wing(-near, 0.82);
   blot(k, [at(-5, -1.2, 0.3), at(-13, -fan, -b.brake * 3), at(-13, fan, -b.brake * 3), at(-5, 1.2, 0.3)]);
   if (b.brake > 0.2)
-    for (const s of [-1.3, 1.3]) tick(k, at(-1, s, -2.5), at(-1 + 4 * b.brake, s, -3 - 6 * b.brake), 1);
+    for (const s of [-1.3, 1.3]) stroke(k, [at(-1, s, -2.5), at(-1 + 4 * b.brake, s, -3 - 6 * b.brake)], 1);
   blot(k, [girth(-7.5, 1), girth(-3, 2.9), girth(2, 3.4), girth(6.8, 2.8), girth(6.8, -2.8), girth(2, -3.4), girth(-3, -2.9), girth(-7.5, -1)]);
-  const [hx, hy] = at(7.8, 0, 0.6);
-  dot(k, ...at(1, 0, 0), 3.4);
-  dot(k, hx, hy, 2.8);
+  dot(k, at(1, 0, 0), 3.4);
+  dot(k, at(7.8, 0, 0.6), 2.8);
   blot(k, [at(9.4, -1, 1.1), at(13.8, 0, 0.1), at(9.4, 1, -0.6)]);
-  if (n > 0.5) dot(k, ...at(8.9, near * 1.2, 1.6), 0.7, PAPER);
+  if (n > 0.5) dot(k, at(8.9, near * 1.2, 1.6), 0.7, PAPER);
   wing(near, 1);
 }
 
@@ -133,7 +101,7 @@ export function perched(k: Pencil, p: Perch) {
     hy = y(p.y),
     t = 0.1 - p.tail,
     tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))];
-  for (const x of [-1.4, 1.5]) tick(k, [x * 0.7, y(-4.5)], [x, 0], 1);
+  for (const x of [-1.4, 1.5]) stroke(k, [[x * 0.7, y(-4.5)], [x, 0]], 1);
   // the wings while they are not folded yet, one behind her and one in front
   if (open > 0.05)
     blot(k, [[0, y(-10)], [-3 - 5 * open, y(-11 - 9 * open)], [-6 - 7 * open, y(-9 - 7 * open)], [-4, y(-6)]], 0.8);
@@ -149,7 +117,7 @@ export function perched(k: Pencil, p: Perch) {
     [-2.4 * w, y(-12)],
     [-5 * w, y(-8.4)],
   ]);
-  dot(k, hx, hy, 3.5);
+  dot(k, [hx, hy], 3.5);
   if (open > 0.05)
     blot(k, [[1.5, y(-10)], [-3 - 7 * open, y(-12 - 12 * open)], [-9 - 6 * open, y(-7 - 10 * open)], [-5, y(-5)]]);
   else
@@ -160,5 +128,5 @@ export function perched(k: Pencil, p: Perch) {
       blot(k, [[hx + 2.4 * ahead, hy - 1.3], [hx + 7.6 * ahead * cos(a), hy + 7.6 * sin(a)], [hx + 2.4 * ahead, hy + 1.4]]);
   beak(p.nod - p.gape * 0.35);
   if (p.gape > 0.1) beak(p.nod + p.gape * 0.35);
-  dot(k, hx + 1.3 * ahead, hy - 1, 0.85, PAPER);
+  dot(k, [hx + 1.3 * ahead, hy - 1], 0.85, PAPER);
 }

@@ -3,8 +3,8 @@
  * with a line of scales down her back. Each is drawn along her spine, afresh for every frame, so
  * the whole of her bends: into a turn, and in a wave that grows towards the tail while she swims.
  */
-import { poly, type Pencil, type Pt } from "../cats/rig/pencil";
-import { LEAD, PAPER } from "./birds";
+import type { Pencil, Pt } from "../cats/rig/pencil";
+import { blot, dot, LEAD, PAPER, stroke } from "./doodle";
 
 export const MINNOW = 0,
   KOI = 1,
@@ -65,50 +65,27 @@ export function swimming(k: Pencil, { kind, a, bend, beat, amp }: Swim, alpha: n
     fin = (s: number, f: number): Pt => at(7, s * cos(whip) + f * sin(whip), f * cos(whip) - s * sin(whip)),
     big = dark ? 1 : 1.35,
     tail = [fin(0.5, 0.5), fin(wide * 0.95, -5.5 * big), fin(wide * 0.2, -4.2 * big), fin(-wide * 0.95, -5.8 * big), fin(-0.5, 0.5)],
-    // paper covers whatever swims below her, however pale she is herself
-    fill = (pts: Pt[], strength: number, color = LEAD) => {
-      c.globalAlpha = color === PAPER ? strength : alpha * strength;
-      c.fillStyle = color;
-      c.fill(poly(pts));
-    },
-    line = (pts: Pt[], w: number, strength = 0.92, closed = true) =>
-      k.line(pts, w, LEAD, { closed, passes: 1, wobble: 0.35, alpha: strength });
+    paper = !dark;
   k.fade = alpha;
   // her shadow on the bottom: one stroke with the side of the pencil
   c.translate(below * 0.3, below);
-  line(SHAPE.map((_, i) => at(i, 0)), wide * 1.2, 0.13, false);
+  stroke(k, SHAPE.map((_, i) => at(i, 0)), wide * 1.2, 0.13);
   c.translate(-below * 0.3, -below);
-  if (!dark)
+  if (paper)
     // see-through fins, folded back while she beats her tail and spread while she glides
-    for (const s of [-1, 1]) {
-      const f = [at(2, s * wide * 0.8), at(3, s * wide * (2.1 - amp * 0.6), -2 - amp * 4), at(3, s * wide * 0.8, -3)];
-      fill(f, 0.8, PAPER);
-      line(f, 0.9, 0.6);
-    }
-  fill(tail, dark ? 0.6 : 0.9, dark ? LEAD : PAPER);
-  line(tail, dark ? 0.7 : 1);
-  if (!dark) line([fin(0, 0), fin(wide * 0.3, -4 * big)], 0.7, 0.5, false);
-  fill(body, dark ? 0.86 : 1, dark ? LEAD : PAPER);
+    for (const s of [-1, 1])
+      blot(k, [at(2, s * wide * 0.8), at(3, s * wide * (2.1 - amp * 0.6), -2 - amp * 4), at(3, s * wide * 0.8, -3)], 0.6, 0.9, true);
+  blot(k, tail, dark ? 0.6 : 0.92, dark ? 0.7 : 1, paper);
+  blot(k, body, 0.9, dark ? 0.8 : 1.4, paper);
   if (kind === KOI)
     // a cap, a saddle and one before the tail
     for (const [i, s, l, w] of [
       [1, 0.4, 4.6, 3.9],
       [3, 2.3, 6.4, 3.8],
       [5, -1.1, 5, 3],
-    ]) {
-      const patch = [at(i, s, l), at(i, s + w, l * 0.3), at(i, s + w * 0.7, -l * 0.7), at(i, s, -l), at(i, s - w, -l * 0.5), at(i, s - w * 0.8, l * 0.5)];
-      fill(patch, 0.8);
-      line(patch, 0.9, 0.7);
-    }
+    ])
+      blot(k, [at(i, s, l), at(i, s + w, l * 0.3), at(i, s + w * 0.7, -l * 0.7), at(i, s, -l), at(i, s - w, -l * 0.5), at(i, s - w * 0.8, l * 0.5)], 0.78, 0.9);
   if (kind === PALE)
-    for (let i = 1; i < 7; i++) line([at(i, 1.6, -1), at(i, 0, 1.2), at(i, -1.6, -1)], 0.9, 0.75, false);
-  line(body, dark ? 0.8 : 1.4);
-  c.fillStyle = dark ? PAPER : LEAD;
-  c.globalAlpha = alpha;
-  for (const s of [-1, 1]) {
-    const [ex, ey] = at(1, s * wide * 0.5);
-    c.beginPath();
-    c.arc(ex, ey, dark ? 0.6 : 1, 0, 7);
-    c.fill();
-  }
+    for (let i = 1; i < 7; i++) stroke(k, [at(i, 1.6, -1), at(i, 0, 1.2), at(i, -1.6, -1)], 0.9, 0.75);
+  for (const s of [-1, 1]) dot(k, at(1, s * wide * 0.5), dark ? 0.6 : 1, dark ? PAPER : LEAD);
 }

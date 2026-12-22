@@ -10,10 +10,11 @@
  * The water, the jetty and the plants are drawn once. Only the fish move, thirty times a second
  * at most, and only while the pond is on screen.
  */
-import { LEAD, PAPER } from "./birds";
-import { boid, heed, startle, type Boid, type Rules } from "./boids";
-import { FLAT, KOI, MINNOW, PALE, swimming, type Swim } from "./fish";
+import { any, between, boid, clamp, ease, heed, middle, round, shun, startle, type Boid, type Rules } from "./boids";
+import { LEAD, PAPER } from "./doodle";
+import { FLAT, swimming, type Swim } from "./fish";
 import { bank, shore } from "./shore";
+import { stage } from "./stage";
 import { box, Pencil, poly, type Pt } from "../cats/rig/pencil";
 import { seeded } from "../lib/random";
 
@@ -43,27 +44,14 @@ type Fish = Boid &
     rise: number;
   };
 type Ring = { u: number; v: number; r: number; life: number };
-/**
- * Water shaken off a cat, or thrown up out of the pond, on this canvas. One thrown up comes down
- * on the surface at `down` and leaves a ring there, `from` being where it left the water.
- */
-type Drop = {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  from?: { u: number; v: number; x: number; y: number };
-  down?: number;
-};
+/** Water in the air, on this canvas. It comes down at `down` and leaves a ring there, if there is water. */
+type Drop = { x: number; y: number; vx: number; vy: number; down: number };
 
 const DEEP = 26,
   ABOVE = 120,
   BELOW = 24,
   SIDE = 100;
-const { random, min, max, hypot, sin, cos, atan2, PI, abs, floor } = Math,
-  round = (a: number) => atan2(sin(a), cos(a)),
-  ease = (rate: number) => 1 - Math.exp(-rate);
+const { min, max, hypot, sin, cos, atan2, PI, abs } = Math;
 /** Lily pads: where they float and how big they are, in half pond widths. */
 const PADS = [
   [0.16, -0.42, 0.13],
@@ -73,6 +61,18 @@ const PADS = [
   [-0.06, 0.5, 0.08],
   [0.72, -0.12, 0.07],
 ];
+/** Open water, clear of the pads, the bank and the jetty: where they like to go. */
+const OPEN = [
+  [0.02, 0.12],
+  [0.28, 0.05],
+  [0.14, -0.14],
+  [0.5, -0.1],
+  [0.18, 0.36],
+  [-0.12, -0.1],
+  [-0.34, 0.44],
+];
+/** The minnows' rules: closer together than the starlings, and quicker to close up. */
+const SHOAL: Rules = { watch: 5, apart: 46, room: 3, align: 1, cohere: 1.5, depth: 0 };
 
 /** A polygon with points every few pixels, so the pencil keeps its corners instead of rounding them off. */
 const sharp = (pts: Pt[]) =>
@@ -83,14 +83,10 @@ const sharp = (pts: Pt[]) =>
   });
 
 export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
-  const canvas = document.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;pointer-events:none;z-index:1";
-  field.querySelector("canvas")!.after(canvas);
-  const c = canvas.getContext("2d")!,
-    pencil = new Pencil(c, PAPER),
+  const on = stage(field.querySelector("canvas")!, signal, calm, { every: () => 32, step, paint, poke }),
+    { c, k: pencil } = on,
     /** Where each kind is heading, and for how much longer. The minnows share theirs. */
-    roam = [MINNOW, KOI, PALE].map(() => ({ x: 0, y: 0, t: 0 })),
+    roam = [0, 1, 2].map(() => ({ x: 0, y: 0, t: 0 })),
     bed = document.createElement("canvas"),
     top = document.createElement("canvas");
   let w: Water | undefined,
@@ -98,8 +94,6 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     fish: Fish[] = [],
     rings: Ring[] = [],
     drops: Drop[] = [],
-    /** The minnows' rules. */
-    rules: Rules,
     /** A fish's plane tilts less than the pond does, or it would only be a line when it points away. */
     tilt = 1,
     unit = 1,
@@ -107,28 +101,22 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     size = 0.6,
     W = 0,
     H = 0,
-    d = 1,
     clock = 0,
     kiss = 2,
-    seen = false,
-    running = false,
-    last = 0,
-    drawn = 0,
-    lure: { u: number; v: number; t: number } | undefined;
+    lure = { x: 0, y: 0, t: 0 };
 
   /** The middle of the water on this canvas. */
   const mid = () => [SIDE + w!.rx, ABOVE + w!.ry];
-  /** From the water's plane (u across, v away from you, z down) to the canvas. */
-  const at = (u: number, v: number, z = 0): [number, number] => {
+  /** From the water's plane (u across, v away from you, z down) to the canvas, and how big things look there. */
+  const at = (u: number, v: number, z = 0) => {
     const [cx, cy] = mid(),
       k = 1 + (0.12 * v) / w!.rx;
-    return [cx + u * k, cy + v * (w!.ry / w!.rx) + z * 0.3];
+    return [cx + u * k, cy + v * (w!.ry / w!.rx) + z * 0.3, k];
   };
   /** And back, for a point on the surface, to where a fish would have to be. */
-  const plane = (x: number, y: number) => {
-    const [cx, cy] = mid(),
-      k = 1 + (0.12 * (y - cy)) / w!.ry;
-    return { u: (x - cx) / k, v: (y - cy) / FLAT };
+  const plane = (x: number, y: number): Pt => {
+    const [cx, cy] = mid();
+    return [(x - cx) / (1 + (0.12 * (y - cy)) / w!.ry), (y - cy) / FLAT];
   };
   /** How far out a fish at (u, v) is: 1 is as near to the bank as it goes. */
   const out = (u: number, v: number) =>
@@ -146,39 +134,34 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     w = next;
     W = next.rx * 2 + SIDE * 2;
     H = next.ry * 2 + ABOVE + BELOW;
-    Object.assign(canvas.style, {
-      left: `${next.x - next.rx - SIDE}px`,
-      top: `${next.y - next.ry - ABOVE}px`,
-      width: `${W}px`,
-      height: `${H}px`,
-    });
     // only moved, as when a picture further up loads: nothing to draw again
-    if (same && d === min(2, devicePixelRatio || 1)) return;
-    d = min(2, devicePixelRatio || 1);
+    if (!on.place(next.x - next.rx - SIDE, next.y - next.ry - ABOVE, W, H) && same) return;
     drops = []; // in the air over a pond that is not there any more
-    for (const k of [canvas, bed, top]) {
-      k.width = W * d;
-      k.height = H * d;
+    for (const k of [bed, top]) {
+      k.width = W * on.d;
+      k.height = H * on.d;
     }
     unit = next.rx / 300;
     tilt = (FLAT * next.rx) / next.ry;
     size = max(0.46, 0.62 * unit);
-    rules = { watch: 5, apart: 46 * size, room: 3, align: 1, cohere: 1.5, depth: 0 };
     if (first) {
       const n = next.rx < 180 ? 8 : 13,
         r = seeded(5);
       fish = Array.from({ length: n }, (_, i) => {
-        const kind = i === 0 ? KOI : i === 1 && n > 8 ? PALE : MINNOW,
-          a = r() * PI * 2,
-          q = r() * 0.16 * next.rx,
-          [x, y] = kind ? [(0.35 - 0.6 * i) * next.rx, 0.12 * next.rx] : [cos(a) * q - next.rx * 0.05, sin(a) * q - 0.05 * next.rx];
+        const kind = i ? +(i === 1 && n > 8) * 2 : 1,
+          a = r() * 6.3,
+          q = r() * 0.16;
         return {
-          ...boid(x, y, 4 + r() * 14),
+          ...boid(
+            (kind ? 0.35 - 0.6 * i : cos(a) * q - 0.05) * next.rx,
+            (kind ? 0.12 : sin(a) * q - 0.05) * next.rx,
+            4 + r() * 14,
+          ),
           kind,
           a: kind ? a : 0.3 * a - 0.9,
           want: 0,
           bend: 0,
-          beat: r() * 7,
+          beat: a,
           amp: 0,
           sp: 0,
           push: 0,
@@ -199,8 +182,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     rim = poly(pts);
     drawBed(pts);
     drawTop();
-    paint();
-    wake();
+    on.paint();
+    on.wake();
   }
 
   /** Where the jetty stands in the water, in the field's coordinates: every 60 or so. */
@@ -224,7 +207,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       [jx1] = local(j.x1, j.y),
       g = max(0.7, unit);
     k.seed(2);
-    x.setTransform(d, 0, 0, d, 0, 0);
+    x.setTransform(on.d, 0, 0, on.d, 0, 0);
     x.clearRect(0, 0, W, H);
     x.lineCap = x.lineJoin = "round";
     k.fill(rim);
@@ -317,7 +300,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         );
       }
     }
-    k.tooth(0.13, d * 0.62);
+    k.tooth(0.13, on.d * 0.62);
   }
 
   /** What floats or stands over the fish: lily pads and their flowers, the jetty, reeds and cattails. */
@@ -329,7 +312,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       q = (s.ry / s.rx) * 1.25,
       g = max(0.7, unit);
     k.seed(4);
-    x.setTransform(d, 0, 0, d, 0, 0);
+    x.setTransform(on.d, 0, 0, on.d, 0, 0);
     x.clearRect(0, 0, W, H);
     x.lineCap = x.lineJoin = "round";
 
@@ -527,144 +510,100 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // the last post is taller: something to tie a boat to
     upright(legs[legs.length - 1], back - 18 * g, back + 2, 0.7);
 
-    k.tooth(0.13, d * 0.62);
-  }
-
-  /** Somewhere else to go: open water, away from the bank and not under a leaf. */
-  function wander(kind: number) {
-    const to = roam[kind],
-      R = w!.rx;
-    to.t = 5 + random() * 7;
-    for (let i = 0; i < 12; i++) {
-      to.x = (random() * 2 - 1) * 0.72 * R;
-      to.y = ((random() * 2 - 1) * 0.5 * R) / tilt;
-      // not under the jetty either, where nobody would see them
-      const [u, v] = [to.x / R, (to.y * tilt) / R];
-      if ((u > -0.2 || v > 0.35) && out(to.x, to.y) < 0.75 && PADS.every(([a, b, r]) => hypot(a - u, b - v) > r + 0.12)) return;
-    }
+    k.tooth(0.13, on.d * 0.62);
   }
 
   /** It is about to kick: which way, how hard, and how long will it glide afterwards? */
   function decide(f: Fish) {
-    const big = f.kind !== MINNOW,
+    const { kind, to } = f,
       flee = f.panic > 0.45,
-      to = roam[f.kind],
-      curious = !flee && f.panic < 0.2 && lure && lure.t > 0,
-      [gx, gy] = curious ? [lure!.u - f.x, lure!.v - f.y] : [to.x - f.x, to.y - f.y],
-      g = hypot(gx, gy) || 1,
+      curious = lure.t > 0 && f.panic < 0.2,
+      goal = curious ? lure : roam[kind],
+      dx = goal.x - f.x,
+      dy = goal.y - f.y,
+      l = hypot(dx, dy) || 1,
+      near = l / 30 / unit,
       // a minnow is curious from a little way off
-      pull = (big ? 1 : 0.55) * (curious && !big && g < 30 * unit ? -1 : min(1, g / (30 * unit)));
-    let x = (gx / g) * pull,
-      y = (gy / g) * pull;
-    if (!big) {
-      x += f.to.x;
-      y += f.to.y;
-    }
-    // whoever is close ahead is gone round
-    for (const o of fish) {
-      const dx = o.x - f.x,
-        dy = o.y - f.y,
-        l = hypot(dx, dy) || 1,
-        reach = (big && o.kind !== MINNOW ? 100 : big || o.kind !== MINNOW ? 62 : 0) * size;
-      if (o === f || l > reach) continue;
-      x -= (dx / l) * 3 * (1 - l / reach);
-      y -= (dy / l) * 3 * (1 - l / reach);
-    }
-    if (flee) {
-      const dx = f.x - f.fx,
-        dy = f.y - f.fy,
-        l = hypot(dx, dy) || 1;
-      x = x * 0.3 + (dx / l) * 2.4;
-      y = y * 0.3 + (dy / l) * 2.4;
-    }
-    // the bank, before it gets there: along it, and back in
-    const far = max(0, out(f.x + cos(f.a) * 34 * unit, f.y + sin(f.a) * 34 * unit) - 0.82) * 9,
-      l = hypot(f.x, f.y) || 1;
-    x -= (f.x / l) * far;
-    y -= (f.y / l) * far;
-    f.want = atan2(y, x) + (random() - 0.5) * (big ? 0.5 : 0.7);
+      pull = ((kind ? 1 : 0.55) * (curious && !kind && near < 1 ? -1 : min(1, near)) * (flee ? 0.3 : 1)) / l,
+      // the bank, before it gets there: along it, and back in
+      edge = max(0, out(f.x + cos(f.a) * 34 * unit, f.y + sin(f.a) * 34 * unit) - 0.82) * 9;
+    to.x += dx * pull;
+    to.y += dy * pull;
+    // whoever else is close is gone round
+    for (const o of fish) if (o.kind !== kind) shun(f, o.x, o.y, (kind && o.kind ? 100 : 62) * size, 3);
+    if (flee) shun(f, f.fx, f.fy, 1e4, 3);
+    shun(f, 0, 0, 1e4, -edge);
+    f.want = atan2(to.y, to.x) + between(-0.3, 0.3);
     // not right round in one go, unless it is running for its life
-    const da = round(f.want - f.a);
-    if (!flee) f.want = f.a + max(-1.5, min(1.5, da));
-    f.push = big ? 0.7 + random() * 0.5 : 0.18 + random() * 0.12;
-    f.kick = f.push + (big ? 0.9 + random() * 1.6 : (0.3 + random() * 0.8) * (1 - f.panic * 0.7));
+    if (!flee) f.want = f.a + clamp(round(f.want - f.a), 1.5);
+    f.push = kind ? between(0.7, 1.2) : between(0.18, 0.3);
+    f.kick = f.push + (kind ? between(0.9, 2.5) : between(0.3, 1.1) * (1 - f.panic * 0.7));
   }
 
   function swim(f: Fish, dt: number) {
-    const big = f.kind !== MINNOW,
-      flee = f.panic > 0.45;
+    const { kind } = f,
+      flee = f.panic > 0.45,
+      // a minnow is quick about everything, a koi is not
+      by = (minnow: number, koi: number) => (kind ? koi : minnow);
     f.look -= dt;
-    if (!big && f.look < 0) {
-      f.look = 0.1 + random() * 0.08;
-      heed(f, fish.filter((o) => o.kind === MINNOW), rules);
+    if (f.look < 0) {
+      f.look = between(0.1, 0.18);
+      heed(f, kind ? [] : fish.filter((o) => !o.kind), SHOAL, size);
     }
     if (f.panic > f.was + 0.2) {
       // a fright: into a C, away from it, and off, all in a fifth of a second
-      f.kick = min(f.kick, random() * 0.07);
+      f.kick = min(f.kick, between(0, 0.07));
       f.sp *= 0.4;
     }
     f.was = f.panic;
     f.kick -= dt;
     if (f.kick < 0) decide(f);
+    f.push -= dt;
     const kicking = f.push > 0,
-      da = round(f.want - f.a),
       // it turns while it kicks, and hardly at all while it glides
-      quick = kicking ? (flee ? (big ? 7 : 16) : big ? 1.5 : 7) : 0.4,
-      turn = da * ease(dt * quick),
-      top = (big ? (flee ? 130 : 27) : flee ? 235 : 64) * unit;
+      turn = round(f.want - f.a) * ease(dt * (!kicking ? 0.4 : flee ? by(16, 7) : by(7, 1.5)));
     f.a += turn;
-    if (kicking) {
-      f.push -= dt;
-      f.sp += (top - f.sp) * ease(dt * (flee ? 12 : big ? 1.6 : 9));
-    } else f.sp *= 1 - ease(dt * (big ? 0.45 : f.sp > 90 * unit ? 2.6 : 1.25));
+    if (kicking) f.sp += ((flee ? by(235, 130) : by(64, 27)) * unit - f.sp) * ease(dt * (flee ? 12 : by(9, 1.6)));
+    else f.sp *= 1 - ease(dt * by(1.25 + f.panic * 1.4, 0.45));
     // the head goes round first and the rest of it follows
-    f.bend = max(-1.7, min(1.7, f.bend + turn * (big ? 1.5 : 1.2)));
-    f.bend -= f.bend * ease(dt * (big ? 1.7 : flee ? 9 : 5));
-    f.amp += ((kicking ? (big ? 0.75 : 1) : 0.08) - f.amp) * ease(dt * (kicking ? 9 : big ? 2.2 : 5));
-    f.beat += dt * 2 * PI * (kicking ? (big ? 1.3 : 5.5) * (flee ? 1.6 : 1) : 0.7);
+    f.bend = clamp(f.bend + turn * 1.3, 1.7) * (1 - ease(dt * by(flee ? 9 : 5, 1.7)));
+    f.amp += ((kicking ? by(1, 0.75) : 0.08) - f.amp) * ease(dt * (kicking ? 9 : by(5, 2.2)));
+    f.beat += dt * (kicking ? by(35, 8) * (flee ? 1.6 : 1) : 4.4);
     f.vx = cos(f.a) * f.sp;
     f.vy = sin(f.a) * f.sp;
-    f.x += f.vx * dt;
-    f.y += f.vy * dt;
-    const o = out(f.x, f.y);
-    if (o > 1) {
-      f.x /= o;
-      f.y /= o;
-    }
+    const o = max(1, out(f.x + f.vx * dt, f.y + f.vy * dt));
+    f.x = (f.x + f.vx * dt) / o;
+    f.y = (f.y + f.vy * dt) / o;
     f.rise -= dt;
-    const deep = f.rise > 0 ? 0 : lure && lure.t > 0 ? 3 : 5 + (big ? 4 : 0) + (sin(clock * 0.3 + f.kind * 2 + f.x * 0.01) + 1) * 6;
-    f.z += (deep - f.z) * ease(dt * (f.rise > 0 ? 2.5 : 0.6));
-    if (f.rise > 0 && f.z < 1.2) {
+    const up = f.rise > 0,
+      deep = up ? 0 : lure.t > 0 ? 3 : by(11, 15) + sin(clock * 0.3 + kind * 2 + f.x * 0.01) * 6;
+    f.z += (deep - f.z) * ease(dt * (up ? 2.5 : 0.6));
+    if (up && f.z < 1.2) {
       // it touches the surface with its nose, and goes down again
       f.rise = 0;
       ring(f.x + cos(f.a) * 12 * size, f.y + sin(f.a) * 12 * size, 0.6);
     }
-    f.panic = max(0, f.panic - dt * (f.panic > 0.45 ? 0.6 : 0.16));
+    f.panic = max(0, f.panic - dt * (flee ? 0.6 : 0.16));
   }
 
-  function update(dt: number) {
-    const s = w!;
+  function step(dt: number) {
     clock += dt;
-    if (lure) lure.t -= dt;
+    lure.t -= dt;
     roam.forEach((to, kind) => {
+      const { x, y } = middle(fish.filter((f) => f.kind === kind));
       to.t -= dt;
-      let x = 0,
-        y = 0,
-        n = 0;
-      for (const f of fish)
-        if (f.kind === kind) {
-          x += f.x;
-          y += f.y;
-          n++;
-        }
-      if (n && (to.t < 0 || hypot(x / n - to.x, y / n - to.y) < 26 * unit)) wander(kind);
+      if (to.t > 0 && hypot(x - to.x, y - to.y) > 26 * unit) return;
+      const [u, v] = any(OPEN);
+      to.t = between(5, 12);
+      to.x = (u + between(-0.06, 0.06)) * w!.rx;
+      to.y = ((v + between(-0.06, 0.06)) * w!.rx) / tilt;
     });
     for (const f of fish) swim(f, dt);
     // now and then one comes up and touches the surface
     kiss -= dt;
     if (kiss < 0) {
-      kiss = 1.5 + random() * 4;
-      const f = fish[floor(random() * fish.length)];
+      kiss = between(1.5, 5.5);
+      const f = any(fish);
       if (!f.panic) f.rise = 2;
     }
     for (const r of rings) {
@@ -672,79 +611,65 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       r.life -= dt * 0.55;
     }
     rings = rings.filter((r) => r.life > 0);
-    for (const p of drops) {
-      p.vy += (p.from ? 600 * unit : 600) * dt;
+    drops = drops.filter((p) => {
+      p.vy += 600 * unit * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.life -= dt * 1.6;
-      const o = p.from;
-      if (!o || p.vy < 0 || p.y < p.down!) continue;
-      const v = o.v * tilt + ((p.down! - o.y) * s.rx) / s.ry;
-      ring(o.u + (p.x - o.x) / (1 + (0.12 * v) / s.rx), v / tilt, 0.35);
-      p.life = 0;
-    }
-    drops = drops.filter((p) => p.life > 0);
+      const up = p.vy < 0 || p.y < p.down;
+      if (!up) ring(...plane(p.x, p.down), 0.35);
+      return up;
+    });
   }
 
   function ring(u: number, v: number, life = 1) {
     rings.push({ u, v, r: 3, life });
   }
 
-  /** `n` drops thrown up out of the water at (u, v), at up to `up` px/s. */
-  function splash(u: number, v: number, n: number, up: number) {
-    const [x, y] = at(u, v * tilt);
-    for (let i = 0; i < n; i++) {
-      const a = -PI / 2 + (random() - 0.5) * 1.9,
-        k = up * unit * (0.45 + random() * 0.55);
+  /** `n` drops thrown up from (x, y) on the canvas, at up to `up` px/s, coming down `fall` below it. */
+  function splash(x: number, y: number, n: number, up: number, fall = 0) {
+    while (n--) {
+      const a = between(-2.6, -0.55),
+        v = up * unit * between(0.4, 1);
       drops.push({
-        x: x + (random() - 0.5) * 10 * unit,
+        x: x + between(-1, 1) * (5 + fall / 4) * unit,
         y,
-        vx: cos(a) * k,
-        vy: sin(a) * k,
-        life: 3,
-        from: { u, v, x, y },
-        down: y + (random() - 0.35) * 10 * unit,
+        vx: cos(a) * v,
+        vy: sin(a) * v,
+        down: y + (fall + between(-3, 7)) * unit,
       });
     }
+    on.wake();
   }
 
-  function paint() {
-    if (!w) return;
-    const s = w,
-      boil = floor(clock * 5) % 3,
-      q = s.ry / s.rx;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, canvas.width, canvas.height);
+  function paint(boil: number) {
+    const { d } = on,
+      q = w!.ry / w!.rx;
     c.drawImage(bed, 0, 0);
     c.save();
     c.setTransform(d, 0, 0, d, 0, 0);
     c.clip(rim);
     // deepest first
-    fish
-      .map((f, i) => ({ f, i }))
-      .sort((p, q) => q.f.z - p.f.z)
-      .forEach(({ f, i }) => {
-        const [x, y] = at(f.x, f.y * tilt, f.z),
-          deep = f.z / DEEP,
-          k = (1 + (0.12 * f.y * tilt) / s.rx) * size * (1 - deep * 0.12) * d;
-        pencil.seed(i * 13 + boil);
-        c.setTransform(k, 0, 0, k, x * d, y * d);
-        swimming(pencil, f, max(0.45, 1 - deep * 0.65), 15 - deep * 13);
-      });
+    for (const f of [...fish].sort((a, b) => b.z - a.z)) {
+      const [x, y, k] = at(f.x, f.y * tilt, f.z),
+        deep = f.z / DEEP,
+        s = k * size * (1 - deep * 0.12) * d;
+      pencil.seed(fish.indexOf(f) * 13 + boil);
+      c.setTransform(s, 0, 0, s, x * d, y * d);
+      swimming(pencil, f, max(0.45, 1 - deep * 0.65), 15 - deep * 13);
+    }
     c.setTransform(d, 0, 0, d, 0, 0);
     c.strokeStyle = LEAD;
     c.lineCap = "round";
     c.lineWidth = 1.2;
-    for (const r of rings) {
-      const [x, y] = at(r.u, r.v * tilt),
-        k = 1 + (0.12 * r.v * tilt) / s.rx;
-      c.globalAlpha = max(0, r.life) * 0.7;
+    for (const { u, v, r, life } of rings) {
+      const [x, y, k] = at(u, v * tilt),
+        l = r * k;
+      c.globalAlpha = life * 0.7;
       c.beginPath();
       // broken, as a pencil would leave it
-      for (let i = 0; i < 4; i++) {
-        const a = i * 1.57 + 0.2;
-        c.moveTo(x + cos(a) * r.r * k, y + sin(a) * r.r * k * q);
-        c.ellipse(x, y, r.r * k, r.r * k * q, 0, a, a + 1.05);
+      for (let a = 0.2; a < 6; a += 1.57) {
+        c.moveTo(x + cos(a) * l, y + sin(a) * l * q);
+        c.ellipse(x, y, l, l * q, 0, a, a + 1.05);
       }
       c.stroke();
     }
@@ -757,83 +682,20 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     c.strokeStyle = LEAD;
     c.lineWidth = 1;
     for (const p of drops) {
-      c.globalAlpha = min(1, p.life * 2);
       c.beginPath();
       c.ellipse(p.x, p.y, 1.6, 2.4, atan2(p.vy, p.vx) + PI / 2, 0, 7);
       c.fill();
       c.stroke();
     }
-    c.globalAlpha = 1;
   }
 
-  function wake() {
-    if (running || calm || !seen || !w) return;
-    running = true;
-    last = drawn = performance.now();
-    requestAnimationFrame(frame);
+  function poke(px: number, py: number, fast: boolean, press: boolean) {
+    const [x, y] = plane(px, py);
+    if (hypot(x, y * tilt) > w!.rx * 0.95) return;
+    if (press) ring(x, y);
+    if (press || fast) startle(fish, x, y, (press ? 160 : 60) * unit, press ? 1 : 0.7);
+    lure = { x, y, t: press ? 0 : fast ? lure.t : 2.5 };
   }
-  function frame(now: number) {
-    if (signal.aborted) return;
-    if (!seen) {
-      running = false;
-      return;
-    }
-    requestAnimationFrame(frame);
-    if (now - drawn < 32) return;
-    drawn = now;
-    const dt = min(0.1, (now - last) / 1000),
-      n = Math.ceil(dt / 0.034);
-    last = now;
-    for (let i = 0; i < n; i++) update(dt / n);
-    paint();
-  }
-
-  const watch = new IntersectionObserver(([e]) => {
-    seen = e.isIntersecting;
-    wake();
-  });
-  watch.observe(canvas);
-
-  /** The pointer, on the water: where on the plane, or nothing. */
-  const onWater = (e: PointerEvent) => {
-    if (!w) return;
-    const b = canvas.getBoundingClientRect(),
-      p = plane(e.clientX - b.left, e.clientY - b.top);
-    return hypot(p.u, p.v * tilt) < w.rx * 0.95 ? p : undefined;
-  };
-  if (!calm) {
-    let px = 0,
-      py = 0;
-    addEventListener(
-      "pointermove",
-      (e) => {
-        if (!seen) return;
-        const p = onWater(e),
-          fast = hypot(e.clientX - px, e.clientY - py) > 30;
-        px = e.clientX;
-        py = e.clientY;
-        if (!p) return;
-        if (fast) startle(fish, p.u, p.v, 60 * unit, 0.7);
-        else lure = { ...p, t: 2.5 };
-      },
-      { passive: true, signal },
-    );
-    addEventListener(
-      "pointerdown",
-      (e) => {
-        const p = seen && onWater(e);
-        if (!p) return;
-        ring(p.u, p.v);
-        startle(fish, p.u, p.v, 160 * unit, 1);
-        lure = undefined;
-      },
-      { passive: true, signal },
-    );
-  }
-  signal.addEventListener("abort", () => {
-    watch.disconnect();
-    canvas.remove();
-  });
 
   return {
     fit,
@@ -846,9 +708,9 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       const j = w.jetty,
         onJetty = x > j.x0 - 10 && x < j.x1 + 10 && abs(y - (j.y - j.deep / 2)) < 30;
       if (onJetty) {
-        const p = plane(...local(x, j.y + w.ry * 0.25));
-        if (moving) startle(fish, p.u, p.v, 120 * unit, 0.9);
-        else lure = { ...p, t: 1.5 };
+        const [px, py] = plane(...local(x, j.y + w.ry * 0.25));
+        if (moving) startle(fish, px, py, 120 * unit, 0.9);
+        else lure = { x: px, y: py, t: 1.5 };
         return;
       }
       if (!moving || abs(x - w.x) > w.rx * 1.1 || abs(y - (w.y - w.ry)) > 70) return;
@@ -861,17 +723,17 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
      */
     swipe(x: number, how: "dip" | "miss" | "fall" = "miss") {
       if (!w || calm) return;
-      const p = plane(...local(x, w.jetty.y + w.ry * 0.3));
-      ring(p.u, p.v);
+      const to = local(x, w.jetty.y + w.ry * 0.3),
+        [px, py] = plane(...to);
+      ring(px, py);
       if (how === "fall") {
-        ring(p.u + 6 * unit, p.v + 4 * unit, 1.4);
-        ring(p.u - 5 * unit, p.v - 3 * unit, 1.2);
-        splash(p.u, p.v, 26, 330);
-      } else splash(p.u, p.v, how === "dip" ? 4 : 7, 150);
+        ring(px + 6 * unit, py + 4 * unit, 1.4);
+        ring(px - 5 * unit, py - 3 * unit, 1.2);
+      }
+      splash(...to, how === "fall" ? 26 : how === "dip" ? 4 : 7, how === "fall" ? 330 : 150);
       // the ones under the paw are off at once, and the rest follow them
-      startle(fish, p.u, p.v, (how === "dip" ? 60 : 140) * unit, 1);
-      if (how !== "dip") lure = undefined;
-      wake();
+      startle(fish, px, py, (how === "dip" ? 60 : 140) * unit);
+      if (how !== "dip") lure.t = 0;
     },
     /** The field y of the jetty's front edge: under it there is only water. */
     edge: () => w?.jetty.y,
@@ -879,25 +741,13 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     out: (x: number) => !!w && x > w.x - w.rx * 0.75,
     /** A wet cat shakes herself at (x, y) in the field: drops fly off her both ways. */
     spray(x: number, y: number) {
-      if (!w || calm) return;
-      const [px, py] = local(x, y);
-      for (let i = 0; i < 18; i++) {
-        const a = -PI / 2 + (random() - 0.5) * 2.6,
-          v = 90 + random() * 140;
-        drops.push({ x: px + (random() - 0.5) * 30, y: py + (random() - 0.5) * 20, vx: cos(a) * v, vy: sin(a) * v, life: 1 });
-      }
-      wake();
+      if (w && !calm) splash(...local(x, y), 18, 230, 40);
     },
     /** Where the school is, in the field's coordinates, for a cat to stare at. */
     school() {
       if (!w || !fish.length) return;
-      let u = 0,
-        v = 0;
-      for (const f of fish) {
-        u += f.x / fish.length;
-        v += f.y / fish.length;
-      }
-      const [x, y] = at(u, v * tilt);
+      const { x: u, y: v } = middle(fish),
+        [x, y] = at(u, v * tilt);
       return { x: x + w.x - w.rx - SIDE, y: y + w.y - w.ry - ABOVE };
     },
   };
