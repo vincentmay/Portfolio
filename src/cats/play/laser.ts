@@ -1,13 +1,13 @@
 /** Manuka missed the fly. Her eyes start to glow. */
 import type { Household } from "../household";
 import type { Resident } from "../resident";
-import { calm } from "../device";
+import { calm } from "../../lib/device";
 import { view } from "../../lib/view";
 import { crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
 import { between, ease } from "../motion";
 import { fright } from "../moves/zoom";
-import { footing } from "../mind/decide";
-import { kindOf, ledge, spot } from "../ledges";
+import { footing } from "../mind";
+import { kindOf, ledge, spot } from "../page/ledges";
 import { clawMarks } from "./star";
 
 const { random, max, min, abs, sign, sin, hypot } = Math;

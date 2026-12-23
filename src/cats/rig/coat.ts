@@ -9,7 +9,7 @@ import { flesh } from "./flesh";
 import { type Coat, hand, type Ink } from "./look";
 import { lonLat, manuka, marla, type Spot, spotOf } from "./markings";
 import { felt, patches, ribbon, SHEET, type Where } from "./patches";
-import type { Pt } from "./pencil";
+import type { Pt } from "../../drawing/pencil";
 import { paintFelt } from "./plush";
 import { offDisc } from "./skull";
 import { Clay, type Part, type Patch, STRIDE, type V3 } from "./solid";

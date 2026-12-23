@@ -14,8 +14,8 @@ import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
 import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, random, round, sin } from "./maths";
 import { flying, LIFT, perched, SINK, type Air } from "./birds";
 import { roost, SIT, type Sitting } from "./roost";
-import { stage } from "./stage";
-import { small } from "../cats/device";
+import { stage } from "./canvas";
+import { small } from "../../lib/device";
 
 export type Sky = {
   w: number;

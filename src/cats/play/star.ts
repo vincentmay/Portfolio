@@ -2,9 +2,9 @@
 import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { view } from "../../lib/view";
-import { dip, hill, inView, kindOf, ledge } from "../ledges";
+import { dip, hill, inView, kindOf, ledge } from "../page/ledges";
 import { goTo } from "../moves/travel";
-import { calm } from "../device";
+import { calm } from "../../lib/device";
 import { dive } from "../moves/air";
 import { between, clamp } from "../motion";
 

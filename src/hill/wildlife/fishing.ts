@@ -4,7 +4,7 @@
  * too far, loses her balance and goes in, pulls herself back up over the front edge and shakes
  * the water off.
  */
-import type { Resident } from "../cats/resident";
+import type { Resident } from "../../cats/resident";
 import type { pond } from "./pond";
 
 export function fishing(

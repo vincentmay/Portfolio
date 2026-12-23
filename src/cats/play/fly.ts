@@ -2,14 +2,14 @@
 import type { Household } from "../household";
 import { fright } from "../moves/zoom";
 import type { Resident } from "../resident";
-import type { Mark } from "../fx";
+import type { Mark } from "../effects/fx";
 import { between, clamp } from "../motion";
 import { view } from "../../lib/view";
-import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../ledges";
+import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../page/ledges";
 import { bump, reshape } from "./letters";
 import { fireLaser, wipe } from "./laser";
 import { leap, race } from "../moves/travel";
-import { footing } from "../mind/decide";
+import { footing } from "../mind";
 
 const { hypot, random, max, abs, sign, min, sin } = Math;
 

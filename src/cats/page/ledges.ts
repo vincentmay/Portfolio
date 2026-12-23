@@ -1,8 +1,8 @@
 /** The things on the page that cats stand on, and where they are. */
-import { slopes } from "../hill/slopes";
-import { view } from "../lib/view";
+import { slopes } from "../../lib/slopes";
+import { view } from "../../lib/view";
 import { inkOf } from "./ink";
-import { clamp } from "./motion";
+import { clamp } from "../motion";
 
 const { PI, max, abs, min, random } = Math;
 

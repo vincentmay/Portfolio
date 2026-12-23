@@ -4,7 +4,7 @@
  * follows it, so it sags, trails behind a swing and goes slack when the star is thrown up.
  */
 import { drag } from "../lib/drag";
-import { star } from "./sketch";
+import { star } from "../drawing/sketch";
 
 const { cos, sin, hypot, max, min, asin, exp, sign, abs, atan2 } = Math;
 /** Points on the rope, and how much longer the rope is than the way from branch to star. */

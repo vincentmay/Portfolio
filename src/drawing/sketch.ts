@@ -2,9 +2,9 @@
  * Pencil drawings as SVG: scribbles, lines that go over themselves, boxes with corners that
  * overshoot. They come out the same every time, so the server and the browser agree.
  */
-import { lettering } from "./letters";
+import { lettering } from "./alphabet";
 import { seeded } from "../lib/random";
-import type { Logo } from "./logos";
+import type { Logo } from "./toolLogos";
 
 type Pt = [number, number];
 const { cos, sin, hypot, max, min } = Math;

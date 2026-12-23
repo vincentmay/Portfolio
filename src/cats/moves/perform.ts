@@ -8,7 +8,7 @@ import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
 import { faceOf, patterSteps, ringing } from "../acts";
 import { clawMarks } from "../play/star";
-import { dip } from "../ledges";
+import { dip } from "../page/ledges";
 
 const { hypot, max, atan2, min, sin, PI, sign, abs } = Math;
 

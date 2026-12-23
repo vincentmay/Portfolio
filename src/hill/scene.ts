@@ -3,14 +3,14 @@
  * star on its thread, the line that leads down to the work, the second hill, and the two who
  * live here.
  */
-import { paperGrain } from "./grain";
-import { limb } from "./letters";
+import { paperGrain } from "../drawing/paper";
+import { limb } from "../drawing/alphabet";
 import { seeded } from "../lib/random";
-import { slopes } from "./slopes";
-import { INDIGO, rough, scrawl } from "./sketch";
+import { slopes } from "../lib/slopes";
+import { INDIGO, rough, scrawl } from "../drawing/sketch";
 import { Star } from "./star";
 import { catScale, view } from "../lib/view";
-import type { Sky, Water } from "./flock";
+import type { Sky, Water } from "./wildlife/flock";
 import { bank } from "./shore";
 
 const BONE = "#e7e5dc",
@@ -322,7 +322,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     // As steep as --rise in home.css says.
     ground + ((x - cx) / (W * 0.5)) ** 2 * H * (W > 820 ? 0.115 : 0.08) + Math.sin(x * 0.013) * 3;
   /** Starlings and fish arrive in their own bundle; until then the sky and the water wait here. */
-  type Flock = typeof import("./flock");
+  type Flock = typeof import("./wildlife/flock");
   let heaven: Sky | undefined,
     water: Water | undefined,
     birds: ReturnType<Flock["starlings"]> | undefined,
@@ -1042,7 +1042,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
 
   // ------------------------------------------------------------------ starlings and fish
   // Without them the page is only quieter, and nobody sits on a jetty that is not there.
-  import("./flock")
+  import("./wildlife/flock")
     .then(({ starlings, pond, fishing }) => {
       if (signal.aborted) return;
       angle = fishing;

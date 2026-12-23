@@ -3,7 +3,7 @@
  * runs while it is off screen, and time passes at its own pace however far apart the frames are.
  * A slow device draws less often, so that the page and the cats still get their turn.
  */
-import { Pencil } from "../cats/rig/pencil";
+import { Pencil } from "../../drawing/pencil";
 import { PAPER } from "./doodle";
 import { hypot, max, min } from "./maths";
 

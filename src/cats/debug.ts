@@ -8,4 +8,4 @@ export { skid } from "./play/chase";
 export { glyphs, leanOn, putBack, roomBeside, tipOver } from "./play/letters";
 export { batAt, chaseAfter, feast, flyMark, pin } from "./play/fly";
 export { fireLaser, sweepAway } from "./play/laser";
-export { begin, decide, measure } from "./mind/decide";
+export { begin, decide, measure } from "./mind";

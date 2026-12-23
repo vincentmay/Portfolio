@@ -1,15 +1,15 @@
 /** Games with Fishy. */
 import type { Household } from "../household";
-import { calm } from "../device";
+import { calm } from "../../lib/device";
 import { pounce, startDuel } from "./together";
 import { view } from "../../lib/view";
-import { choosePerch, nearestPerch } from "../mind/places";
+import { choosePerch, nearestPerch } from "../page/places";
 import { goTo, leap, walk } from "../moves/travel";
-import { ledge } from "../ledges";
+import { ledge } from "../page/ledges";
 import { between, clamp, ease, toward } from "../motion";
 import type { Resident } from "../resident";
 import type { Act } from "../acts";
-import { decide } from "../mind/decide";
+import { decide } from "../mind";
 
 const { sign, abs, min, max, random } = Math;
 

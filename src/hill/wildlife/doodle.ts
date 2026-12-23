@@ -1,5 +1,5 @@
 /** What the birds and the fish are drawn with: soft lead on paper. */
-import { grain, poly, type Pencil, type Pt } from "../cats/rig/pencil";
+import { grain, poly, type Pencil, type Pt } from "../../drawing/pencil";
 import { cos, sin } from "./maths";
 
 export const LEAD = "#14120f",

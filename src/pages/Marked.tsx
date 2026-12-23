@@ -7,8 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import type { Mark, ProjectImage } from "../portfolio";
-import { Art } from "../hill/drawn";
-import { arrow, frame, patch, ring, strike } from "../hill/sketch";
+import { Art } from "../drawing/Drawn";
+import { arrow, frame, patch, ring, strike } from "../drawing/sketch";
 import { Zoom } from "./Zoom";
 
 const W = 1000;

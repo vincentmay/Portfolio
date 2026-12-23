@@ -1,10 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { words as t } from "../portfolio";
-import { logo } from "../hill/logo";
-import { Art, Words } from "../hill/drawn";
-import { INDIGO } from "../hill/sketch";
-import { paperGrain } from "../hill/grain";
+import { logo } from "../drawing/logo";
+import { Art, Words } from "../drawing/Drawn";
+import { INDIGO } from "../drawing/sketch";
+import { paperGrain } from "../drawing/paper";
 import { seeded } from "../lib/random";
 import { EMAIL } from "./Mail";
 import { Out } from "./Out";

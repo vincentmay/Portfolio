@@ -1,5 +1,5 @@
 /** Colours, and how the two of them are built. */
-import type { Pt } from "./pencil";
+import type { Pt } from "../../drawing/pencil";
 
 export type Coat = "calico" | "tabby";
 

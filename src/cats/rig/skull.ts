@@ -5,7 +5,7 @@
  */
 import type { Cat } from "./cat";
 import { patches } from "./patches";
-import type { Pt } from "./pencil";
+import type { Pt } from "../../drawing/pencil";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
 import { clamp01, mix, rad } from "../motion";
 

@@ -4,11 +4,11 @@
  * seconds between hits, and nothing for people who asked for less motion. The page behind it
  * stays readable.
  */
-import type { Theme } from "./rig/look";
-import { Cat } from "./rig/cat";
+import type { Theme } from "../rig/look";
+import { Cat } from "../rig/cat";
 
-import { fish } from "./fishy";
-import { Pencil } from "./rig/pencil";
+import { fish } from "../rig/fishy";
+import { Pencil } from "../../drawing/pencil";
 
 export type Actor = { canvas: HTMLCanvasElement; x: number; y: number; left: number; top: number };
 const { cos, sin, PI, random, max, min, floor } = Math;

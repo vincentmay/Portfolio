@@ -8,7 +8,7 @@
  */
 import { hackles } from "./hackles";
 import { type Pose, poses, rest, type Shape } from "./poses";
-import { Pencil, type Pt } from "./pencil";
+import { Pencil, type Pt } from "../../drawing/pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
 import { clamp01, ease, mix } from "../motion";
 import { GRIP, RIDE } from "./gait";
@@ -20,7 +20,7 @@ import type { Strand } from "./outfit";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
 import { blend, Clay, type V3 } from "./solid";
-import { FISH, soft } from "../fishy";
+import { FISH, soft } from "./fishy";
 import { plush } from "./plush";
 import { drawBubble, paw, wheels } from "./extras";
 import { drawFace, drawTongue } from "./head";

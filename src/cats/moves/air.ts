@@ -2,16 +2,16 @@
 import type { Resident } from "../resident";
 import { between, blend, clamp, ease, mix, spring, toward } from "../motion";
 import { view } from "../../lib/view";
-import { clear, dip, holds, inView, kindOf, ledge, level } from "../ledges";
+import { clear, dip, holds, inView, kindOf, ledge, level } from "../page/ledges";
 import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
-import { refuge } from "../mind/places";
+import { refuge } from "../page/places";
 import { poses, type Shape } from "../rig/poses";
 import { type Act, GRAB, reachUp } from "../acts";
 import { GRIP, RIDE } from "../rig/gait";
 import { bump } from "../play/letters";
 import { fight } from "../play/together";
-import { decide } from "../mind/decide";
+import { decide } from "../mind";
 
 const { min, hypot, max, random, sign, sin, abs } = Math;
 

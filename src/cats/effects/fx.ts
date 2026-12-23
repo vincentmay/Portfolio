@@ -3,13 +3,13 @@
  * when the zoomies start, and a fly. All of it is a few SVG elements animated by the
  * compositor, so it costs next to nothing and is gone a moment later.
  */
-import { LASER } from "./rig/look";
+import { LASER } from "../rig/look";
 
 /** The hot middle of a beam, between the red edge and the white core. */
 const HOT = "#f7b267";
-import { view } from "../lib/view";
+import { view } from "../../lib/view";
 import { bug, trailOf } from "./bugs";
-import { calm } from "./device";
+import { calm } from "../../lib/device";
 
 const NS = "http://www.w3.org/2000/svg";
 const { random, sin, cos, PI, hypot, sign, abs, min, max, atan2 } = Math;

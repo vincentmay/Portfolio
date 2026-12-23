@@ -1,6 +1,6 @@
 /** Her face. The head it is on is in skull.ts. */
 import type { Cat } from "./cat";
-import { type Pencil, poly, type Pt } from "./pencil";
+import { type Pencil, poly, type Pt } from "../../drawing/pencil";
 import { out, skin, turned } from "./skull";
 import { clamp01, mix, rad } from "../motion";
 import { LASER } from "./look";

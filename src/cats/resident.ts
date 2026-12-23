@@ -7,11 +7,11 @@ import type { Coat } from "./rig/look";
 import { view } from "../lib/view";
 import { drag } from "../lib/drag";
 import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from "./moves/air";
-import { calm, small } from "./device";
-import { type Dream, dreamOf } from "./dream";
-import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./ledges";
+import { calm, small } from "../lib/device";
+import { type Dream, dreamOf } from "./effects/dream";
+import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./page/ledges";
 import { between, clamp, ease, toward, track } from "./motion";
-import { decide, settle } from "./mind/decide";
+import { decide, settle } from "./mind";
 import { rush } from "./play/laser";
 import { stride } from "./moves/stride";
 import { bump } from "./play/letters";
@@ -19,7 +19,7 @@ import { hurtle } from "./moves/zoom";
 import { gait } from "./rig/gait";
 import { climbUp, cling, doze, drop, emerge, freeSpot, passBy, peek, place, scramble, stroll } from "./moves/travel";
 import { animate } from "./moves/animate";
-import { choosePerch, perchAhead } from "./mind/places";
+import { choosePerch, perchAhead } from "./page/places";
 
 const { sign, min, hypot, sin, max, random, abs } = Math;
 

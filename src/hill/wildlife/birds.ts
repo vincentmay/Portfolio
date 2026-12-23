@@ -4,7 +4,7 @@
  * thought of in the round and drawn afresh for every frame, so she can bank, climb, turn away
  * from you and spread herself to land, and she never has to flip from one drawing to another.
  */
-import type { Pencil, Pt } from "../cats/rig/pencil";
+import type { Pencil, Pt } from "../../drawing/pencil";
 import { eye, ink, PAPER, ring, stroke } from "./doodle";
 import { abs, cos, hypot, max, min, sin } from "./maths";
 

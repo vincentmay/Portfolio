@@ -1,10 +1,10 @@
 /** What she is asleep about, in a pencilled bubble over her head. Marla has Fishy in there. Manuka has dinner. */
-import type { Resident } from "./resident";
-import { box, Pencil, poly, type Pt } from "./rig/pencil";
-import { clamp, clamp01, ease } from "./motion";
-import { fish } from "./fishy";
-import { calm } from "./device";
-import { view } from "../lib/view";
+import type { Resident } from "../resident";
+import { box, Pencil, poly, type Pt } from "../../drawing/pencil";
+import { clamp, clamp01, ease } from "../motion";
+import { fish } from "../rig/fishy";
+import { calm } from "../../lib/device";
+import { view } from "../../lib/view";
 
 const { sin, cos, abs, floor, max, min, PI } = Math;
 

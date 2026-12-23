@@ -11,7 +11,7 @@ import type { Cat } from "./cat";
 import type { Coat } from "./look";
 import type { Spot } from "./markings";
 import { ribbon } from "./patches";
-import { type Pencil, poly, type Pt } from "./pencil";
+import { type Pencil, poly, type Pt } from "../../drawing/pencil";
 import { add, blend, type Clay, cross, dot, far, mul, type Ring, type Skinned, square, sub, unit, type V3 } from "./solid";
 
 const { cos, sin, PI, abs, atan2, exp, max, min, hypot } = Math;

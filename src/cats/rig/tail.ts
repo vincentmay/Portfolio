@@ -1,7 +1,7 @@
 /** Her tail: where it wants to be, and how it gets there. */
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
-import type { Pt } from "./pencil";
+import type { Pt } from "../../drawing/pencil";
 import { clamp01, ease, mix } from "../motion";
 import { add, blend, far, sub, unit, type V3 } from "./solid";
 

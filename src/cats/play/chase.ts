@@ -3,10 +3,10 @@ import type { Household } from "../household";
 import { between, clamp } from "../motion";
 import type { Resident } from "../resident";
 import { view } from "../../lib/view";
-import { kindOf, ledge } from "../ledges";
+import { kindOf, ledge } from "../page/ledges";
 import { goTo, leap, race, walk } from "../moves/travel";
-import { calm } from "../device";
-import { choosePerch } from "../mind/places";
+import { calm } from "../../lib/device";
+import { choosePerch } from "../page/places";
 import { signposts } from "./laser";
 import { crook, glyphAt, glyphs, hitGlyph, topple } from "./letters";
 

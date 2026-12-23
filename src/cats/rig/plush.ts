@@ -4,8 +4,8 @@
  * squeezed, and hangs down on either side of whatever holds him. His own units are hundredths of
  * him, as in fishy.ts.
  */
-import { BLUE, FISH, GOLD, GREEN, soft } from "../fishy";
-import type { Pt } from "./pencil";
+import { BLUE, FISH, GOLD, GREEN, soft } from "./fishy";
+import type { Pt } from "../../drawing/pencil";
 import { felt } from "./patches";
 import { add, type Clay, cross, type Patch, sub, unit, type V3 } from "./solid";
 

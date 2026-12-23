@@ -1,9 +1,9 @@
 /** Putting her on the page. */
 import { BOX, OX, OY, type Resident } from "../resident";
 import { view } from "../../lib/view";
-import { calm, small } from "../device";
+import { calm, small } from "../../lib/device";
 import { brisk, still } from "../acts";
-import { kindOf, ledge, under } from "../ledges";
+import { kindOf, ledge, under } from "../page/ledges";
 import { drawBrawl } from "../rig/extras";
 import { stage } from "../rig/stage";
 

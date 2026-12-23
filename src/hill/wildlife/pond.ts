@@ -16,11 +16,11 @@ import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
 import { LEAD, PAPER, stroke } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
 import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, random, round, sin } from "./maths";
-import { bank, shore } from "./shore";
-import { stage } from "./stage";
-import { small } from "../cats/device";
-import { box, Pencil, poly, type Pt } from "../cats/rig/pencil";
-import { seeded } from "../lib/random";
+import { bank, shore } from "../shore";
+import { stage } from "./canvas";
+import { small } from "../../lib/device";
+import { box, Pencil, poly, type Pt } from "../../drawing/pencil";
+import { seeded } from "../../lib/random";
 
 /** The water and the jetty, in the field's coordinates. */
 export type Water = {

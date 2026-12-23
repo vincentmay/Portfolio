@@ -3,7 +3,7 @@
  * a line of scales down her back, and an old one with a dark back and long fins. Each is drawn along her spine, afresh for every frame, so
  * the whole of her bends: into a turn, and in a wave that grows towards the tail while she swims.
  */
-import type { Pencil, Pt } from "../cats/rig/pencil";
+import type { Pencil, Pt } from "../../drawing/pencil";
 import { cut, eye, ink, PAPER, ring, stroke } from "./doodle";
 import { cos, max, sin } from "./maths";
 

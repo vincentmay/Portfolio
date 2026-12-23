@@ -2,10 +2,10 @@
 import { between, clamp, ease, mix, spring, toward } from "../motion";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
-import { inkOf, sideAt, tips } from "../ink";
+import { inkOf, sideAt, tips } from "../page/ink";
 import type { Resident } from "../resident";
-import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../ledges";
-import { calm } from "../device";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../page/ledges";
+import { calm } from "../../lib/device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
 import type { Act } from "../acts";

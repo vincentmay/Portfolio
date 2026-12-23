@@ -1,14 +1,14 @@
 /** What the two of them do with each other. */
 import type { Household } from "../household";
-import { calm } from "../device";
-import { ledge } from "../ledges";
+import { calm } from "../../lib/device";
+import { ledge } from "../page/ledges";
 import { goTo, leap, walk } from "../moves/travel";
 import { view } from "../../lib/view";
 import { between, clamp } from "../motion";
 import type { Resident } from "../resident";
 import { knock, putDown, takeFishy } from "./fishy";
-import { nearestPerch } from "../mind/places";
-import { decide } from "../mind/decide";
+import { nearestPerch } from "../page/places";
+import { decide } from "../mind";
 import { fright } from "../moves/zoom";
 import { chase, zoomies } from "./chase";
 

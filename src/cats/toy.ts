@@ -5,11 +5,11 @@ import { drag } from "../lib/drag";
 import { startDuel } from "./play/together";
 import { between, clamp, spring, toward } from "./motion";
 import { view } from "../lib/view";
-import { clear, dip, hill, kindOf, ledge } from "./ledges";
+import { clear, dip, hill, kindOf, ledge } from "./page/ledges";
 import { fetch } from "./play/fishy";
 import { lost } from "./play/star";
-import { nearestPerch } from "./mind/places";
-import { calm } from "./device";
+import { nearestPerch } from "./page/places";
+import { calm } from "../lib/device";
 
 const { min, max, abs, sin, hypot, PI } = Math;
 

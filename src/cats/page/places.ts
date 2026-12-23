@@ -1,7 +1,7 @@
 /** Where to go next. */
 import type { Household } from "../household";
 import type { Resident } from "../resident";
-import { clear, inView, kindOf, ledge, level } from "../ledges";
+import { clear, inView, kindOf, ledge, level } from "./ledges";
 import { view } from "../../lib/view";
 import { clamp } from "../motion";
 import { glyphs } from "../play/letters";
