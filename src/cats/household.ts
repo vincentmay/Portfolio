@@ -32,6 +32,7 @@ import { catScale, view } from "../lib/view";
 import type { Star } from "../hill/star";
 import { between, clamp } from "../lib/maths";
 import { calm } from "../lib/device";
+import { pace } from "../lib/pace";
 import { decide, direct, Plans, settle, startle } from "./mind";
 import { inkOf } from "./page/ink";
 import { inView, kindOf, ledge, ledges, remeasure } from "./page/ledges";
@@ -223,16 +224,20 @@ export class Household {
     let gear = 30;
     /** Reading the letters takes a moment, so it is one at a time, before anybody needs them. */
     const unread = [...this.options.host.querySelectorAll<HTMLElement>(".glyph")].reverse();
-    const loop = (now: number) => {
+    const next = pace((now) => {
       if (this.options.signal.aborted) return;
-      requestAnimationFrame(loop);
-      const beat = this.impact.running ? 7.6 : this.beat;
-      if (now - last < beat) return;
+      const { beat } = this;
+      if (now - last < beat) return last + beat;
       if (beat < gear) last = max(last, now - 17);
       gear = beat;
-      /* no leap starts with a jolt */ const dt = clamp((now - last) / 1000, 0, 0.05) * this.rate;
+      // no leap starts with a jolt
+      const dt = clamp((now - last) / 1000, 0, 0.05) * this.rate;
+      if (dt > 0) last = now;
+      tick(now, dt);
+      return last + this.beat;
+    });
+    const tick = (now: number, dt: number) => {
       if (dt <= 0) return this.fly.update(0); // the fly stops with everybody else
-      last = now;
       if (this.impact.running) {
         this.fly.update(0);
         return this.impact.update(dt);
@@ -275,7 +280,10 @@ export class Household {
         swaying(this, dt);
       }
     };
-    requestAnimationFrame(loop);
+    // whatever you do, they notice at once
+    for (const type of ["pointermove", "pointerdown", "pointerup", "click", "scroll", "resize"])
+      addEventListener(type, next, { passive: true, signal: this.options.signal });
+    next();
     return this;
   }
   /** How big they are drawn: in step with the hill, which grows with the window. */
@@ -326,8 +334,13 @@ export class Household {
       this.shunt.step *= k;
     }
   }
-  /** Milliseconds between two looks. Whatever crosses the page gets every picture the screen can show up to 120 a second, a paw gets 60, and a sleeping cat 30. */
+  /**
+   * Milliseconds between two looks. Whatever crosses the page gets every picture the screen can show up to
+   * 120 a second, a paw gets 60, and a sleeping cat 30. With reduced motion they only lie there unless you do
+   * something, and 4 are enough to see that the page has changed.
+   */
   private get beat() {
+    if (this.impact.running) return 7.6;
     const ms = min(...this.cats.map((c) => c.beat));
     if (
       ms < 10 ||
@@ -338,7 +351,9 @@ export class Household {
       this.star?.held
     )
       return 7.6;
-    return min(ms, this.teeter || (this.star && !this.star.quiet) ? 15 : 30);
+    if (ms < 30 || this.teeter || (this.star && !this.star.quiet)) return 15;
+    const rests = calm.matches && min(this.still, this.scrolled) > 1 && this.cats.every((c) => c.act === "loaf");
+    return rests ? 250 : 30;
   }
   /** The trunk, if it is in view. */
   tree() {

@@ -65,7 +65,7 @@ const shared = [
   // the pages and the scene: this one is there from the start
   ["shared", /\/src\/(cats\/mount|drawing\/(alphabet|colours|paper|sketch)|lib\/random)\.ts$|vite\/preload-helper/],
   // the scene, the birds and the cats, after first paint
-  ["pencil", /\/src\/(drawing\/pencil|lib\/(device|drag|maths|slopes|view))\.ts$/],
+  ["pencil", /\/src\/(drawing\/pencil|lib\/(device|drag|maths|pace|slopes|view))\.ts$/],
 ];
 
 export default defineConfig({

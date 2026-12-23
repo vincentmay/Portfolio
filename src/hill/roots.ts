@@ -5,6 +5,7 @@
  */
 import { INDIGO, INK } from "../drawing/colours";
 import { wrapAngle } from "../lib/maths";
+import { pace } from "../lib/pace";
 import { seeded } from "../lib/random";
 import { view } from "../lib/view";
 import type { Field } from "./field";
@@ -236,10 +237,7 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
     ahead = -1,
     lastY = -1,
     /** When what travels last took a step. */
-    pulse = 0,
-    /** A picture is on its way already. The clock for the one after it. */
-    asked = false,
-    clock = 0;
+    pulse = 0;
   function band(i: number) {
     const t = document.createElement("canvas");
     t.width = Math.ceil(hill.w * dpr);
@@ -340,9 +338,7 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
         line.style.cssText = `fill:none;stroke:${INDIGO};stroke-width:${r.w + 1.6};stroke-linecap:round;stroke-linejoin:round`;
     }
   }
-  function frame(now: number) {
-    asked = false;
-    clearTimeout(clock);
+  const wake = pace((now) => {
     if (signal.aborted) return;
     const { y } = view;
     if (y !== lastY || (y >= 4 && !bands.size)) {
@@ -357,14 +353,9 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
       travel(now);
       pulse = now;
     }
-    if (ahead >= 0) wake();
-    else if (travels) clock = window.setTimeout(wake, pulse + STEP - now);
-  }
-  function wake() {
-    if (asked) return;
-    asked = true;
-    requestAnimationFrame(frame);
-  }
+    if (ahead >= 0) return now;
+    if (travels) return pulse + STEP;
+  });
   addEventListener("scroll", wake, { passive: true, signal });
   return {
     /** The page has been laid out: they start again from there. */

@@ -5,6 +5,7 @@
  */
 import { Pencil } from "../../drawing/pencil";
 import { PAPER } from "../../drawing/colours";
+import { pace } from "../../lib/pace";
 
 const { hypot, max, min } = Math;
 
@@ -42,14 +43,14 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       if (running || calm || !seen || !on.d) return;
       running = true;
       last = performance.now();
-      requestAnimationFrame(frame);
+      next();
     },
-    frame = (now: number) => {
+    /** Until the next drawing. Seven eighths of the time are for everybody else. */
+    pause = () => max(show.every(), took * 8),
+    next = pace((now) => {
       running = seen && !signal.aborted;
       if (!running) return;
-      requestAnimationFrame(frame);
-      // seven eighths of the time are for everybody else
-      if (now - last < max(show.every(), took * 8)) return;
+      if (now - last < pause()) return last + pause();
       // in steps short enough to steer by
       const dt = min(0.2, (now - last) / 1000),
         n = (dt / 0.034 + 1) | 0;
@@ -59,7 +60,8 @@ export function stage(under: Element, signal: AbortSignal, calm: boolean, show: 
       for (let i = 0; i < n; i++) show.step(dt / n);
       paint();
       took += (min(20, performance.now() - began) - took) * 0.1;
-    },
+      return last + pause();
+    }),
     on = {
       c,
       k: new Pencil(c, PAPER),
