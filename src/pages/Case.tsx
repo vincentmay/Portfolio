@@ -43,7 +43,7 @@ export function Case() {
 function Study({ project }: { project: CaseStudy }) {
   useDocument();
   const at = work.indexOf(project),
-    prev = work.at(at - 1)!,
+    prev = work[(at - 1 + work.length) % work.length],
     next = work[(at + 1) % work.length],
     s = project.name.length * 7,
     go = useNavigate();

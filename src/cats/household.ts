@@ -362,7 +362,7 @@ export class Household {
     )
       return 7.6;
     if (ms < 30 || this.teeter || (this.star && !this.star.quiet)) return 15;
-    // lying where you can see her, or there is no room for her here
+    // lying where you can see her, or lying down and out of sight for a while
     const settled = (c: Resident) => c.act === "loaf" && (c.visible || c.gone > 1);
     return calm.matches && this.idle > 1 && this.cats.every(settled) ? 250 : 30;
   }
