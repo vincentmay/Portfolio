@@ -18,6 +18,7 @@ import { frame } from "../src/drawing/sketch";
 import { logo } from "../src/drawing/logo";
 import { paperGrain } from "../src/drawing/paper";
 import "../src/styles.css";
+import "../src/pages/paper.css";
 import "../src/pages/case.css";
 
 const project = work.find((p) => p.id === new URLSearchParams(location.search).get("p")) ?? work[0];

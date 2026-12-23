@@ -14,6 +14,7 @@ import { frame } from "../src/drawing/sketch";
 import { work } from "../src/portfolio";
 import { all, heading } from "./poses";
 import "../src/styles.css";
+import "../src/pages/paper.css";
 import "../src/pages/case.css";
 import "./index.css";
 

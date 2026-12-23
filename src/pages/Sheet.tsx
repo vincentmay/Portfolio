@@ -8,6 +8,7 @@ import { INDIGO } from "../drawing/colours";
 import { paperGrain } from "../drawing/paper";
 import { seeded } from "../lib/random";
 import { Footer, Skip } from "./Common";
+import "./paper.css";
 import "./case.css";
 
 /** Fine paper grain, the same as on the homepage. */

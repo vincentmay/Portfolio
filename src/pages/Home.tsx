@@ -12,6 +12,7 @@ import { CopyMail, useMailLink } from "./Mail";
 import { Marked } from "./Marked";
 import { Out } from "./Out";
 import { Team } from "./Team";
+import "./paper.css";
 import "./home.css";
 
 /**
