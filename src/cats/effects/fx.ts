@@ -1,24 +1,19 @@
 /**
- * Small drawn things that come and go around the cats: dust, speed lines, a face that pops up
- * when the zoomies start, and a fly. All of it is a few SVG elements animated by the
- * compositor, so it costs next to nothing and is gone a moment later.
+ * Small drawn things that come and go around the cats: dust, speed lines, stars, a beam, claw marks.
+ * All of it is a few SVG elements animated by the compositor, so it costs next to nothing and is gone
+ * a moment later.
  */
 import { calm } from "../../lib/device";
 import { between } from "../../lib/maths";
-import { view } from "../../lib/view";
-import { LASER } from "../rig/look";
-import { bug, trailOf } from "./bugs";
+import { LASER, type Theme } from "../rig/look";
 
 /** The hot middle of a beam, between the red edge and the white core. */
 const HOT = "#f7b267";
 
-const NS = "http://www.w3.org/2000/svg";
-const { random, sin, cos, PI, hypot, sign, abs, min, max, atan2 } = Math;
-
-type Look = { paper: string; lead: string; ginger: string };
+const { random, sin, cos, PI, hypot, abs, min, max, atan2 } = Math;
 
 function sprite(layer: HTMLElement, x: number, y: number, w: number, body: string) {
-  const svg = document.createElementNS(NS, "svg");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", `${-w / 2} ${-w / 2} ${w} ${w}`);
   svg.style.cssText = `position:absolute;left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px;overflow:visible;pointer-events:none`;
   svg.innerHTML = body;
@@ -33,13 +28,12 @@ const gone = (el: Element, a: Animation) => {
 export class Fx {
   constructor(
     private readonly layer: HTMLElement,
-    private readonly look: Look,
-    private readonly calm: () => boolean,
+    private readonly look: Theme,
   ) {}
 
   /** A little cloud of dust where somebody braked or landed, behind their feet. `over`: in front of them, because it is no dust. */
   puff(x: number, y: number, size: number, dir = 0, over = false) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const { paper, lead } = this.look;
     for (let i = 0; i < 4; i++) {
       const r = between(5, 10) * size,
@@ -74,9 +68,37 @@ export class Fx {
     }
   }
 
+  /** Claw marks, which are there without any movement too. They heal. */
+  scratch(x: number, y: number, angle: number, size: number) {
+    const w = 60 * size,
+      { paper, lead } = this.look,
+      el = sprite(
+        this.layer,
+        x,
+        y,
+        w,
+        [-9, -3, 3, 9]
+          .map((o, i) => {
+            const a = -12 + random() * 5 + abs(i - 1.5) * 2,
+              b = 9 + random() * 8 - abs(i - 1.5) * 3;
+            return `<path d="M${o} ${a}Q${o + 2.2} ${(a + b) / 2} ${o - 1} ${b}Q${o - 1.2} ${(a + b) / 2} ${o} ${a}Z" fill="${paper}" stroke="${lead}" stroke-width=".9"/>`;
+          })
+          .join(""),
+      );
+    el.setAttribute("viewBox", "-30 -30 60 60");
+    el.style.rotate = `${angle - PI / 2}rad`;
+    el.style.transition = "opacity 2s";
+    this.layer.prepend(el);
+    while (this.layer.querySelectorAll("svg").length > 14) this.layer.querySelector("svg:last-of-type")?.remove();
+    setTimeout(() => {
+      el.style.opacity = "0";
+    }, 9000);
+    setTimeout(() => el.remove(), 11200);
+  }
+
   /** Speed lines behind somebody in a hurry. */
   dash(x: number, y: number, dir: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const l = between(26, 46) * size,
       o = between(-24, 24) * size;
     const el = sprite(
@@ -100,7 +122,7 @@ export class Fx {
 
   /** A shooting star, drawn in one stroke and gone. */
   streak(x: number, y: number, tx: number, ty: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const l = hypot(tx - x, ty - y),
       a = (atan2(ty - y, tx - x) * 180) / PI,
       { ginger, lead } = this.look;
@@ -133,7 +155,7 @@ export class Fx {
    * tucked in, it comes out at the golden ratio. Anything sticking out makes it longer.
    */
   measure(x: number, y: number, size: number, dir: number, x0: number, x1: number, h: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const { ginger } = this.look,
       lead = "#6f72dc", // the indigo of the notes on the pictures, which shows on paper and on the hill
       ratio = (x1 - x0) / h,
@@ -173,7 +195,7 @@ export class Fx {
   }
   /** Little stars round a head that just ran into something. */
   daze(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const { ginger, lead } = this.look;
     const el = sprite(
       this.layer,
@@ -202,7 +224,7 @@ export class Fx {
 
   /** "bzz", out of somebody's belly. Or "mew". */
   bzz(x: number, y: number, size: number, text = "bzz") {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const dx = text === "bzz" ? between(-26, 26) * size : 0, // a fly wanders off; what a cat says goes straight up, never back over her face
       el = sprite(
         this.layer,
@@ -229,7 +251,7 @@ export class Fx {
   }
   /** Purring you can see: the ground hums on either side of her. */
   rumble(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const w = 3.4 * size,
       hum = (d: number, y: number, n: number) =>
         `<path d="M${(d * (50 - y * 0.4) * size).toFixed(1)} ${(y * size).toFixed(1)}q${(d * w) / 2} ${-w} ${d * w} 0${`t${d * w} 0`.repeat(n)}" fill="none" stroke="${this.look.lead}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -248,7 +270,7 @@ export class Fx {
   }
   /** A small star of lines, where something just happened. */
   pop(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const el = sprite(
       this.layer,
       x,
@@ -275,7 +297,7 @@ export class Fx {
   }
   /** One z. The next one takes its time. */
   snooze(x: number, y: number, size: number): Element | undefined {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const r = between(5, 7) * size,
       el = sprite(
         this.layer,
@@ -304,7 +326,7 @@ export class Fx {
   }
   /** The ring of air somebody leaves standing when they go from nothing to far too fast. */
   boomlet(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     for (const [i, r] of [34, 52].entries()) {
       const el = sprite(
         this.layer,
@@ -327,7 +349,7 @@ export class Fx {
   }
   /** What is left of a letter: a few flakes, going up. */
   ash(x: number, y: number, w: number, h: number, dir: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     for (let i = 0; i < 9; i++) {
       const r = between(2, 5.5),
         hot = i % 3 === 0,
@@ -362,7 +384,7 @@ export class Fx {
   }
   /** Where she just was, a blink ago: only the back of her, which is still catching up. */
   ghost(from: HTMLCanvasElement, transform: string, dir: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const rear = `linear-gradient(to ${dir > 0 ? "right" : "left"},#000 38%,#0000 52%)`;
     const c = document.createElement("canvas");
     c.width = from.width;
@@ -375,7 +397,7 @@ export class Fx {
 
   /** Power gathering at her eyes: lines rushing in from all round. */
   charge(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const r = 130 * size,
       el = sprite(
         this.layer,
@@ -407,7 +429,7 @@ export class Fx {
    * of light where they end. Like everything a hand draws, it is a new drawing a few times a second.
    */
   beams(size: number) {
-    const svg = document.createElementNS(NS, "svg"),
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
       { paper, lead } = this.look,
       stroke = (colour: string, w: number, dim = 1) =>
         `<path fill="none" stroke="${colour}" stroke-width="${w * size}" stroke-linecap="round" opacity="${dim}"/>`;
@@ -472,7 +494,7 @@ export class Fx {
   }
   /** A thread of smoke: it curls up out of something, and is gone. */
   wisp(x: number, y: number, size: number, wait = 0) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const way = random() < 0.5 ? -1 : 1,
       el = sprite(
         this.layer,
@@ -502,7 +524,7 @@ export class Fx {
   }
   /** Where it met the fly. There is not a lot left. */
   boom(x: number, y: number, size: number) {
-    if (this.calm()) return;
+    if (calm.matches) return;
     const { paper, lead } = this.look,
       r = 46 * size,
       star = () => {
@@ -619,534 +641,4 @@ function billow(r: number) {
     d += `A${k} ${k} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
   }
   return d + "Z";
-}
-
-/** Somebody the fly can bother. */
-export type Mark = { x: number; y: number; size: number; head: () => { x: number; y: number } };
-
-/** How many stretches of trail there are behind it. */
-const TRAIL = 48;
-/** Each curve runs on a little past its end, so the fly never waits for the page, and is drawn as this many straight pieces. */
-const RUN = 0.06;
-const BEND = 5;
-const at = (x: number, y: number) => `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
-/** How far its nose dips or lifts, flying this way. */
-const nose = (vx: number, vy: number) => max(-0.6, min(0.6, atan2(vy, abs(vx) || 1) * 0.55));
-
-/**
- * A fly. It buzzes round whoever is nearest, lands on a head now and then, dodges paws and
- * leaves when it has had enough, or when you tap it.
- *
- * It flies in short curves, each carrying on the way the last one went, and each curve is one Web
- * Animation: the compositor moves and tilts it, beats its wings and draws the dashes behind it, and
- * the page only has to think when it changes its mind, a few times a second. Only when it sits, or
- * is lured somewhere, is it placed frame by frame.
- *
- * Now and then, and most evenings, it is a firefly: slower, quiet, and with a warm light that comes
- * and goes and stays in the air behind it for a moment. Nobody hunts that one.
- */
-export class Fly {
-  /** The fly, and the place to tap it. */
-  readonly el = document.createElement("div");
-  firefly = false;
-  x = -999;
-  y = -999;
-  mode: "off" | "buzz" | "sit" | "leave" | "gone" | "held" | "stun" = "off";
-  /** The one it is bothering, and the one it is sitting on. */
-  near?: Mark;
-  on?: Mark;
-  /** On its way to a particular place, and what happens there. */
-  private plan?: {
-    x: number;
-    y: number;
-    x0: number;
-    y0: number;
-    t: number;
-    T: number;
-    then: () => void;
-  };
-  /** The curve it is on: from where, bent towards which point, to where, since when, for how long and until when. */
-  private leg?: {
-    x: number;
-    y: number;
-    cx: number;
-    cy: number;
-    ex: number;
-    ey: number;
-    t: number;
-    T: number;
-    end: number;
-  };
-  /** Its own clock in seconds: the time on the page, slowed down or stopped with the household. */
-  private clock = 0;
-  private wall = 0;
-  private paced = 1;
-  life = 0;
-  private panic = 0;
-  private aim = { x: 0, y: 0 };
-  private next = 0;
-  private sat = 0;
-  private seated = 0;
-  private t = 0;
-  /** Which way it faces, and how far its nose is up or down. */
-  private face = 1;
-  private tilt = 0;
-  private loud = false;
-  private shown: "off" | "fly" | "sit" | "stun" = "off";
-  /** Along the curve, and nose up or down along it. */
-  private moving: Animation[] = [];
-  /** Wings beating, hands rubbing or the whole fly shaking: whatever it keeps doing in this state. */
-  private loop: Animation[] = [];
-  private readonly pose = document.createElement("div");
-  private wings!: SVGSVGElement;
-  private hands: SVGPathElement[] = [];
-  private readonly bzz = document.createElement("span");
-  private glow?: HTMLElement;
-  private line = trailOf("", false);
-  /** The trail: a dashed stretch for each straight piece of a curve, shown once the fly is past it and then faded, all of it on the compositor. */
-  private readonly trail: { el: HTMLElement; run?: Animation }[] = [];
-  private stretch = 0;
-  /** The stretches of this curve, and when the fly gets to the end of each. */
-  private drawing: { run: Animation; b: number }[] = [];
-  /** How far it has come, so the dashes keep their spacing round corners. */
-  private along = 0;
-  /** None of it stays on the page while there is no fly. */
-  private clear = 0;
-
-  constructor(
-    private readonly layer: HTMLElement,
-    private readonly look: Look,
-    signal: AbortSignal,
-    private readonly pace: () => number = () => 1,
-  ) {
-    this.el.style.cssText =
-      "position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform";
-    this.el.title = "Shoo";
-    this.pose.style.cssText =
-      "position:absolute;left:22px;top:22px;will-change:transform;transition:transform .1s";
-    this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${look.lead};opacity:0;transition:opacity .25s`;
-    this.bzz.textContent = "bzz";
-    this.el.append(this.pose, this.bzz);
-    this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
-    calm.addEventListener("change", () => calm.matches && this.vanish(), { signal });
-    signal.addEventListener("abort", () => this.vanish()); // nothing of it keeps going once the cats have left
-    for (let i = 0; i < TRAIL; i++) {
-      const el = document.createElement("div");
-      el.style.cssText = "position:absolute;left:0;top:0;opacity:0;transform-origin:0 0";
-      this.trail.push({ el });
-    }
-  }
-  get alive() {
-    return this.mode === "buzz" || this.mode === "sit";
-  }
-
-  /** In from the side of the window nearest to whoever it is after. */
-  start(near: Mark, firefly = random() < (abs(new Date().getHours() - 12) > 6 ? 0.7 : 0.2)) {
-    const left = near.x - view.x < view.w / 2;
-    this.tick();
-    this.shown = "off"; // its wings and light start over for whichever kind of fly this is
-    this.firefly = firefly;
-    this.dress();
-    this.near = near;
-    this.mode = "buzz";
-    this.life = between(14, 22);
-    this.on = this.plan = undefined;
-    this.x = view.x + (left ? -20 : view.w + 20);
-    this.y = near.y - between(120, 220) * near.size;
-    this.next = 0;
-    this.lay(left ? 260 : -260, 0, 0.25);
-  }
-  private dress() {
-    const { lead, paper } = this.look,
-      [colour, thick, dash, gap] = (this.line = trailOf(lead, this.firefly));
-    this.pose.innerHTML = bug(lead, paper, this.firefly);
-    this.wings = this.pose.querySelector<SVGSVGElement>(":scope > svg")!;
-    this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
-    this.glow = this.pose.querySelector("i") ?? undefined;
-    for (const { el } of this.trail) {
-      el.style.height = `${thick}px`;
-      el.style.background = `linear-gradient(90deg,${colour} ${dash}px,transparent 0) 0 0/${gap}px ${thick}px`;
-    }
-  }
-  /** Off it goes, to the nearest side. */
-  shoo() {
-    if (!this.alive) return;
-    this.tick();
-    const sat = !!this.on || this.mode === "sit";
-    this.plan = this.on = undefined;
-    this.mode = "leave";
-    this.show("fly");
-    if (sat) this.lay(0, -300, 0.12);
-    else if (this.leg) this.leg.end = this.clock - this.leg.t; // turn for the exit from right here
-  }
-  /** A paw went past. It is somewhere else now. */
-  dodge(from: number, size: number) {
-    this.tick();
-    this.plan = undefined;
-    if (this.mode === "sit") {
-      this.mode = "buzz";
-      this.on = undefined;
-    }
-    const s = sign(this.x - from) || 1;
-    this.next = between(0.3, 0.6);
-    this.aim = { x: this.x + s * 160 * size, y: this.y - 120 * size };
-    this.life -= 2.5;
-    if (this.alive) this.lay(s * 520, -between(260, 420), between(0.1, 0.16));
-  }
-  /** Somewhere to be next, for a moment. */
-  steer(x: number, y: number) {
-    if (this.mode !== "buzz") return;
-    this.aim = { x, y };
-    this.next = 0.4;
-    this.panic = 0.3;
-  }
-  /** It is there at exactly the wrong moment. */
-  lure(x: number, y: number, T: number, then: () => void) {
-    this.halt();
-    if (this.mode === "sit") {
-      this.mode = "buzz";
-      this.on = undefined;
-    }
-    this.life = max(this.life, T + 1);
-    this.plan = { x, y, x0: this.x, y0: this.y, t: 0, T, then };
-    this.lean((x - this.x) / T, (y - this.y) / T); // the way it is going, whichever way it wobbles
-  }
-  /** It sits down and cleans its hands. */
-  settle() {
-    this.halt();
-    this.mode = "sit";
-    this.on = undefined;
-    this.sat = 3.2;
-    this.seated = 0;
-    this.life = max(this.life, 4);
-  }
-  /** Caught: between two paws, or in a mouth. Nobody can see it until it gets out. */
-  grab() {
-    this.mode = "held";
-    this.on = this.plan = undefined;
-    this.show("off");
-  }
-  /** Out it gets, in a hurry, and it does not stay long after that. */
-  free(x: number, y: number, size: number) {
-    if (this.mode !== "held") return; // it went while it was in there
-    this.tick();
-    this.x = x;
-    this.y = y;
-    this.mode = "buzz";
-    this.next = 0.6;
-    this.aim = { x: x + between(-180, 180) * size, y: y - 220 * size };
-    this.life = min(this.life, between(4, 7));
-    this.lay(between(-220, 220), -460, 0.12);
-  }
-  /** It has seen what is coming. It cannot move. */
-  stun() {
-    if (!this.alive) return;
-    this.halt();
-    this.mode = "stun";
-    this.on = this.plan = undefined;
-    this.show("stun");
-    this.bzz.textContent = "!";
-    this.bzz.style.opacity = "1";
-  }
-  /** It got away with it after all. */
-  wake() {
-    if (this.mode !== "stun") return;
-    this.mode = "buzz";
-    this.show("fly");
-    this.quiet();
-    this.next = 0;
-  }
-  /** Gone, all at once. */
-  vanish() {
-    this.mode = "gone";
-    this.plan = undefined;
-    this.show("off");
-    this.quiet();
-  }
-  land(on: Mark) {
-    this.halt();
-    this.on = on;
-    this.mode = "sit";
-    this.sat = between(1.6, 3.2);
-    this.seated = 0;
-  }
-  /** Seconds it has been sitting. */
-  get sitting() {
-    return this.mode === "sit" ? this.seated : 0;
-  }
-
-  update(dt: number) {
-    if (this.mode === "off" || this.mode === "gone" || this.mode === "held") return;
-    this.t += dt;
-    this.tick();
-    if (this.mode === "stun") return; // it shakes by itself
-    this.life -= dt;
-    if (this.plan) {
-      const p = this.plan;
-      p.t = min(p.T, p.t + dt);
-      const k = p.t / p.T,
-        e = k * k * (3 - 2 * k),
-        w = sin(k * PI) * min(26, 5 + hypot(p.x - p.x0, p.y - p.y0) / 5), // hovering, it only trembles
-        x = p.x0 + (p.x - p.x0) * e + sin(p.t * 31) * w,
-        y = p.y0 + (p.y - p.y0) * e + cos(p.t * 23) * w * 0.7;
-      this.x = x;
-      this.y = y;
-      this.show("fly");
-      this.put();
-      if (k >= 1) {
-        this.plan = undefined;
-        p.then();
-        if (!this.alive) return;
-      }
-    } else if (this.mode === "sit") {
-      if (this.on) {
-        const h = this.on.head();
-        this.x = h.x;
-        this.y = h.y;
-      }
-      this.lean(0, 0);
-      this.put();
-      this.seated += dt;
-      this.sat -= dt;
-      if (this.sat < 0 || this.life < 0) {
-        this.mode = "buzz";
-        this.on = undefined;
-        this.next = 0;
-        this.lay(0, -240, 0.12);
-      }
-    } else {
-      if (this.mode === "buzz" && (this.life < 0 || !this.near)) this.mode = "leave";
-      if (this.mode === "leave") {
-        const s = this.x - view.x < view.w / 2 ? -1 : 1;
-        this.aim = { x: view.x + (s < 0 ? -120 : view.w + 120), y: this.y - 60 };
-        if (this.x < view.x - 60 || this.x > view.x + view.w + 60) {
-          this.mode = "gone";
-          this.show("off");
-          return;
-        }
-      } else if ((this.next -= dt) < 0 && this.near) {
-        const n = this.near,
-          h = n.head();
-        this.next = between(0.35, 1);
-        this.aim = { x: h.x + between(-150, 150) * n.size, y: h.y + between(-110, 30) * n.size };
-      }
-      const fast = (this.panic -= dt) > 0,
-        l = this.leg;
-      if (!l || this.clock - l.t >= l.end) {
-        // on it goes, then suddenly somewhere else
-        const dx = this.aim.x - this.x,
-          dy = this.aim.y - this.y,
-          d = hypot(dx, dy) || 1,
-          f = this.firefly,
-          top = fast ? 1150 : this.mode === "leave" ? 560 : f ? 190 : 360,
-          hover = !fast && random() < (f ? 0.3 : 0.16),
-          head = atan2(dy, dx) + (random() - 0.5) * (fast ? (d > 160 ? 1.1 : 2.4) : 2.9),
-          go = hover ? 24 : top * between(0.55, 1);
-        this.lay(
-          cos(head) * go,
-          sin(head) * go,
-          (hover ? between(0.2, 0.45) : between(0.06, fast ? 0.15 : 0.24)) * (f ? 2 : 1),
-        );
-      }
-    }
-    if (this.mode === "sit") this.show("sit");
-    const loud = this.mode === "buzz" && !this.firefly && sin(this.t * 1.7) > 0.6;
-    if (loud !== this.loud) {
-      this.loud = loud;
-      this.bzz.style.opacity = loud ? ".7" : "0";
-    }
-  }
-  /** How far it is from a point, in pixels. */
-  from(x: number, y: number) {
-    return hypot(this.x - x, this.y - y);
-  }
-
-  /** Where it has got to on its line by now. */
-  private tick() {
-    const now = performance.now(),
-      p = max(0, this.pace());
-    this.clock += (max(0, now - this.wall) / 1000) * this.paced;
-    this.wall = now;
-    const l = this.leg;
-    if (l) [this.x, this.y] = this.pos(min(this.clock - l.t, l.T + RUN));
-    if (p !== this.paced) {
-      this.paced = p;
-      for (const a of [...this.loop, ...this.moving, ...this.trail.map((t) => t.run)])
-        if (a) a.playbackRate = p;
-    }
-  }
-  /** Where it is `s` seconds into its curve, and how fast it is going there. */
-  private pos(s: number) {
-    const { x, y, cx, cy, ex, ey, T } = this.leg!,
-      u = min(s, T) / T,
-      ax = cx - x,
-      ay = cy - y,
-      bx = ex - cx - ax,
-      by = ey - cy - ay,
-      vx = (2 * (ax + bx * u)) / T,
-      vy = (2 * (ay + by * u)) / T,
-      r = max(0, s - T);
-    return [x + (2 * ax + bx * u) * u + vx * r, y + (2 * ay + by * u) * u + vy * r, vx, vy];
-  }
-  /**
-   * A curve from here to where (vx, vy) would take it in T seconds. It sets off the way it was
-   * already going, so it never turns a corner, and the compositor gets a few points along it, the
-   * tilt of its nose at each, and the trail behind it.
-   */
-  private lay(vx: number, vy: number, T: number) {
-    const { x, y } = this,
-      l = this.leg,
-      [, , wx, wy] = l ? this.pos(this.clock - l.t) : [0, 0, 0, 0],
-      k = min(T / 2, (0.6 * hypot(vx, vy) * T) / (hypot(wx, wy) || 1)), // never most of the way
-      frames: Keyframe[] = [],
-      turns: Keyframe[] = [],
-      dots: number[][] = [];
-    let f = this.face,
-      u: number[] = [];
-    this.leg = {
-      x,
-      y,
-      cx: x + wx * k,
-      cy: y + wy * k,
-      ex: x + vx * T,
-      ey: y + vy * T,
-      t: this.clock,
-      T,
-      end: T,
-    };
-    this.show("fly");
-    for (const a of this.moving) a.cancel();
-    this.lift();
-    for (let i = 0; i <= BEND + 1; i++) {
-      const s = i > BEND ? T + RUN : (T * i) / BEND,
-        [px, py, ux, uy] = (u = this.pos(s)),
-        offset = s / (T + RUN);
-      if (abs(ux) > 40) f = sign(ux); // it turns round partway, when the curve does
-      dots.push([px, py, s * 1000]);
-      frames.push({ transform: at(px, py), offset });
-      turns.push({ transform: `scaleX(${f}) rotate(${nose(ux, uy).toFixed(2)}rad)`, offset });
-    }
-    this.lean(u[2], u[3]); // how it is left when the curve is cut short
-    const timing = { duration: (T + RUN) * 1000, fill: "forwards" } as const;
-    this.moving = [this.el.animate(frames, timing), this.pose.animate(turns, timing)].map((a) =>
-      this.go(a),
-    );
-    if (hypot(vx, vy) > (this.firefly ? 40 : 100)) this.draw(dots);
-  }
-  /** Placed by hand, this frame, wherever it is. */
-  private put() {
-    for (const a of this.moving) a.cancel();
-    this.moving = [];
-    this.leg = undefined;
-    this.el.style.transform = at(this.x, this.y);
-  }
-  /** Stopped where it is, for whatever comes next. */
-  private halt() {
-    this.tick();
-    this.put();
-    this.lift();
-  }
-  /** Nose into the wind. It only turns round when it really means it. */
-  private lean(vx: number, vy: number) {
-    const face = abs(vx) > 40 ? sign(vx) : this.face,
-      tilt = this.firefly && this.mode === "sit" ? 0.6 : nose(vx, vy); // it hangs from the air, and lies flat on a head
-    if (face === this.face && abs(tilt - this.tilt) < 0.05) return;
-    this.face = face;
-    this.tilt = tilt;
-    this.pose.style.transform = `scaleX(${face}) rotate(${tilt.toFixed(2)}rad)`;
-  }
-  /** The trail along points [x, y, ms]: each piece appears as the fly gets past it, then fades. */
-  private draw(p: number[][]) {
-    for (let i = 1; i < p.length; i++) {
-      const [x, y] = p[i - 1],
-        [x1, y1, b] = p[i],
-        L = hypot(x1 - x, y1 - y);
-      if (L < 1) continue;
-      const t = this.trail[(this.stretch = (this.stretch + 1) % TRAIL)];
-      t.run?.cancel();
-      t.el.style.width = `${L.toFixed(1)}px`;
-      t.el.style.transform = `${at(x, y)} rotate(${atan2(y1 - y, x1 - x).toFixed(3)}rad)`;
-      t.el.style.backgroundPositionX = `${(-this.along % this.line[3]).toFixed(1)}px`;
-      this.along += L;
-      t.run = this.go(
-        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: this.line[4], fill: "forwards" }),
-      );
-      this.drawing.push({ run: t.run, b });
-    }
-  }
-  /** The fly is off somewhere else: the pieces it has not got past are never shown. */
-  private lift() {
-    for (const { run, b } of this.drawing) if ((run.currentTime as number) < b) run.cancel();
-    this.drawing = [];
-  }
-  /** Every animation runs at the household's pace, and stops when it does. */
-  private go(a: Animation) {
-    a.playbackRate = this.paced;
-    return a;
-  }
-  private quiet() {
-    this.loud = false;
-    this.bzz.textContent = "bzz";
-    this.bzz.style.opacity = "0";
-  }
-  /** Flying, sitting, frozen or nowhere. Its wings, hands and trail keep going by themselves until this changes. */
-  private show(kind: "off" | "fly" | "sit" | "stun") {
-    if (kind === this.shown) return;
-    if (kind === "off") {
-      this.put();
-      this.lift();
-      this.el.remove();
-      this.clear = window.setTimeout(() => {
-        for (const t of this.trail) t.el.remove();
-      }, this.line[4]);
-    } else if (this.shown === "off") {
-      clearTimeout(this.clear);
-      this.layer.append(...this.trail.map((t) => t.el), this.el);
-    }
-    this.shown = kind;
-    for (const a of this.loop) a.cancel();
-    if (this.wings) this.wings.style.transform = kind === "sit" ? "rotate(-36deg) scale(.88)" : "";
-    const again = { iterations: Infinity, direction: "alternate" } as const,
-      loop: Animation[] = [];
-    if (!calm.matches && kind !== "off") {
-      if (kind === "fly")
-        loop.push(
-          this.wings.animate(
-            { transform: ["none", "rotate(-24deg) scaleY(.45)"] },
-            { ...again, duration: this.firefly ? 60 : 28 },
-          ),
-        );
-      if (kind === "stun")
-        loop.push(
-          this.pose.animate(
-            {
-              transform: [-1.3, 1.3].map(
-                (d) => `translateX(${d}px) scaleX(${this.face}) rotate(${this.tilt}rad)`,
-              ),
-            },
-            { ...again, duration: 33 },
-          ),
-        );
-      if (kind === "sit")
-        // two quick rubs, then a rest
-        loop.push(
-          ...this.hands.map((h, i) =>
-            h.animate(
-              {
-                transform: [0, -78, -30, -78, -30, 0, 0].map((r) => `rotate(${r}deg)`),
-              },
-              { duration: 1150, delay: -i * 80, iterations: Infinity, easing: "ease-in-out" },
-            ),
-          ),
-        );
-      if (this.glow && kind !== "stun")
-        loop.push(
-          this.glow.animate(
-            { opacity: [0.07, 1, 0.8, 0.3, 0.07, 0.07].map((v) => v * (kind === "sit" ? 0.6 : 1)), offset: [0, 0.1, 0.3, 0.55, 0.72, 1] }, // quickly there, slowly gone, and dark for a moment
-            { duration: 2300, iterations: Infinity },
-          ),
-        );
-    }
-    this.loop = loop.map((a) => this.go(a));
-  }
 }

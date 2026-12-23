@@ -9,7 +9,6 @@ import { between, ease } from "../../lib/maths";
 import { fright } from "../moves/zoom";
 import { footing } from "../mind";
 import { kindOf, ledge, spot } from "../page/ledges";
-import { clawMarks } from "./star";
 
 const { random, max, min, abs, sign, sin, hypot } = Math;
 
@@ -277,7 +276,7 @@ export function targets(home: Household, c: Resident): Target[] {
         r = el.getBoundingClientRect(),
         x = r.left + view.x + r.width / 2,
         y = oy + ((fy - oy) / (fx - ox || 1)) * (x - ox);
-      clawMarks(home, x, y, Math.atan2(fy - oy, fx - ox), c.size * 0.9);
+      home.fx.scratch(x, y, Math.atan2(fy - oy, fx - ox), c.size * 0.9);
       for (const wait of [0, 260, 700]) home.fx.wisp(x + between(-7, 7), y, c.size, wait);
     });
   for (const el of home.perches)

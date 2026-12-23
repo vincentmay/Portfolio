@@ -8,7 +8,6 @@ import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
 import { ringing } from "../acts";
 import { faceOf } from "../moods";
-import { clawMarks } from "../play/star";
 import { dip } from "../page/ledges";
 
 const { hypot, max, atan2, min, sin, PI, sign, abs } = Math;
@@ -1151,11 +1150,9 @@ export function perform(resident: Resident, q: Pose) {
         const out = dir * (44 + (n % 3) * 4) * size,
           { perch, along } = resident,
           drop = perch ? dip(perch, along + out) - dip(perch, along) : 0;
-        clawMarks(world, resident.x + out, resident.y + drop + 7 * size, dir * 0.1 + PI / 2, size * 0.62);
-      }
-      else if (resident.post)
-        clawMarks(
-          world,
+        world.fx.scratch(resident.x + out, resident.y + drop + 7 * size, dir * 0.1 + PI / 2, size * 0.62);
+      } else if (resident.post)
+        world.fx.scratch(
           clamp(
             resident.x + dir * 56 * size,
             resident.post.left + 13 * size,

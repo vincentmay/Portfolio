@@ -2,7 +2,7 @@
 import type { Household } from "../household";
 import { fright } from "../moves/zoom";
 import type { Resident } from "../resident";
-import type { Mark } from "../effects/fx";
+import type { Mark } from "../effects/fly";
 import { between, clamp } from "../../lib/maths";
 import { view } from "../../lib/view";
 import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../page/ledges";

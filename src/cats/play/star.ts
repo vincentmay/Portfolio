@@ -8,29 +8,7 @@ import { calm } from "../../lib/device";
 import { dive } from "../moves/air";
 import { between, clamp } from "../../lib/maths";
 
-const { PI, random, abs, min, sign } = Math;
-
-/** Claw marks. They heal. */
-export function clawMarks(home: Household, x: number, y: number, angle: number, size: number) {
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"),
-    w = 60 * size;
-  svg.setAttribute("viewBox", "-30 -30 60 60");
-  svg.style.cssText = `position:absolute;left:${x - w / 2}px;top:${y - w / 2}px;width:${w}px;height:${w}px;overflow:visible;rotate:${angle - PI / 2}rad;transition:opacity 2s`;
-  svg.innerHTML = [-9, -3, 3, 9]
-    .map((o, i) => {
-      const a = -12 + random() * 5 + abs(i - 1.5) * 2,
-        b = 9 + random() * 8 - abs(i - 1.5) * 3;
-      return `<path d="M${o} ${a}Q${o + 2.2} ${(a + b) / 2} ${o - 1} ${b}Q${o - 1.2} ${(a + b) / 2} ${o} ${a}Z" fill="${home.theme.paper}" stroke="${home.theme.lead}" stroke-width=".9"/>`;
-    })
-    .join("");
-  home.layer.prepend(svg);
-  while (home.layer.querySelectorAll("svg").length > 14)
-    home.layer.querySelector("svg:last-of-type")?.remove();
-  setTimeout(() => {
-    svg.style.opacity = "0";
-  }, 9000);
-  setTimeout(() => svg.remove(), 11200);
-}
+const { random, abs, min, sign } = Math;
 
 /** The nearest good thing to scratch. If there is none, the floor will do. */
 export function scratchTree(home: Household, c: Resident) {

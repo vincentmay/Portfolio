@@ -26,7 +26,8 @@ import { stage } from "./rig/stage";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./effects/impact";
-import { Fly, Fx } from "./effects/fx";
+import { Fly } from "./effects/fly";
+import { Fx } from "./effects/fx";
 import { catScale, look, view } from "../lib/view";
 import type { Star } from "../hill/star";
 import { between, clamp } from "../lib/maths";
@@ -145,7 +146,7 @@ export class Household {
     this.impact = new Impact(options.host, this.theme);
     const { signal } = options;
     for (const c of [this.toy, ...this.cats]) this.layer.append(c.canvas, c.handle);
-    this.fx = new Fx(this.layer, this.theme, () => calm.matches);
+    this.fx = new Fx(this.layer, this.theme);
     this.fly = new Fly(this.layer, this.theme, signal, () => (this.impact.running ? 0 : this.rate));
     let moved = 0,
       top = view.y;
