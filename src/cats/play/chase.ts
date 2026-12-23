@@ -1,6 +1,6 @@
 /** Chasing: each other, zoomies, and a tail that twitches. */
 import type { Household } from "../household";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 import type { Resident } from "../resident";
 import { view } from "../../lib/view";
 import { kindOf, ledge } from "../page/ledges";

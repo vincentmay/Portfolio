@@ -7,7 +7,7 @@
  * bank and a fish has to bend to get there. So a turn, or a fright, takes a moment to run
  * through all of them.
  */
-import { hypot, max, min } from "./maths";
+const { hypot, max, min } = Math;
 
 export type Boid = {
   x: number;

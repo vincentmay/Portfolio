@@ -5,7 +5,8 @@
  */
 import { Pencil } from "../../drawing/pencil";
 import { PAPER } from "./doodle";
-import { hypot, max, min } from "./maths";
+
+const { hypot, max, min } = Math;
 
 type Show = {
   /** Milliseconds from one drawing to the next. */

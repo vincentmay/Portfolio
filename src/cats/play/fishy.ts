@@ -6,7 +6,7 @@ import { view } from "../../lib/view";
 import { choosePerch, nearestPerch } from "../page/places";
 import { goTo, leap, walk } from "../moves/travel";
 import { ledge } from "../page/ledges";
-import { between, clamp, ease, toward } from "../motion";
+import { between, clamp, ease, toward } from "../../lib/maths";
 import type { Resident } from "../resident";
 import type { Act } from "../acts";
 import { decide } from "../mind";

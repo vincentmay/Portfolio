@@ -5,7 +5,8 @@
  */
 import type { Pencil, Pt } from "../../drawing/pencil";
 import { cut, eye, ink, PAPER, ring, stroke } from "./doodle";
-import { cos, max, sin } from "./maths";
+
+const { cos, max, sin } = Math;
 
 /** The water tilts away from you: how much shorter something pointing away looks. */
 export const FLAT = 0.6;

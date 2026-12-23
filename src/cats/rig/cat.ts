@@ -10,7 +10,7 @@ import { hackles } from "./hackles";
 import { type Pose, poses, rest, type Shape } from "./poses";
 import { Pencil, type Pt } from "../../drawing/pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
-import { clamp01, ease, mix } from "../motion";
+import { clamp01, ease, mix, wrapAngle } from "../../lib/maths";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
@@ -480,8 +480,8 @@ export class Cat {
       ahead = turned + 0.42 * bend,
       want = Math.atan2(cos(ahead), sin(ahead)),
       from = p.yaw * dir,
-      looks = from + Math.atan2(sin(want - from), cos(want - from)) * ease(bend * 2.2);
-    p.yaw = Math.atan2(sin(looks), cos(looks)) * dir;
+      looks = from + wrapAngle(want - from) * ease(bend * 2.2);
+    p.yaw = wrapAngle(looks) * dir;
     this.round = true;
     bones.head = warp([p.headX, p.headY, dir * bend * 5]);
     return { warp, tail, above, down: -bend * 12 * sin(above) };

@@ -6,7 +6,7 @@ import { dip, hill, inView, kindOf, ledge } from "../page/ledges";
 import { goTo } from "../moves/travel";
 import { calm } from "../../lib/device";
 import { dive } from "../moves/air";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 
 const { PI, random, abs, min, sign } = Math;
 

@@ -6,7 +6,7 @@ import { kindOf, ledge } from "../page/ledges";
 import { goTo, walk } from "../moves/travel";
 import { decide } from "../mind";
 import { calm } from "../../lib/device";
-import { clamp } from "../motion";
+import { clamp } from "../../lib/maths";
 
 const { abs, max } = Math;
 

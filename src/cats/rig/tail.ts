@@ -2,7 +2,7 @@
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
 import type { Pt } from "../../drawing/pencil";
-import { clamp01, ease, mix } from "../motion";
+import { clamp01, ease, mix } from "../../lib/maths";
 import { add, blend, far, sub, unit, type V3 } from "./solid";
 
 const { max, hypot, PI, atan2, min, sin, abs, cos } = Math;

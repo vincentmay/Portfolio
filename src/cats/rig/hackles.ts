@@ -3,7 +3,7 @@
  * hundreds of them, close together and no two as long as each other: a brush, not a row of spikes. They
  * are drawn before she is, so they come out from behind her edge.
  */
-import { clamp01, ease, mix } from "../motion";
+import { clamp01, ease, mix } from "../../lib/maths";
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
 import { patches } from "./patches";

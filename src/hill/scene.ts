@@ -5,6 +5,7 @@
  */
 import { paperGrain } from "../drawing/paper";
 import { limb } from "../drawing/alphabet";
+import { wrapAngle } from "../lib/maths";
 import { seeded } from "../lib/random";
 import { slopes } from "../lib/slopes";
 import { INDIGO, rough, scrawl } from "../drawing/sketch";
@@ -700,9 +701,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
             best = n;
           }
           const want = Math.atan2(ty - y, tx - x);
-          let turnBy = want - dir;
-          turnBy = Math.atan2(Math.sin(turnBy), Math.cos(turnBy)); // no circling round it
-          dir += turnBy * 0.24 + (r() - 0.5) * (left < 90 ? 0.4 : 0.85);
+          // the short way: no circling round it
+          dir += wrapAngle(want - dir) * 0.24 + (r() - 0.5) * (left < 90 ? 0.4 : 0.85);
           const step = Math.min(left, 8 + r() * 9);
           x += Math.cos(dir) * step;
           y += Math.sin(dir) * step;

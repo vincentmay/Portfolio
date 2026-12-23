@@ -4,7 +4,7 @@ import { calm } from "../../lib/device";
 import { ledge } from "../page/ledges";
 import { goTo, leap, walk } from "../moves/travel";
 import { view } from "../../lib/view";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 import type { Resident } from "../resident";
 import { knock, putDown, takeFishy } from "./fishy";
 import { nearestPerch } from "../page/places";

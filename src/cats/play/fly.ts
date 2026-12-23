@@ -3,7 +3,7 @@ import type { Household } from "../household";
 import { fright } from "../moves/zoom";
 import type { Resident } from "../resident";
 import type { Mark } from "../effects/fx";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 import { view } from "../../lib/view";
 import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../page/ledges";
 import { bump, reshape } from "./letters";
@@ -73,21 +73,7 @@ export function huntable(c: Resident) {
     !c.cat.carrying &&
     !c.asleep &&
     !c.fetching &&
-    ![
-      "hang",
-      "brawl",
-      "emerge",
-      "peek",
-      "duck",
-      "hug",
-      "cupped",
-      "chomp",
-      "buzzed",
-      "held",
-      "big",
-      "laser",
-      "heave",
-    ].includes(c.act) &&
+    !c.facts.rapt &&
     !c.low &&
     (!c.marla || !c.busy || c.act === "crouch")
   );
@@ -151,7 +137,7 @@ export function buzz(home: Household, dt: number) {
       f.mode === "buzz" &&
       d < 150 &&
       random() < 0.05 &&
-      ["loaf", "sit", "sleep", "front", "drape", "nap"].includes(c.act) &&
+      c.facts.rests &&
       !c.moving
     ) {
       f.land(me);

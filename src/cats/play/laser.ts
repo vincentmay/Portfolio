@@ -4,7 +4,7 @@ import type { Resident } from "../resident";
 import { calm } from "../../lib/device";
 import { view } from "../../lib/view";
 import { crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
-import { between, ease } from "../motion";
+import { between, ease } from "../../lib/maths";
 import { fright } from "../moves/zoom";
 import { footing } from "../mind";
 import { kindOf, ledge, spot } from "../page/ledges";

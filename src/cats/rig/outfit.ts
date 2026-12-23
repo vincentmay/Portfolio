@@ -5,7 +5,7 @@
  * off her a little, so it bends, sits and rolls over with her and has a hem of its own. What is on
  * the cloth is painted onto a second coat, by the same places on her as her fur.
  */
-import { clamp01, mix } from "../motion";
+import { clamp01, mix } from "../../lib/maths";
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
 import type { Coat } from "./look";

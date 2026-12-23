@@ -1,5 +1,5 @@
 /** Letters that get pushed over, and Marla, who puts them back. */
-import { between, clamp, ease, mix, spring, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../../lib/maths";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import { inkOf, sideAt, tips } from "../page/ink";

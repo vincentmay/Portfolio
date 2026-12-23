@@ -11,11 +11,13 @@
  * They are the cats' kind of drawing: the same pencil, and lines that boil five times a second.
  */
 import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
-import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, random, round, sin } from "./maths";
+import { any, between, clamp, middle, toward, wrapAngle } from "../../lib/maths";
 import { flying, LIFT, perched, SINK, type Air } from "./birds";
 import { roost, SIT, type Sitting } from "./roost";
 import { stage } from "./canvas";
 import { small } from "../../lib/device";
+
+const { abs, atan2, cos, hypot, max, min, PI, random, sin } = Math;
 
 export type Sky = {
   w: number;
@@ -276,16 +278,16 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
       scared = b.panic > 0.1,
       quick = 1 + b.panic * 1.1,
       top = speed * b.pace * (1 + b.panic * 0.5 + 0.2 * lag),
-      climb = clamp(atan2((z * SINK - y) / LIFT, hypot(x, z) || 1), 0.62) + (b.power ? 0.05 : -0.07);
+      climb = clamp(atan2((z * SINK - y) / LIFT, hypot(x, z) || 1), -0.62, 0.62) + (b.power ? 0.05 : -0.07);
     live(b, dt, b.power, 0.5);
-    b.brake -= b.brake * ease(dt * 8); // she was about to sit down
-    b.roll += (clamp(round(atan2(z * 0.6, x) - b.yaw) * 1.8, 1) - b.roll) * ease(dt * 6 * quick);
+    b.brake -= b.brake * toward(dt, 8); // she was about to sit down
+    b.roll += (clamp(wrapAngle(atan2(z * 0.6, x) - b.yaw) * 1.8, -1, 1) - b.roll) * toward(dt * 6, quick);
     // while she points straight at you or away she hardly moves on the paper, so she is quick about it
     b.yaw += (b.roll * 1.6 * quick * (1 + 0.9 * sin(b.yaw) ** 2) + b.sway * 0.12) * dt;
-    b.pitch += (climb + b.sway * 0.05 - b.pitch) * ease(dt * 3 * quick);
+    b.pitch += (climb + b.sway * 0.05 - b.pitch) * toward(dt * 3, quick);
     // up to speed, not climbing and not turning: wings out, until she has slowed down
     b.power = b.sp < top * (b.power ? 1.01 : 0.92) || b.pitch > 0.11 || scared || abs(b.roll) > 0.5;
-    b.sp += b.power ? (top * 1.08 - b.sp) * ease(dt * (1.8 + b.panic * 5)) : -b.sp * 0.15 * dt;
+    b.sp += b.power ? (top * 1.08 - b.sp) * toward(dt, 1.8 + b.panic * 5) : -b.sp * 0.15 * dt;
     b.sp -= sin(b.pitch) * 90 * unit * dt;
     wings(b, dt, b.power || b.flick > 0, 32 * quick + 20 * max(0, b.pitch));
     ahead(b);
@@ -311,12 +313,12 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
         b.wind = between(-1, 1);
         if (!busy && random() < often) b.flick = between(0.1, 0.24);
       }
-      b.sway += (b.wind - b.sway) * ease(dt * 6);
-      const tuck = b.brake > 0.05 ? 0 : clamp(max(0, 0.25 - b.pitch * 1.6 + b.wind * 0.3), 1);
-      b.tuck += (tuck - b.tuck) * ease(dt * 5);
+      b.sway += (b.wind - b.sway) * toward(dt, 6);
+      const tuck = b.brake > 0.05 ? 0 : clamp(max(0, 0.25 - b.pitch * 1.6 + b.wind * 0.3), -1, 1);
+      b.tuck += (tuck - b.tuck) * toward(dt, 5);
     },
     wings = (b: Bird, dt: number, flap: boolean, rate: number) => {
-      b.flap += (+flap - b.flap) * ease(dt * 9);
+      b.flap += (+flap - b.flap) * toward(dt, 9);
       b.beat += rate * dt * b.pace;
     };
 
@@ -351,12 +353,12 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     b.sp = hypot(b.vx, b.vy, b.vz);
     place(b);
     // the last bit upright, wings against the air, feet out
-    b.brake += (min(1, max(0, 1.5 - left * 2.6)) - b.brake) * ease(dt * 12);
-    const turn = round(atan2(b.vz, b.vx) - b.yaw),
+    b.brake += (min(1, max(0, 1.5 - left * 2.6)) - b.brake) * toward(dt, 12);
+    const turn = wrapAngle(atan2(b.vz, b.vx) - b.yaw),
       path = atan2((b.vz * SINK - b.vy) / LIFT, hypot(b.vx, b.vz) || 1);
-    b.yaw += clamp(turn, 5 * dt);
-    b.roll += (clamp(turn * 1.5, 0.9) * (1 - b.brake) - b.roll) * ease(dt * 7);
-    b.pitch += (clamp(path, 0.7) * (1 - b.brake) + b.brake * 0.95 - b.pitch) * ease(dt * 9);
+    b.yaw += clamp(turn, -5 * dt, 5 * dt);
+    b.roll += (clamp(turn * 1.5, -0.9, 0.9) * (1 - b.brake) - b.roll) * toward(dt, 7);
+    b.pitch += (clamp(path, -0.7, 0.7) * (1 - b.brake) + b.brake * 0.95 - b.pitch) * toward(dt, 9);
     live(b, dt, false, 0.6);
     wings(b, dt, b.brake > 0.1 || b.flick > 0 || path > 0.1, 40);
     if (t < 1) return;
@@ -428,7 +430,7 @@ export function starlings(host: HTMLElement, signal: AbortSignal, calm: boolean)
     for (const b of all) {
       b.look -= dt;
       if (b.look < 0) aim(b, all);
-      fly(b, dt, clamp(((x - b.x) * lead.vx + (y - b.y) * lead.vy) / speed / speed, 1));
+      fly(b, dt, clamp(((x - b.x) * lead.vx + (y - b.y) * lead.vy) / speed / speed, -1, 1));
     }
     for (const b of birds) if (b.mode === "land") land(b, dt);
     branch.step(dt, state === "sit");

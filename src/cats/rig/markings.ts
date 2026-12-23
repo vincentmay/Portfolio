@@ -5,7 +5,7 @@
  * it is the angle to her left and up. Her fur is then painted hair by hair: every hair asks here
  * what colour it is, so an edge between two colours is as ragged as real fur.
  */
-import { clamp01 } from "../motion";
+import { clamp01 } from "../../lib/maths";
 import type { Ink } from "./look";
 
 const { hypot, abs, floor, max, min, sin, cos, atan2, PI } = Math;

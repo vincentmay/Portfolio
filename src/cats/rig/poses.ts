@@ -1,3 +1,5 @@
+import { mix } from "../../lib/maths";
+
 /** Every pose, as numbers. `rest` is the neutral one and lists everything a pose can say. */
 export const rest = {
   hipX: -20,
@@ -846,3 +848,16 @@ export const poses = {
 } satisfies Record<string, Shape>;
 
 export type PoseName = keyof typeof poses;
+
+/** Something between two poses. */
+export const blendPoses = (a: Shape, b: Shape, t: number) => {
+  const q: Pose = { ...rest, ...a },
+    w: Pose = { ...rest, ...b };
+  for (const k in q) q[k as keyof Pose] = mix(q[k as keyof Pose], w[k as keyof Pose], t);
+  return q;
+};
+
+/** Caught by the paws, this far below the edge: the same figure as when she hangs there, seen from where her feet would be. */
+export const GRAB = 70,
+  heights = ["hipY", "chestY", "headY", "fnY", "ffY", "hnY", "hfY"] as const,
+  reachUp = Object.fromEntries(heights.map((k) => [k, poses.hang[k] - GRAB])) as Shape;

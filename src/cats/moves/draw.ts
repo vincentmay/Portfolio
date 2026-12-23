@@ -2,7 +2,6 @@
 import { BOX, OX, OY, type Resident } from "../resident";
 import { view } from "../../lib/view";
 import { calm, small } from "../../lib/device";
-import { brisk, still } from "../acts";
 import { kindOf, ledge, under } from "../page/ledges";
 import { drawBrawl } from "../rig/extras";
 import { stage } from "../rig/stage";
@@ -78,7 +77,7 @@ export function drawResident(resident: Resident, dt: number) {
           ? 24
           : 30
         : loose ||
-            brisk.has(resident.act) ||
+            resident.facts.brisk ||
             cat.pose.purr > 0.5 ||
             abs(resident.squash) > 0.015 ||
             resident.since < 1.4 ||
@@ -86,7 +85,7 @@ export function drawResident(resident: Resident, dt: number) {
           ? small
             ? 30
             : 40
-          : still.has(resident.act)
+          : resident.facts.still
             ? 10
             : small
               ? 12

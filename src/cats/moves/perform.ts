@@ -1,16 +1,30 @@
 /** The moving part of every act. */
 import type { Resident } from "../resident";
 import { type Pose, poses } from "../rig/poses";
-import { clamp, clamp01, ease, mix, stroke, track } from "../motion";
+import { clamp, clamp01, ease, mix, stroke, track } from "../../lib/maths";
 import { knock, reach } from "../play/cue";
 import { prey, swat } from "../play/chase";
 import { dough, giveWay, shove } from "../play/letters";
 import { gait } from "../rig/gait";
-import { faceOf, patterSteps, ringing } from "../acts";
+import { ringing } from "../acts";
+import { faceOf } from "../moods";
 import { clawMarks } from "../play/star";
 import { dip } from "../page/ledges";
 
 const { hypot, max, atan2, min, sin, PI, sign, abs } = Math;
+
+/** Small steps on the spot, crosswise: near fore with far hind. */
+const patterSteps = (q: Pose, k: number, wide: number, high: number) => {
+  const a = sin(k) * wide,
+    b = -max(0, Math.cos(k)) * high,
+    c = -max(0, -Math.cos(k)) * high;
+  q.fnX += a;
+  q.ffX -= a;
+  q.hnX -= a;
+  q.hfX += a;
+  q.fnY = q.hfY = b;
+  q.ffY = q.hnY = c;
+};
 
 /** One paw, from where it waits to what it wants: out over the top, home underneath. Her shoulder goes first, her head last and out of the way, and whatever her arm is too short for she has to lean. */
 export function strike(

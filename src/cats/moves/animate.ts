@@ -1,27 +1,10 @@
 /** From the pose she wants to the pose she is in: weight, gaze, ears, tail and mood. */
 import type { Resident } from "../resident";
 import { type Pose, poses, rest, type Shape } from "../rig/poses";
-import { between, clamp, ease, mix, spring, toward } from "../motion";
-import {
-  adrift,
-  brisk,
-  faceOf,
-  feels,
-  late,
-  limbs,
-  limbSet,
-  type Mood,
-  moods,
-  occupied,
-  own,
-  rates,
-  ringing,
-  springy,
-  still,
-  tails,
-  turns,
-  weighty,
-} from "../acts";
+import { between, clamp, ease, mix, spring, toward, wrapAngle } from "../../lib/maths";
+import { ringing } from "../acts";
+import { faceOf, type Mood, moods, tails } from "../moods";
+import { late, limbs, limbSet, rates, springy, turns } from "./pace";
 import { view } from "../../lib/view";
 import { mouthful } from "../play/fly";
 import { bump } from "../play/letters";
@@ -76,7 +59,7 @@ export function wag(resident: Resident, q: Pose, moving: boolean, mood?: Mood) {
   } else if (act === "drape") {
     q.wave = 0.26;
     q.twitch = 0.5;
-  } else if (mood && !moving && !adrift.has(act)) {
+  } else if (mood && !moving && !resident.facts.adrift) {
     const [wave, twitch, thump, quiver, wrap] = tails[mood][+resident.marla];
     q.wave = wave;
     q.twitch = max(q.lock > 0.25 ? 1 : 0, twitch);
@@ -150,7 +133,7 @@ export function manner(resident: Resident, q: Pose, moving: boolean) {
 export function moodOf(resident: Resident): Mood | undefined {
   const t = resident.clock,
     act = resident.act,
-    busy = own.has(act) && act !== "loaf";
+    busy = resident.facts.ownHead && act !== "loaf";
   if (resident.aghast > 0 || resident.spook > 15 || (act === "buzzed" && ringing(t)))
     return "startled";
   const { other, size } = resident,
@@ -171,7 +154,7 @@ export function moodOf(resident: Resident): Mood | undefined {
   if (act === "big" && t > 3.7) return "embarrassed";
   if (act === "held" && resident.marla) return "content";
   if (act === "tail" && t < 1) return "content";
-  if (act === "sneak" || busy) return feels[act];
+  if (act === "sneak" || busy) return resident.facts.feels;
   return resident.irked > 0
     ? "annoyed"
     : resident.smirk > 0
@@ -182,7 +165,7 @@ export function moodOf(resident: Resident): Mood | undefined {
           ? resident.mull.you
             ? "content"
             : "curious"
-          : feels[act];
+          : resident.facts.feels;
 }
 
 export function animate(resident: Resident, target: Shape, rate: number, dt: number, lean: number) {
@@ -190,7 +173,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     p = cat.pose,
     q = Object.assign(resident.heading, rest, target),
     dir = cat.facing,
-    self = own.has(resident.act),
+    self = resident.facts.ownHead,
     held = resident.mode === "held",
     nod = resident.nod;
   const watching = world.still < 3.5 || held,
@@ -267,7 +250,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   }
   const level = self || resident.asleep ? undefined : q.pitch;
   const mood = moodOf(resident),
-    quick = brisk.has(resident.act) && !moving;
+    quick = resident.facts.brisk && !moving;
   if (mood) {
     const [, , , , , , , , , , down, tilt] = moods[mood][+marla];
     Object.assign(q, faceOf(mood, marla));
@@ -318,7 +301,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.fnX = max(q.fnX, 38);
     q.wrist = 0.1;
   } // nearly
-  if (resident.struck > 0 && !occupied.has(resident.act) && !moving) {
+  if (resident.struck > 0 && !resident.facts.busy && !moving) {
     q.awe = 1;
     q.pupil = 1;
     q.open = 1;
@@ -505,7 +488,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       resident.fidget = between(4, 9);
       if (
         resident.since > 2 &&
-        (still.has(resident.act) ||
+        (resident.facts.still ||
           resident.act === "sit" ||
           resident.act === "front" ||
           resident.act === "flop")
@@ -567,7 +550,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.tongue = 0.55;
     q.lap = sin((0.7 - resident.lips) * 9);
   }
-  if (adrift.has(resident.act) || resident.mode !== "ground")
+  if (resident.facts.adrift || resident.mode !== "ground")
     Object.assign(nod, { yaw: q.yaw, pitch: level ?? q.pitch, on: false, t: 0 });
   else {
     // eyes, ear, head, and the body after that. Anything small the eyes can do alone
@@ -640,7 +623,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.sinks = sink > 0;
     resident.going = sink > 0 ? 0 : 1;
     resident.weight =
-      resident.mode === "ground" && !moving && !hasty && weighty.has(resident.act)
+      resident.mode === "ground" && !moving && !hasty && resident.facts.weighty
         ? min(
             1,
             max(
@@ -853,7 +836,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   p.spin = resident.spin;
   if (resident.act !== "spin" && resident.act !== "circle") {
     resident.cat.whirl = undefined;
-    resident.phi = Math.atan2(sin(resident.phi), Math.cos(resident.phi));
+    resident.phi = wrapAngle(resident.phi);
     const looks =
         resident.mode === "ground" &&
         resident.act !== "run" &&

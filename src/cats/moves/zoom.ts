@@ -1,7 +1,7 @@
 /** Faster than she has any right to be, and frightened. */
 import type { Resident } from "../resident";
 import { leap, snap, walk } from "./travel";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 import { ledge } from "../page/ledges";
 import { view } from "../../lib/view";
 import { gust, skid } from "../play/chase";

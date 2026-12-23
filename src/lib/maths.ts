@@ -1,7 +1,5 @@
-/** Small helpers for movement. */
-import { type Pose, rest, type Shape } from "./rig/poses";
-
-const { max, min, random, sin, PI } = Math;
+/** Small numbers for things that move: the one set of them, for the hill and for the cats. */
+const { atan2, cos, exp, max, min, random, sin, PI } = Math;
 
 export const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 
@@ -12,7 +10,11 @@ export const rad = PI / 180;
 
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export const toward = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+/** How much of the way to go in this step, for something that eases at `rate`. */
+export const toward = (dt: number, rate: number) => 1 - exp(-dt * rate);
+
+/** An angle, the short way round. */
+export const wrapAngle = (a: number) => atan2(sin(a), cos(a));
 
 /**
  * A spring that swings past where it is going, after `dt`: where it is and how fast, solved instead of
@@ -28,14 +30,27 @@ export const spring = (
 ): [number, number] => {
   const q = damp / 2,
     w = Math.sqrt(stiff - q * q),
-    e = Math.exp(-q * dt),
-    c = Math.cos(w * dt) * e,
+    e = exp(-q * dt),
+    c = cos(w * dt) * e,
     s = (sin(w * dt) * e) / w,
     d = x - to;
   return [to + d * c + (v + q * d) * s, v * c - (stiff * d + q * v) * s];
 };
 
 export const between = (a: number, b: number) => a + random() * (b - a);
+
+export const any = <T>(all: T[]) => all[(random() * all.length) | 0];
+
+/** The middle of several places. */
+export const middle = (all: { x: number; y: number }[]) => {
+  let x = 0,
+    y = 0;
+  for (const p of all) {
+    x += p.x / all.length;
+    y += p.y / all.length;
+  }
+  return { x, y };
+};
 
 export const ease = (t: number) => {
   const k = clamp(t, 0, 1);
@@ -48,14 +63,6 @@ export const track = (t: number, ...k: number[]) => {
   for (let i = 2; i < k.length; i += 2)
     v = mix(v, k[i + 1], ease((t - k[i - 2]) / (k[i] - k[i - 2])));
   return v;
-};
-
-/** Something between two poses. */
-export const blend = (a: Shape, b: Shape, t: number) => {
-  const q: Pose = { ...rest, ...a },
-    w: Pose = { ...rest, ...b };
-  for (const k in q) q[k as keyof Pose] = mix(q[k as keyof Pose], w[k as keyof Pose], t);
-  return q;
 };
 
 /** A paw has something to do at a certain moment: it draws back, gets there fast, gives a little, and takes its time coming home. 0 is home, 1 is there. */

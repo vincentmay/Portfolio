@@ -3,7 +3,7 @@ import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { clear, inView, kindOf, ledge, level } from "./ledges";
 import { view } from "../../lib/view";
-import { clamp } from "../motion";
+import { clamp } from "../../lib/maths";
 import { glyphs } from "../play/letters";
 
 const { abs, random, hypot, max } = Math;

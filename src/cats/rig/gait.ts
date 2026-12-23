@@ -1,5 +1,5 @@
 /** How a cat walks, trots and runs. */
-import { mix } from "../motion";
+import { mix } from "../../lib/maths";
 import type { Pt } from "../../drawing/pencil";
 
 const { min, max, PI, cos, sin } = Math;

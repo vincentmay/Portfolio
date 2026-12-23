@@ -2,7 +2,7 @@
 import type { Cat } from "./cat";
 import { type Pencil, poly, type Pt } from "../../drawing/pencil";
 import { out, skin, turned } from "./skull";
-import { clamp01, mix, rad } from "../motion";
+import { clamp01, mix, rad } from "../../lib/maths";
 import { LASER } from "./look";
 import { glasses } from "./outfit";
 

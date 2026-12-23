@@ -29,7 +29,7 @@ import { type Actor, Impact } from "./effects/impact";
 import { Fly, Fx, type Mark } from "./effects/fx";
 import { catScale, look, view } from "../lib/view";
 import type { Star } from "../hill/star";
-import { between, clamp } from "./motion";
+import { between, clamp } from "../lib/maths";
 import { calm } from "../lib/device";
 import { decide, direct, settle, startle } from "./mind";
 import { inkOf } from "./page/ink";

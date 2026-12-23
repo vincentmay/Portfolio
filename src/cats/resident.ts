@@ -1,7 +1,7 @@
 /** One cat: everything she is, knows and has going on at the moment. How she moves is in `moves/`, what she decides in `mind/`. */
 import { Cat, type Emote } from "./rig/cat";
-import { type Act, base, brisk, GRAB, heights, type Mode, occupied, ringing, thrill } from "./acts";
-import { type Pose, type PoseName, poses, rest, type Shape } from "./rig/poses";
+import { type Act, acts, type Mode, ringing } from "./acts";
+import { GRAB, heights, type Pose, type PoseName, poses, rest, type Shape } from "./rig/poses";
 import type { Household } from "./household";
 import type { Coat } from "./rig/look";
 import { view } from "../lib/view";
@@ -10,7 +10,7 @@ import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from 
 import { calm, small } from "../lib/device";
 import { type Dream, dreamOf } from "./effects/dream";
 import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./page/ledges";
-import { between, clamp, ease, toward, track } from "./motion";
+import { between, clamp, ease, toward, track } from "../lib/maths";
 import { decide, settle } from "./mind";
 import { rush } from "./play/laser";
 import { stride } from "./moves/stride";
@@ -279,6 +279,10 @@ export class Resident {
   get marla() {
     return this.name === "Marla";
   }
+  /** Everything that is true of what she is doing. */
+  get facts() {
+    return acts[this.act];
+  }
   get asleep() {
     return this.act === "sleep" || this.act === "drape" || this.act === "nap";
   }
@@ -291,7 +295,7 @@ export class Resident {
       this.goal !== undefined ||
       this.sink > 0 ||
       this.fond > 0 ||
-      occupied.has(this.act)
+      this.facts.busy
     );
   }
   get other() {
@@ -359,7 +363,7 @@ export class Resident {
     this.clock = 0;
     this.until = seconds;
     this.after = after;
-    this.energy = max(this.energy, thrill[act] ?? 0);
+    this.energy = max(this.energy, acts[act].thrill ?? 0);
     this.world.changed?.(this);
   }
   note(what: string) {
@@ -484,8 +488,7 @@ export class Resident {
         this.size,
       );
     }
-    const drawn = (): Shape =>
-      poses[this.act in base ? base[this.act as keyof typeof base] : (this.act as PoseName)];
+    const drawn = (): Shape => poses[this.facts.pose ?? (this.act as PoseName)];
     let target = drawn(),
       rate = 11,
       lean = 0;
@@ -697,23 +700,7 @@ export class Resident {
     // On a slope she leans with it, from the feet, so both paws and the tail stay on the branch
     const on = this.mode === "ground" && this.perch && !this.sink ? this.perch : undefined,
       slope = on ? Math.atan2(dip(on, this.along + 8) - dip(on, this.along - 8), 16) : 0;
-    const sitting = [
-      "sit",
-      "front",
-      "loaf",
-      "groom",
-      "wash",
-      "peer",
-      "insist",
-      "bat",
-      "yawn",
-      "knead",
-      "tail",
-      "hero",
-      "push",
-    ].includes(this.act)
-      ? 0.45
-      : 0.9; // sitting, she keeps her head level
+    const sitting = this.facts.level ? 0.45 : 0.9;
     this.cat.tilt +=
       (clamp(slope * sitting, -0.42, 0.42) - this.cat.tilt) *
       toward(dt, on && !crooked.has(on) && !this.moving ? 5 : 14);
@@ -858,7 +845,7 @@ export class Resident {
       this.petting > 0 ||
       abs(this.squash) > 0.004 ||
       this.since < 1.4 ||
-      brisk.has(this.act)
+      this.facts.brisk
       ? 15
       : 30;
   }

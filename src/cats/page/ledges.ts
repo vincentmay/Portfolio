@@ -2,7 +2,7 @@
 import { slopes } from "../../lib/slopes";
 import { view } from "../../lib/view";
 import { inkOf } from "./ink";
-import { clamp } from "../motion";
+import { clamp } from "../../lib/maths";
 
 const { PI, max, abs, min, random } = Math;
 

@@ -1,7 +1,7 @@
 /** Walking and running, step by step. */
 import type { Resident } from "../resident";
 import { poses, type Shape } from "../rig/poses";
-import { clamp, ease, mix, toward } from "../motion";
+import { clamp, ease, mix, toward } from "../../lib/maths";
 import { gait, strideOf } from "../rig/gait";
 
 const { abs, min, max, sign, cos, PI, sin } = Math;

@@ -3,7 +3,7 @@ import type { Resident } from "./resident";
 import type { Household } from "./household";
 import { drag } from "../lib/drag";
 import { startDuel } from "./play/together";
-import { between, clamp, spring, toward } from "./motion";
+import { between, clamp, spring, toward, wrapAngle } from "../lib/maths";
 import { view } from "../lib/view";
 import { clear, dip, hill, kindOf, ledge } from "./page/ledges";
 import { fetch } from "./play/fishy";
@@ -11,7 +11,7 @@ import { lost } from "./play/star";
 import { nearestPerch } from "./page/places";
 import { calm } from "../lib/device";
 
-const { min, max, abs, sin, hypot, PI } = Math;
+const { min, max, abs, hypot, PI } = Math;
 
 /** How deep the drawn earth under a hill is at `x`: from its grass down to its underside. Only hills have earth; he never sinks into it. */
 function earth(el: HTMLElement, x: number) {
@@ -243,17 +243,7 @@ export class Toy {
                   c.perch === this.perch &&
                   c.mode === "ground" &&
                   !c.moving &&
-                  ![
-                    "pick",
-                    "bat",
-                    "shunt",
-                    "crouch",
-                    "wiggle",
-                    "nudge",
-                    "sniff",
-                    "front",
-                    "circle",
-                  ].includes(c.act),
+                  !c.facts.beside,
               )
               .map((c) => c.along),
         free = (x: number) => x >= low && x <= high && taken.every((c) => abs(x - c) >= near - 1);
@@ -280,7 +270,7 @@ export class Toy {
           this.push = 0;
         }
       } else this.push = 0;
-      this.angle = Math.atan2(sin(this.angle), Math.cos(this.angle));
+      this.angle = wrapAngle(this.angle);
       this.drop += -this.drop * toward(dt, 14);
       this.x = l.left + this.along;
       this.y = l.y + dip(this.perch, this.along) - this.drop;
@@ -298,7 +288,7 @@ export class Toy {
       this.x = h.x;
       this.y = h.y + 10 * size;
       this.angle = h.a;
-      if (!["hug", "kick", "brood", "patter", "brawl"].includes(c.act)) {
+      if (!c.facts.hugs) {
         if (c.mode === "ground" && c.perch && this.y > c.y - 46 * size) {
           const p = c.perch,
             y = this.y;

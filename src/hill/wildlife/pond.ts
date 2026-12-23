@@ -15,12 +15,14 @@
 import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
 import { LEAD, PAPER, stroke } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
-import { abs, any, atan2, between, clamp, cos, ease, hypot, max, middle, min, PI, random, round, sin } from "./maths";
+import { any, between, clamp, middle, toward, wrapAngle } from "../../lib/maths";
 import { bank, shore } from "../shore";
 import { stage } from "./canvas";
 import { small } from "../../lib/device";
 import { box, Pencil, poly, type Pt } from "../../drawing/pencil";
 import { seeded } from "../../lib/random";
+
+const { abs, atan2, cos, hypot, max, min, PI, random, sin } = Math;
 
 /** The water and the jetty, in the field's coordinates. */
 export type Water = {
@@ -570,7 +572,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     shun(f, 0, 0, 1e4, -edge);
     f.want = atan2(to.y, to.x) + between(-0.2, 0.2);
     // not right round in one go, unless it is running for its life
-    if (!flee) f.want = f.a + clamp(round(f.want - f.a), 1.5);
+    if (!flee) f.want = f.a + clamp(wrapAngle(f.want - f.a), -1.5, 1.5);
     f.push = kind ? between(0.7, 1.2) : between(0.18, 0.3);
     f.kick =
       f.push + (kind ? between(0.6, 2.4) * rest : between(0.3, 1.1) * (1 - f.panic * 0.7)) * (food ? 0.25 : 1);
@@ -613,16 +615,16 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     f.push -= dt;
     const kicking = f.push > 0,
       // it turns while it kicks, and hardly at all while it glides
-      turn = round(f.want - f.a) * ease(dt * (!kicking ? 0.4 : flee ? by(16, 7) : by(7, 1.5)));
+      turn = wrapAngle(f.want - f.a) * toward(dt, !kicking ? 0.4 : flee ? by(16, 7) : by(7, 1.5));
     f.a += turn;
     if (kicking)
       f.sp +=
         ((flee ? by(235, 130) : by(64, 27) * (food ? 1.7 : 1)) * pace * unit - f.sp) *
-        ease(dt * (flee ? 12 : by(9, 1.6) * (food ? 2 : 1)));
-    else f.sp *= 1 - ease(dt * by(1.25 + f.panic * 1.4, 0.45));
+        toward(dt, flee ? 12 : by(9, 1.6) * (food ? 2 : 1));
+    else f.sp *= 1 - toward(dt, by(1.25 + f.panic * 1.4, 0.45));
     // the head goes round first and the rest of it follows
-    f.bend = clamp(f.bend + turn * 1.3, 1.7) * (1 - ease(dt * by(flee ? 9 : 5, 1.7)));
-    f.amp += ((kicking ? by(1, 0.75) : 0.08) - f.amp) * ease(dt * (kicking ? 9 : by(5, 2.2)));
+    f.bend = clamp(f.bend + turn * 1.3, -1.7, 1.7) * (1 - toward(dt, by(flee ? 9 : 5, 1.7)));
+    f.amp += ((kicking ? by(1, 0.75) : 0.08) - f.amp) * toward(dt, kicking ? 9 : by(5, 2.2));
     f.beat += dt * (kicking ? by(35, 8) * (flee ? 1.6 : 1) : 4.4);
     f.vx = cos(f.a) * f.sp;
     f.vy = sin(f.a) * f.sp;
@@ -633,7 +635,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     f.rise -= dt;
     const up = f.rise > 0 || food || f.nip > 0,
       deep = up ? 0 : lure.t > 0 && !flee ? 3 : by(11, 15) + sin(f.beat * 0.03 + f.x * 0.01) * 6;
-    f.z += (deep - f.z) * ease(dt * (food ? 5 : up ? 2.5 : 0.6));
+    f.z += (deep - f.z) * toward(dt, food ? 5 : up ? 2.5 : 0.6);
     const nose = by(12, 27) * size,
       nx = f.x + cos(f.a) * nose,
       ny = f.y + sin(f.a) * nose;
@@ -641,7 +643,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       // it hangs there and nibbles, a small ring for every bite
       const bites = (f.nip / 0.22) | 0;
       f.nip -= dt;
-      f.sp *= 1 - ease(dt * 4);
+      f.sp *= 1 - toward(dt, 4);
       f.kick = max(f.kick, 0.1);
       if (((f.nip / 0.22) | 0) < bites) ring(nx, ny, by(0.4, 0.55));
     } else if (f.rise > 0 && f.z < 1.2) {

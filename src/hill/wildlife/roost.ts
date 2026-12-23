@@ -3,9 +3,11 @@
  * a stretch, sing, doze, and fall out over a spot. They keep an eye on the pointer and on the cats,
  * lose interest after a while, and make room for a hand that comes too close.
  */
-import { abs, any, atan2, between, clamp, ease, hypot, max, PI, random, sin } from "./maths";
+import { any, between, clamp, toward } from "../../lib/maths";
 import type { Perch } from "./birds";
 import type { Bird } from "./starlings";
+
+const { abs, atan2, hypot, max, PI, random, sin } = Math;
 
 /** A pose, how long she holds it, and what else happens as she takes it up. */
 type Beat = [time: number, pose: Partial<Perch>, then?: () => void];
@@ -268,7 +270,7 @@ export function roost(tree: {
     b.want = {
       ...SIT,
       look: abs(dx) < 16 ? 0.4 * Math.sign(dx * b.face || 1) : ahead ? 1 : -1,
-      nod: clamp(atan2(dy, abs(dx) + 8), 1.1),
+      nod: clamp(atan2(dy, abs(dx) + 8), -1.1, 1.1),
       y: -16.8,
       x: 3,
       tail: 0.5,
@@ -293,7 +295,7 @@ export function roost(tree: {
     }
     for (const q in b.want) {
       const key = q as keyof Perch;
-      b.is[key] += (b.want[key] - b.is[key]) * ease(dt * (key === "open" ? 11 : key === "fluff" ? 6 : 18));
+      b.is[key] += (b.want[key] - b.is[key]) * toward(dt, key === "open" ? 11 : key === "fluff" ? 6 : 18);
     }
     if (b.hop > 0) {
       b.hop = max(0, b.hop - dt);

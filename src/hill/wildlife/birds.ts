@@ -6,7 +6,8 @@
  */
 import type { Pencil, Pt } from "../../drawing/pencil";
 import { eye, ink, PAPER, ring, stroke } from "./doodle";
-import { abs, cos, hypot, max, min, sin } from "./maths";
+
+const { abs, cos, hypot, max, min, sin } = Math;
 
 /** You look up at them a little, so the wings always show. */
 export const [LIFT, SINK] = [cos(0.55), sin(0.55)];

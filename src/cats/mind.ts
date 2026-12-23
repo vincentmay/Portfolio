@@ -9,14 +9,17 @@ import { fallen, knead, pushLetter, putBack, stalk, stumble } from "./play/lette
 import { freeSpot, goTo, hide, leap, takenOn, walk } from "./moves/travel";
 import { choosePerch, isTaken, nearestPerch, perchAhead } from "./page/places";
 import { duet } from "./play/together";
-import { between, clamp } from "./motion";
+import { between, clamp } from "../lib/maths";
 import type { Resident } from "./resident";
-import { type Act, lively } from "./acts";
+import type { Act } from "./acts";
 import { climb } from "./moves/air";
 import { zoom } from "./moves/zoom";
 import { calm } from "../lib/device";
 
 const { min, abs, sign, max, random, hypot } = Math;
+
+/** The big moments. They share one clock, so they stay special. */
+const lively = new Set("star swing scratch claw sneak tail zoom fishy hide letter spin".split(" "));
 
 export function direct(home: Household, dt: number) {
   if (import.meta.env.DEV && home.debug) return;
