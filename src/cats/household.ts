@@ -28,7 +28,7 @@ import { Toy } from "./toy";
 import { type Actor, Impact } from "./effects/impact";
 import { Fly } from "./effects/fly";
 import { Fx } from "./effects/fx";
-import { catScale, look, view } from "../lib/view";
+import { catScale, view } from "../lib/view";
 import type { Star } from "../hill/star";
 import { between, clamp } from "../lib/maths";
 import { calm } from "../lib/device";
@@ -166,7 +166,6 @@ export class Household {
     addEventListener(
       "scroll",
       () => {
-        look();
         this.scrolled = 0;
         if (abs(view.y - top) > 3) {
           this.heading = view.y > top ? 1 : -1;
@@ -289,7 +288,6 @@ export class Household {
    * where it stands now.
    */
   private refit() {
-    look();
     const before = ledges,
       now = performance.now();
     remeasure();

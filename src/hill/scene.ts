@@ -19,7 +19,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   const still = calm.matches,
     $ = (selector: string) => find(root, selector),
     star = new Star(still, signal),
-    roots = rootsIn(root);
+    roots = rootsIn(root, () => tall, still, signal);
   let hill: Land,
     end: Field,
     birds: ReturnType<typeof starlings> | undefined,
@@ -95,11 +95,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
   });
   size.observe(root);
-  requestAnimationFrame(function frame(now) {
-    if (signal.aborted) return;
-    requestAnimationFrame(frame);
-    roots.frame(now, tall, still);
-  });
   signal.addEventListener("abort", () => {
     size.disconnect();
     star.el.remove();

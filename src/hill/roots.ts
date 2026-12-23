@@ -20,6 +20,8 @@ type Root = {
 };
 /** How tall a band is. */
 const BAND = 1024;
+/** Milliseconds from one step of what travels along them to the next. */
+const STEP = 90;
 
 /** Where every root goes: all of them in pieces, and the ones that lead down whole. */
 function plant(root: HTMLElement, { w: W, h: H }: Land, { floor }: Field) {
@@ -216,9 +218,11 @@ function plant(root: HTMLElement, { w: W, h: H }: Land, { floor }: Field) {
 
 /**
  * The roots are drawn once, in bands of the page that scroll along with it. A sheet of paper
- * lies over whatever you have not read yet and moves down as you do.
+ * lies over whatever you have not read yet and moves down as you do. `tall` is how tall the page is.
+ * Something travels along them, unless everything is to keep `still`. Between two steps of it, and as
+ * long as nobody scrolls, nothing runs.
  */
-export function rootsIn(root: HTMLElement) {
+export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, signal: AbortSignal) {
   const bands = new Map<number, HTMLCanvasElement>(),
     bed = find(root, "#roots"),
     sheet = bed.appendChild(document.createElement("i")),
@@ -231,7 +235,11 @@ export function rootsIn(root: HTMLElement) {
     /** The next band to draw, when there is nothing else to do. */
     ahead = -1,
     lastY = -1,
-    pulse = 0;
+    /** When what travels last took a step. */
+    pulse = 0,
+    /** A picture is on its way already. The clock for the one after it. */
+    asked = false,
+    clock = 0;
   function band(i: number) {
     const t = document.createElement("canvas");
     t.width = Math.ceil(hill.w * dpr);
@@ -285,12 +293,12 @@ export function rootsIn(root: HTMLElement) {
     glow.replaceChildren();
   };
   /** One band at a time, the ones in the window first, then the next one down. Far ones are let go. */
-  function draw(tall: number) {
+  function draw() {
     const top = view.y,
       h = view.h;
     bed.style.visibility = top < 4 ? "hidden" : "visible";
     if (top < 4) return;
-    const last = Math.floor((tall - 1) / BAND);
+    const last = Math.floor((tall() - 1) / BAND);
     const reach = top + h * 0.9;
     if (reach > front) {
       front = reach;
@@ -332,27 +340,39 @@ export function rootsIn(root: HTMLElement) {
         line.style.cssText = `fill:none;stroke:${INDIGO};stroke-width:${r.w + 1.6};stroke-linecap:round;stroke-linejoin:round`;
     }
   }
+  function frame(now: number) {
+    asked = false;
+    clearTimeout(clock);
+    if (signal.aborted) return;
+    const { y } = view;
+    if (y !== lastY || (y >= 4 && !bands.size)) {
+      draw();
+      lastY = y;
+    } else if (ahead >= 0) {
+      if (!bands.has(ahead)) band(ahead);
+      ahead = -1;
+    }
+    const travels = !still && y > 40;
+    if (travels && now - pulse > STEP) {
+      travel(now);
+      pulse = now;
+    }
+    if (ahead >= 0) wake();
+    else if (travels) clock = window.setTimeout(wake, pulse + STEP - now);
+  }
+  function wake() {
+    if (asked) return;
+    asked = true;
+    requestAnimationFrame(frame);
+  }
+  addEventListener("scroll", wake, { passive: true, signal });
   return {
     /** The page has been laid out: they start again from there. */
     grow(land: Land, field: Field) {
       clear();
       hill = land;
       plan = plant(root, land, field);
-    },
-    /** One picture, on a page this tall. Something travels along them, unless it should keep `still`. */
-    frame(now: number, tall: number, still: boolean) {
-      const { y } = view;
-      if (y !== lastY || (y >= 4 && !bands.size)) {
-        draw(tall);
-        lastY = y;
-      } else if (ahead >= 0) {
-        if (!bands.has(ahead)) band(ahead);
-        ahead = -1;
-      }
-      if (!still && y > 40 && now - pulse > 90) {
-        travel(now);
-        pulse = now;
-      }
+      wake();
     },
   };
 }
