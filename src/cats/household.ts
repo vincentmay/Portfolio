@@ -89,6 +89,8 @@ export class Household {
   still = 99;
   scrolled = 99;
   heading = 1;
+  /** Seconds since you did anything at all here, or one of them did anything quick. */
+  private idle = 0;
   /** The star on its thread, if this page has one within reach. */
   star?: Star;
   /** For dev/board.html: how fast time runs, and somebody else who decides what comes next. */
@@ -234,7 +236,9 @@ export class Household {
       const dt = clamp((now - last) / 1000, 0, 0.05) * this.rate;
       if (dt > 0) last = now;
       tick(now, dt);
-      return last + this.beat;
+      const pause = this.beat;
+      if (pause < 30) this.idle = 0;
+      return last + pause;
     });
     const tick = (now: number, dt: number) => {
       if (dt <= 0) return this.fly.update(0); // the fly stops with everybody else
@@ -244,6 +248,7 @@ export class Household {
       } // time stands still
       this.still += dt;
       this.scrolled += dt;
+      this.idle += dt;
       this.plans.wary -= dt;
       this.star?.update(dt);
       const g = unread.pop();
@@ -281,8 +286,12 @@ export class Household {
       }
     };
     // whatever you do, they notice at once
+    const wake = () => {
+      this.idle = 0;
+      next();
+    };
     for (const type of ["pointermove", "pointerdown", "pointerup", "click", "scroll", "resize"])
-      addEventListener(type, next, { passive: true, signal: this.options.signal });
+      addEventListener(type, wake, { passive: true, signal: this.options.signal });
     next();
     return this;
   }
@@ -352,8 +361,9 @@ export class Household {
     )
       return 7.6;
     if (ms < 30 || this.teeter || (this.star && !this.star.quiet)) return 15;
-    const rests = calm.matches && min(this.still, this.scrolled) > 1 && this.cats.every((c) => c.act === "loaf");
-    return rests ? 250 : 30;
+    // lying where you can see her, or there is no room for her here
+    const settled = (c: Resident) => c.act === "loaf" && (c.visible || c.gone > 1);
+    return calm.matches && this.idle > 1 && this.cats.every(settled) ? 250 : 30;
   }
   /** The trunk, if it is in view. */
   tree() {

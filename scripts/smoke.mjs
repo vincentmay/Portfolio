@@ -2,6 +2,9 @@ import { readFile, stat } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { work } from "../src/portfolio.ts";
 const ids = work.map((project) => project.id);
+// Addresses that are out in the world. A project may join them, but none of these may go.
+for (const id of ["lemma", "kiming", "povline", "blockwright"])
+  assert.ok(ids.includes(id), `/work/${id} is published and has to stay`);
 const paths = ["/", "/legal-notice", "/privacy", ...ids.map((id) => `/work/${id}`)];
 const searchTitles = new Set();
 const searchDescriptions = new Set();
