@@ -24,7 +24,7 @@ import {
 const { min, max, PI, sin } = Math;
 
 /** Where each part of her starts and ends in the clay. */
-export type Cuts = {
+type Cuts = {
   body: [number, number];
   near: [number, number];
   far: [number, number];

@@ -43,7 +43,7 @@ float d=S.a*(1.-smoothstep(.2,.34,l));
 float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):min(1.,.9+.1*sin(g.y)*K.w));
 a*=mix(1.,smoothstep(0.,1.,g.z),S.a);o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 
-export type RGB = [number, number, number];
+type RGB = [number, number, number];
 
 /** #rrggbb as three numbers from 0 to 1. */
 export const rgb = (hex: string): RGB =>

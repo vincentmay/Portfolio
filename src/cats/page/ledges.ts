@@ -25,7 +25,7 @@ export const dip = (el: HTMLElement, along: number) => {
  * `inset`: how far the first letter that still stands is from the left end of the word.
  * `solid`: where along it there is a letter to stand on, one span per letter. Only words have it.
  */
-export type Ledge = {
+type Ledge = {
   left: number;
   width: number;
   y: number;
@@ -119,7 +119,7 @@ export function ledge(el: HTMLElement): Ledge {
 }
 
 /** Half the distance between her front and her hind paws, in her own units. */
-export const PAWS = 18;
+const PAWS = 18;
 
 /** Whether there is a letter under her paws when she stands `along` it. Anything that is not a word holds everywhere. */
 export function holds(el: HTMLElement, along: number, size: number) {

@@ -51,7 +51,7 @@ export const forget = (word: HTMLElement) => {
 };
 
 /** How she gets a letter over the edge, second by second: her paw on it or not, her eyes on you or not, and how many degrees that makes. */
-export const SHOVE = 4.9;
+const SHOVE = 4.9;
 
 export const shove = (at: number) => {
   const t = at * 1.4, // the same three pushes, without the wait
@@ -407,7 +407,7 @@ export function pushLetter(home: Household, c: Resident): boolean {
 }
 
 /** That was the last push. */
-export function letGoOver(home: Household, by?: Resident) {
+function letGoOver(home: Household, by?: Resident) {
   const q = home.teeter;
   if (!q) return;
   home.teeter = undefined;
@@ -723,7 +723,7 @@ export function stood(home: Household, c: Resident, word: HTMLElement) {
 }
 
 /** Back on top of it. */
-export function backOnTop(c: Resident, word: HTMLElement) {
+function backOnTop(c: Resident, word: HTMLElement) {
   const l = ledge(word);
   leap(c, word, "front", clamp(c.x - l.left, 40 * c.size, l.width - 40 * c.size), true, true, 1);
 }

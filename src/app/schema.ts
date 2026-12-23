@@ -42,7 +42,7 @@ const site = {
 };
 
 /** Structured data for an address, if it is a page search engines should list. */
-export function schemaFor(path: string) {
+function schemaFor(path: string) {
   const head = headFor(path);
   if (head.noindex) return undefined;
   if (head.canonical === `${SITE}/`)

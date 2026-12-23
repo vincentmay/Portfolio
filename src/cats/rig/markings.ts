@@ -35,7 +35,7 @@ const hash = (x: number, y: number, z: number) => {
   return v - floor(v);
 };
 /** Soft noise from -1 to 1. */
-export function noise(x: number, y: number, z = 0) {
+function noise(x: number, y: number, z = 0) {
   const [i, j, k] = [floor(x), floor(y), floor(z)],
     s = (v: number) => v * v * (3 - 2 * v),
     [u, v, w] = [s(x - i), s(y - j), s(z - k)],

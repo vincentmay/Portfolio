@@ -13,7 +13,7 @@ import { kindOf, ledge, spot } from "../page/ledges";
 const { random, max, min, abs, sign, sin, hypot } = Math;
 
 /** Something a laser can knock over, where it is in the document. */
-export type Target = {
+type Target = {
   l: number;
   t: number;
   r: number;
@@ -198,7 +198,7 @@ function finish(home: Household) {
 }
 
 /** Lights off. Did you see that. */
-export function unzap(home: Household, done: boolean) {
+function unzap(home: Household, done: boolean) {
   const z = home.zap;
   if (!z) return;
   home.zap = undefined;
@@ -248,7 +248,7 @@ export function crosses(
 }
 
 /** Everything in the window that a beam could take with it, measured once. */
-export function targets(home: Household, c: Resident): Target[] {
+function targets(home: Household, c: Resident): Target[] {
   const out: Target[] = [],
     add = (el: Element, hit: (d: number) => void) => {
       const r = el.getBoundingClientRect();
@@ -395,7 +395,7 @@ export function sweepAway(home: Household, g: HTMLElement, d: number) {
 }
 
 /** Not knocked over. Gone. A bit of ash. */
-export function burn(home: Household, g: HTMLElement, d: number) {
+function burn(home: Household, g: HTMLElement, d: number) {
   if (full(g)) return;
   const r = g.getBoundingClientRect();
   g.dataset.down = "gone";

@@ -10,7 +10,7 @@ const { abs, random, hypot, max } = Math;
 
 // ---------------------------------------------------------------- where next?
 /** A word right under another word. Whoever sits there hides the line above. */
-export function roofed(home: Household, el: HTMLElement) {
+function roofed(home: Household, el: HTMLElement) {
   if (kindOf(el) === "project") return clear(el, ledge(el).width / 2, home.marla.size) === undefined; // a caption all the way along
   if (el.dataset.kind !== "text") return false;
   const b = el.getBoundingClientRect();
@@ -46,7 +46,7 @@ export function isTaken(home: Household, cat: Resident, el: HTMLElement) {
   );
 }
 
-export function jumpCost(cat: Resident, el: HTMLElement) {
+function jumpCost(cat: Resident, el: HTMLElement) {
   const l = ledge(el),
     s = cat.size,
     o = cat.other.spot,
@@ -141,7 +141,7 @@ export function refuge(home: Household, x: number, y: number) {
   return nearestPerch(home, x, y) ?? closestPerch(home, y);
 }
 
-export function closestPerch(home: Household, y: number) {
+function closestPerch(home: Household, y: number) {
   return home.perches
     .filter((el) => kindOf(el) !== "cue" && ledge(el).width > 80)
     .sort((a, b) => abs(level(a) - y) - abs(level(b) - y))[0];

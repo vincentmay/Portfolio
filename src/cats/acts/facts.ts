@@ -4,7 +4,7 @@ import type { PoseName } from "../rig/poses";
 
 export type Mode = "away" | "ground" | "air" | "held" | "drop" | "swing";
 
-export type Facts = {
+type Facts = {
   /** The drawn pose it starts from, where that is not the one of the same name. */
   pose?: PoseName;
   /** It is drawn every frame. */

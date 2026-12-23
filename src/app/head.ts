@@ -19,7 +19,7 @@ export type Head = {
   noindex: boolean;
 };
 
-export const legalDescription = {
+const legalDescription = {
   imprint: "Contact and legal information for Vincent May’s portfolio.",
   privacy: "How Vincent May’s portfolio handles hosting data and email enquiries.",
 };

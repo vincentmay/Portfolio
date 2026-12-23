@@ -126,7 +126,7 @@ export function direct(home: Household, dt: number) {
 
 // ---------------------------------------------------------------- what next?
 /** How much she feels like doing each thing, here. Nobody loafs on a branch. */
-export function menuFor(home: Household, c: Resident): Record<string, number> {
+function menuFor(home: Household, c: Resident): Record<string, number> {
   const m = c.marla,
     star = starPerch(home) ? 1 : 0,
     fishy = m && home.toy.mode === "lie" && home.toy.visible ? 1 : 0,
@@ -144,7 +144,7 @@ const bait = (home: Household, c: Resident) =>
       !isTaken(home, c, el),
   );
 
-export function menuAt(
+function menuAt(
   c: Resident,
   m: boolean,
   star: number,
@@ -215,7 +215,7 @@ export function menuAt(
  * What makes sense after what she just did. Fun comes out of the blue and only now and then.
  * After it she sits, washes as if nothing had happened, lies down, and only then sleeps.
  */
-export function appetite(home: Household, c: Resident, what: string) {
+function appetite(home: Household, c: Resident, what: string) {
   const e = c.energy,
     last = c.recent[0],
     settled = ["loaf", "knead", "drape", "flop", "groom"].includes(last);

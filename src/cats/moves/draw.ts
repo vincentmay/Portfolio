@@ -9,7 +9,7 @@ import { stage } from "../rig/stage";
 const { abs, max, min } = Math;
 
 /** Whatever the landscape covers is gone, down to the last twig. Between two lines, or everywhere. */
-export function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
+function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
   const land = resident.world.options.scenery?.canvas;
   if (!land) return;
   const { dpr, size } = resident,

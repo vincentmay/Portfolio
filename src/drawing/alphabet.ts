@@ -357,7 +357,7 @@ export function limb(
 }
 
 /** One drawn letter: where it sits in the word, and its outline. */
-export type Glyph = { char: string; x: number; w: number; d: string };
+type Glyph = { char: string; x: number; w: number; d: string };
 /**
  * A word as woody strokes. A letter is as few strokes as it takes, and corners are drawn in one
  * go, so the parts of a letter belong together. `glyphs` keeps every letter on its own.

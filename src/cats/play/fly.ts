@@ -92,7 +92,7 @@ export function flyMark(home: Household, c: Resident): Mark {
 }
 
 /** Who can drop everything for a fly. Manuka can always. Marla, when she is not doing anything. */
-export function huntable(c: Resident) {
+function huntable(c: Resident) {
   return (
     c.mode === "ground" &&
     !!c.perch &&
@@ -480,7 +480,7 @@ export function feast(home: Household, c: Resident, seated = false) {
   c.zoomies = 0;
   if (c.mode !== "ground") return;
   home.hunt = undefined;
-  ashore(home, c); // the run is over: the word is only as wide as its letters again
+  ashore(home); // the run is over: the word is only as wide as its letters again
   if (
     home.caught &&
     !seated &&
@@ -539,7 +539,7 @@ export function feast(home: Household, c: Resident, seated = false) {
   }
 }
 
-export function endHunt(
+function endHunt(
   home: Household,
   got: boolean,
   c = home.hunt?.c,
@@ -554,7 +554,7 @@ export function endHunt(
   }
   if (!c) return;
   if (footing(home, c)) return; // nothing under her: that first
-  ashore(home, c);
+  ashore(home);
   if (c.loose || c.mode === "drop") return; // the run is over, and so is the word she ran along
   if (
     !got &&
@@ -582,10 +582,9 @@ export function endHunt(
 }
 
 /** The run is over: a word is only as wide again as the letters that are left of it. */
-export function ashore(home: Household, c: Resident) {
+function ashore(home: Household) {
   if (!course || (home.hunt && home.hunt.c.perch === course)) return;
   const on = course;
   runAlong();
   reshape(home, on);
-  if (c.perch !== on) return;
 }

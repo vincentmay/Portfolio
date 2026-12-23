@@ -5,8 +5,8 @@
  */
 export type Pt = [number, number];
 export type Stroke = { passes?: number; wobble?: number; closed?: boolean; alpha?: number };
-export type Box = [x: number, y: number, w: number, h: number];
-const { sin, cos, hypot, max, min, PI } = Math;
+type Box = [x: number, y: number, w: number, h: number];
+const { sin, cos, hypot, max, min } = Math;
 
 export const box = (pts: Pt[], grow = 0): Box => {
   let x0 = 1e9,
@@ -29,30 +29,6 @@ export const poly = (pts: Pt[]) => {
   return p;
 };
 
-/** Convex outline around a set of circles: how a soft body looks. */
-export function hull(circles: [x: number, y: number, r: number][], floor = 1e9): Pt[] {
-  const all: Pt[] = [];
-  for (const [x, y, r] of circles)
-    for (let i = 0; i < 26; i++) {
-      const a = (i / 26) * PI * 2;
-      all.push([x + cos(a) * r, min(floor, y + sin(a) * r)]);
-    }
-  all.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const side = (list: Pt[]) => {
-    const h: Pt[] = [];
-    for (const p of list) {
-      while (h.length > 1) {
-        const [a, b] = [h[h.length - 2], h[h.length - 1]];
-        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
-        h.pop();
-      }
-      h.push(p);
-    }
-    h.pop();
-    return h;
-  };
-  return [...side(all), ...side(all.reverse())];
-}
 export class Pencil {
   private s = 1;
   /** How strongly lines go down, for something that fades in or out as a whole. */
@@ -216,85 +192,4 @@ export function grain(paper: string) {
   x.putImageData(d, 0, 0);
   grains.set(paper, g);
   return g;
-}
-
-/**
- * The cat face: two ears, a broken outline, whiskers. It marks things all over the
- * page. About 40 wide, centred on 0,0.
- */
-export function face(
-  p: Pencil,
-  color: string,
-  w = 1.6,
-  mood: "open" | "happy" | "asleep" = "open",
-) {
-  const dash = (pts: Pt[]) => p.line(pts, w, color, { passes: 1, wobble: 0.5 });
-  dash([
-    [-17, 2],
-    [-19, -8],
-    [-18, -18],
-    [-12, -14],
-    [-8, -11],
-  ]);
-  dash([
-    [17, 2],
-    [19, -8],
-    [18, -18],
-    [12, -14],
-    [8, -11],
-  ]);
-  dash([
-    [-4, -11.5],
-    [4, -11.5],
-  ]);
-  dash([
-    [-16, 7],
-    [-11, 12],
-    [-4, 14.5],
-  ]);
-  dash([
-    [16, 7],
-    [11, 12],
-    [4, 14.5],
-  ]);
-  for (const s of [-1, 1]) {
-    dash([
-      [s * 21, 3],
-      [s * 29, 1],
-    ]);
-    dash([
-      [s * 21, 8],
-      [s * 28, 10],
-    ]);
-    if (mood === "open") {
-      dash([
-        [s * 7.5, -3],
-        [s * 7.6, 1],
-      ]);
-      dash([
-        [s * 7.9, -3],
-        [s * 7.4, 1],
-      ]);
-    } else
-      dash(
-        mood === "happy"
-          ? [
-              [s * 10, 1],
-              [s * 7.5, -2.5],
-              [s * 5, 1],
-            ]
-          : [
-              [s * 10, -1],
-              [s * 7.5, 1.5],
-              [s * 5, -1],
-            ],
-      );
-  }
-  dash([
-    [-4.5, 5],
-    [-2.4, 7.4],
-    [0, 5],
-    [2.4, 7.4],
-    [4.5, 5],
-  ]);
 }

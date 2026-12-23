@@ -196,7 +196,7 @@ export function stride(resident: Resident, dt: number): Shape {
 }
 
 /** A paw on the ground stays exactly where it is until it is its turn. Mistakes are put right in the air. */
-export function tread(
+function tread(
   resident: Resident,
   g: ReturnType<typeof gait>,
   moved: number,

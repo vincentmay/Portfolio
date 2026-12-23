@@ -250,7 +250,7 @@ export function playFishy(home: Household, kind?: string): boolean {
   return true;
 }
 
-export function fishyGame(home: Household, kind: string): boolean {
+function fishyGame(home: Household, kind: string): boolean {
   const { marla: m, toy } = home,
     on = toy.perch,
     s = m.size;
@@ -345,7 +345,7 @@ export function fishyGame(home: Household, kind: string): boolean {
 }
 
 /** Over to him: sometimes at a stroll, sometimes through the air. */
-export function reachFor(
+function reachFor(
   home: Household,
   c: Resident,
   then: () => void,

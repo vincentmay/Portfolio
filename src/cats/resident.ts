@@ -40,7 +40,7 @@ function fresh<K extends string>(world: Household, can: Record<K, boolean>, pend
   return from[Math.floor(random() * from.length)] ?? all[0];
 }
 
-export type Name = "Marla" | "Manuka";
+type Name = "Marla" | "Manuka";
 
 export const BOX = 340,
   OX = 170,
