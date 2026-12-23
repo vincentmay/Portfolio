@@ -15,15 +15,15 @@ export function fright(resident: Resident, from: number) {
   resident.spook = 16;
   resident.face(-away);
   resident.emote("wow");
-  resident.world.fx.pop(resident.x, resident.y - 70 * resident.size, resident.size);
+  resident.world.fx.pop(resident.x - away * 48 * resident.size, resident.y - 56 * resident.size, resident.size * 0.8); // on the side it came from, not through her as she goes
   leap(
     resident,
     resident.perch,
     "big",
-    clamp(resident.along + away * 46 * resident.size, 30, ledge(resident.perch).width - 30),
+    clamp(resident.along + away * 30 * resident.size, 30, ledge(resident.perch).width - 30),
     true,
     true,
-    3,
+    1.6,
   );
 }
 

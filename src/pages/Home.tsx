@@ -42,8 +42,10 @@ export function Home() {
           </a>
           <p>
             {t.role}
-            <br />
-            {t.place}
+            <span>
+              <br />
+              {t.place}
+            </span>
           </p>
           <nav aria-label="Main">
             <a href="#work">{t.work}</a>
@@ -101,7 +103,12 @@ export function Home() {
               right = project.marks?.filter((m) => m.note && m.side !== "left").length ?? 0,
               root = left === right ? (i % 2 ? "left" : "right") : left < right ? "left" : "right";
             return (
-              <section className="work" id={`work-${project.id}`} key={project.id}>
+              <section
+                className="work"
+                id={`work-${project.id}`}
+                key={project.id}
+                style={{ "--ratio": project.imageWidth / project.imageHeight } as CSSProperties}
+              >
                 <header>
                   <h2
                     style={{ "--w": `${project.name.length * 46}px` } as CSSProperties}
@@ -124,6 +131,7 @@ export function Home() {
                       params={{ project: project.id }}
                       data-perch=""
                       data-root={root}
+                      tabIndex={-1}
                       aria-label={`${t.read} ${project.name}`}
                     >
                       {children}
@@ -207,8 +215,12 @@ export function Home() {
                 >
                   LinkedIn
                 </a>
-                <Link to="/legal-notice">{t.legal}</Link>
-                <Link to="/privacy">{t.privacy}</Link>
+                <Link to="/legal-notice">
+            {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
+          </Link>
+                <Link to="/privacy">
+            {t.privacy[0]} / <span lang="de">{t.privacy[1]}</span>
+          </Link>
               </footer>
             </div>
           </div>

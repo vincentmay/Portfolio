@@ -13,7 +13,7 @@ import { Pencil } from "./rig/pencil";
 export type Actor = { canvas: HTMLCanvasElement; x: number; y: number; left: number; top: number };
 const { cos, sin, PI, random, max, min, floor } = Math;
 const FRAME = 0.05,
-  CUT = 0.75;
+  CUT = 0.6;
 type Scene = "burst" | "cut";
 
 export class Impact {
@@ -99,13 +99,18 @@ export class Impact {
   }
 
   private burst(r: number, spikes: number, deep: number) {
-    const p = new Path2D();
-    for (let i = 0; i < spikes * 2; i++) {
-      const a = (i / (spikes * 2)) * PI * 2 + (random() - 0.5) * 0.09,
-        q = r * (i % 2 ? deep : 0.82 + random() * 0.36);
-      p[i ? "lineTo" : "moveTo"](this.x + cos(a) * q * 1.12, this.y + sin(a) * q);
+    const p = new Path2D(),
+      ends = Array.from({ length: spikes * 2 }, (_, i) => {
+        const a = (i / (spikes * 2)) * PI * 2 + (random() - 0.5) * 0.09,
+          q = r * (i % 2 ? deep : 0.82 + random() * 0.36);
+        return [this.x + cos(a) * q * 1.12, this.y + sin(a) * q];
+      });
+    // once round, and round again not quite on top of it, as a hand does it
+    for (const off of [0, 1.8]) {
+      for (const [i, [x, y]] of ends.entries())
+        p[i ? "lineTo" : "moveTo"](x + (random() - 0.5) * off, y + (random() - 0.5) * off);
+      p.closePath();
     }
-    p.closePath();
     return p;
   }
   private rays(near: number, far: number, count: number, wide: number) {
@@ -180,6 +185,37 @@ export class Impact {
     c.restore();
   }
 
+  /** A picture gone over with a pencil, stroke by stroke: this large, every hair is one. */
+  private pencilled(s: HTMLCanvasElement, way: (x: number, y: number) => number) {
+    const c = s.getContext("2d")!,
+      { width: w, height: h } = s,
+      { data } = c.getImageData(0, 0, w, h),
+      at = (x: number, y: number) => (Math.round(y) * w + Math.round(x)) * 4;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.lineCap = "round";
+    for (let i = 0; i < 9000; i++) {
+      const x = 30 + random() * (w - 60),
+        y = 30 + random() * (h - 60),
+        a = way(x, y) + (random() - 0.5) * 0.5,
+        l = 9 + random() * 17,
+        p = at(x, y),
+        q = at(x + cos(a) * l, y + sin(a) * l),
+        // it stops at an edge
+        off = max(...[0, 1, 2, 3].map((k) => Math.abs(data[p + k] - data[q + k])));
+      if (data[p + 3] < 250 || off > 46) continue;
+      const v = (random() - 0.5) * 44;
+      c.strokeStyle = `rgb(${data[p] + v} ${data[p + 1] + v} ${data[p + 2] + v} / .62)`;
+      c.lineWidth = 1 + random() * 1.7;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + cos(a) * l, y + sin(a) * l);
+      c.stroke();
+    }
+  }
+  /** Before they meet: this takes a moment, and time only stops for the two of them. */
+  prepare() {
+    this.stills ??= this.portraits();
+  }
   /** The two of them, very close up. Drawn once. */
   private portraits() {
     const w = 900,
@@ -208,26 +244,28 @@ export class Impact {
       hfY: 90,
     });
     const m = marla.getContext("2d")!;
-    m.setTransform(17, 0, 0, 17, w * 0.5, h * 0.5);
+    m.setTransform(12.5, 0, 0, 12.5, w * 0.5, h * 0.52);
     cat.face(m);
+    this.pencilled(marla, (x, y) => Math.atan2(y - h * 0.62, x - w * 0.52));
     const f = fishy.getContext("2d")!;
     f.setTransform(-1, 0, 0, 1, w * 0.96, h * 0.6);
     f.lineJoin = f.lineCap = "round";
     const k = new Pencil(f, this.look.paper);
     k.seed(3);
     fish(k, 1250, this.look);
+    this.pencilled(fishy, () => -0.7);
     return { marla, fishy };
   }
   private cut(t: number) {
     const { ctx: c, look } = this,
       W = innerWidth,
       H = innerHeight,
-      half = min(H * 0.1, W * 0.12, 92),
+      half = min(H * 0.075, W * 0.09, 64), // a strip across the page, not a poster
       y = max(half + 30, min(H - half - 30, this.y)),
       ease = (v: number) => 1 - (1 - min(1, max(0, v))) ** 3,
       open = ease(t / 0.14) * (1 - ease((t - CUT + 0.12) / 0.12)),
       n = floor(t * 14);
-    this.stills ??= this.portraits();
+    this.prepare();
     c.clearRect(0, 0, W, H);
     if (open < 0.02) return;
     const h = half * open,
@@ -267,7 +305,7 @@ export class Impact {
         c.lineTo(px, py + 2 + r() * 5);
         c.fill();
       }
-      const img = side < 0 ? this.stills.marla : this.stills.fishy,
+      const img = side < 0 ? this.stills!.marla : this.stills!.fishy,
         scale = max((half * 2.5) / img.height, (W * 0.7) / img.width),
         iw = img.width * scale,
         ih = img.height * scale,
@@ -281,7 +319,7 @@ export class Impact {
       );
       c.restore();
       c.strokeStyle = look.lead;
-      c.lineWidth = 7;
+      c.lineWidth = 4;
       for (const o of [-1, 1]) {
         c.beginPath();
         c.moveTo(side < 0 ? 0 : W, y + o * h - side * tilt);
@@ -290,7 +328,7 @@ export class Impact {
       }
     }
     c.strokeStyle = look.lead;
-    c.lineWidth = 10;
+    c.lineWidth = 6;
     c.lineJoin = "miter";
     c.beginPath();
     for (let i = 0; i <= 6; i++)
@@ -300,7 +338,7 @@ export class Impact {
       );
     c.stroke();
     c.strokeStyle = look.paper;
-    c.lineWidth = 3.5;
+    c.lineWidth = 2;
     c.stroke();
   }
 }

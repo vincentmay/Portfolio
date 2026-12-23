@@ -1,187 +1,171 @@
 /**
- * A starling as somebody would doodle it in a margin: a blot of soft pencil for the body, two
- * strokes for the wings, a tick for the beak and a speck of paper for the eye. In the air it has
- * eight drawings, a wingbeat of six, a glide and coming in to land. On a branch it has five:
- * sitting, looking back, preening, fluffed up and singing.
+ * A starling as somebody would doodle it in a margin: a blot of soft pencil for the body, a
+ * pointed wing on either side, a wedge for the beak and a speck of paper for the eye. She is
+ * thought of in the round and drawn afresh for every frame, so she can bank, climb, turn away
+ * from you and spread herself to land, and she never has to flip from one drawing to another.
  */
-import { hull, poly, type Pencil, type Pt } from "../cats/rig/pencil";
-import { sheet } from "./sprites";
+import type { Pencil, Pt } from "../cats/rig/pencil";
+import { eye, ink, PAPER, ring, stroke } from "./doodle";
+import { abs, cos, hypot, max, min, sin } from "./maths";
 
-const LEAD = "#14120f",
-  PAPER = "#e7e5dc";
-/** One wingbeat, from up to down and back, then a glide and coming in to land. */
-export const BEAT = [1, 0.62, 0.2, -0.45, -0.85, -0.25],
-  GLIDE = 6,
-  LAND = 7,
-  /** The poses on a branch. */
-  SIT = 0,
-  LOOK = 1,
-  PREEN = 2,
-  FLUFF = 3,
-  SING = 4,
-  /** Drawing units per cell. */
-  WING_CELL = 56,
-  PERCH_CELL = 36,
-  /** How far below the middle of its cell a perched bird's feet are. */
-  FOOT = 11;
+/** You look up at them a little, so the wings always show. */
+export const [LIFT, SINK] = [cos(0.55), sin(0.55)];
 
-/** Pressed hard: filled in, then gone over once so the edge is not too clean. */
-const blot = (k: Pencil, pts: Pt[], alpha = 1) => {
-  const c = k.c;
-  c.globalAlpha = alpha;
-  c.fillStyle = LEAD;
-  c.fill(poly(pts));
-  c.globalAlpha = 1;
-  k.line(pts, 1.3, LEAD, { closed: true, wobble: 0.5, alpha: 0.9 * alpha });
+/** How she holds herself in the air. Yaw is 0 to the right and a quarter turn away from you. */
+export type Air = {
+  yaw: number;
+  pitch: number;
+  roll: number;
+  /** Where the wingbeat is, and how much of it there is: 0 is a glide. */
+  beat: number;
+  flap: number;
+  /** Coming in: tail spread, feet out. */
+  brake: number;
+  /** Gliding: how far the wings are drawn in, 0 to 1, and what the wind does to them, -1 to 1. */
+  tuck: number;
+  sway: number;
+  /** Which way "away from you" goes on the paper just here: to the middle of it, as everything does. */
+  skew: Pt;
 };
-const tick = (k: Pencil, pts: Pt[], w = 1.3) => k.line(pts, w, LEAD, { passes: 1, wobble: 0.25 });
-const speck = (k: Pencil, x: number, y: number) => {
-  k.c.fillStyle = PAPER;
-  k.c.beginPath();
-  k.c.arc(x, y, 0.75, 0, 7);
-  k.c.fill();
+/** How she sits. Every number eases to the next, so nothing jumps. */
+export type Perch = {
+  /** Where her head is, and which way it looks: 1 ahead, -1 over her back. */
+  x: number;
+  y: number;
+  look: number;
+  /** Beak: up or down, and open. */
+  nod: number;
+  gape: number;
+  fluff: number;
+  /** Knees bent, tail up, wings out. */
+  crouch: number;
+  tail: number;
+  open: number;
+  /** Eyes shut. */
+  shut: number;
 };
 
-/** A wing from the shoulder: up when `lift` is 1, down when it is -1, swept back to a point. */
-function wing(k: Pencil, lift: number, far: boolean) {
-  const o = far ? 2.5 : 0,
-    s = far ? 0.8 : 1,
-    y = (v: number) => -1.5 - o * 0.4 - v * lift * s,
-    reach = (13 - 4 * Math.abs(lift)) * s;
-  blot(
-    k,
-    [
-      [2 + o, -1.5 - o * 0.4],
-      [-1 + o, y(9)],
-      [o - reach, y(15)],
-      [-3.5 + o, y(6.5)],
-      [-4 + o, -0.5 - o * 0.4],
+/** `far` is somebody so small that her eye would only be a hole. */
+export function flying(k: Pencil, b: Air, far: boolean) {
+  const [cy, sy] = [cos(b.yaw), sin(b.yaw)],
+    [cp, sp] = [cos(b.pitch), sin(b.pitch)],
+    // the wind rocks her while she holds her wings still
+    calm = 1 - b.flap,
+    roll = b.roll + b.sway * calm * 0.3,
+    [cr, sr] = [cos(roll), sin(roll)],
+    [kx, ky] = b.skew,
+    // ahead, to her right and over her back, each as it looks on the paper
+    on = (x: number, y: number, z: number): Pt => [x - z * kx, z * (SINK - ky) - y * LIFT],
+    f = on(cp * cy, sp, cp * sy),
+    r = on(cr * sy - sr * sp * cy, sr * cp, -cr * cy - sr * sp * sy),
+    u = on(-cr * sp * cy - sr * sy, cr * cp, -cr * sp * sy + sr * cy),
+    at = (a: number, s: number, t: number): Pt => [
+      f[0] * a + r[0] * s + u[0] * t,
+      f[1] * a + r[1] * s + u[1] * t,
     ],
-    far ? 0.7 : 1,
+    // the arm leads, the hand follows a little late and folds in on the way up
+    mix = (still: number, beat: number) => still + (beat - still) * b.flap,
+    arm = mix(0.42 + 0.2 * b.sway - 0.3 * b.tuck, 0.16 + 0.85 * cos(b.beat)),
+    hand = mix(-0.06 - 0.24 * b.sway - 0.2 * b.tuck, 0.1 + 1.1 * cos(b.beat - 0.9)),
+    [ca, sa, ch, sh] = [cos(arm), sin(arm), cos(hand), sin(hand)],
+    tip = 0.34 * sy,
+    fold = b.flap * 0.75 * max(0, -sin(b.beat - 0.3)) + calm * 0.62 * b.tuck,
+    wing = (side: number) => {
+      const wrist = 8 - 2 * fold,
+        reach = 13 - 6.5 * fold,
+        // tipped a little, so that a wing is never only a line, wherever she is going
+        p = (a: number, s: number, s2 = 0): Pt =>
+          at(a, side * (1.4 + s * ca + s2 * ch), 1 - a * tip + s * sa + s2 * sh),
+        end = p(-4.5 - 5 * fold, wrist, reach);
+      return [
+        p(4.6, 0),
+        p(6.2 + fold, wrist),
+        p(2.4 - 3 * fold, wrist, reach * 0.55),
+        end,
+        end,
+        p(-3.4 - 3 * fold, wrist, reach * 0.35),
+        p(-4.8, wrist * 0.55),
+        p(-5.4, 0),
+      ];
+    },
+    near = cr * cy + sr * sp * sy > sr * cp * 0.61 ? 1 : -1, // her right side, or her left
+    n = hypot(f[0], f[1]) || 1,
+    // round things keep their width however short she looks
+    girth = (a: number, w: number): Pt => [f[0] * a - (f[1] / n) * w, f[1] * a + (f[0] / n) * w],
+    // she steers with her tail as well
+    fan = 1.6 + 3.6 * b.brake + 1.2 * min(1, abs(roll)) * calm;
+  ink(k, 0.82, wing(-near));
+  if (b.brake > 0.2)
+    for (const s of [-1.3, 1.3]) stroke(k, [at(-1, s, -2.5), at(-1 + 4 * b.brake, s, -3 - 6 * b.brake)], 1);
+  ink(
+    k,
+    1,
+    [at(-5, -1.2, 0.3), at(-13, -fan, -b.brake * 3), at(-13, fan, -b.brake * 3), at(-5, 1.2, 0.3)],
+    [girth(-9, 1), girth(-2, 3.6), girth(6.8, 3.2), girth(6.8, -3.2), girth(-2, -3.6), girth(-9, -1)],
+    ring(at(1, 0, 0), 3.4),
+    ring(at(7.8, 0, 0.6), 2.8),
+    [at(9.4, -1, 1.1), at(13.8, 0, 0.1), at(13.8, 0, 0.1), at(9.4, 1, -0.6)],
+    wing(near),
   );
-}
-function flying(k: Pencil, lift: number, legs: boolean) {
-  wing(k, lift * 0.92, true);
-  tick(k, [
-    [-8, 0.4],
-    [-14, -2.2],
-  ]);
-  tick(k, [
-    [-8, 1],
-    [-14, 2.8],
-  ]);
-  blot(k, [
-    [-9.5, 0.8],
-    [-4, -2.4],
-    [3, -3],
-    [7.5, -1.8],
-    [9.5, 0],
-    [7.5, 1.7],
-    [1, 2.6],
-    [-5, 2.2],
-  ]);
-  tick(k, [
-    [9.5, -0.3],
-    [12.5, 0.5],
-  ]);
-  speck(k, 6.8, -0.9);
-  if (legs)
-    for (const x of [-1.5, 1])
-      tick(
-        k,
-        [
-          [x, 2],
-          [x - 2.5, 7],
-        ],
-        1,
-      );
-  wing(k, lift, false);
+  if (n > 0.5 && !far) eye(k, at(8.9, near * 1.2, 1.6), 1.8);
 }
 
-/** Sitting on a branch, feet at (0, FOOT), facing right. */
-function perched(k: Pencil, pose: number) {
-  const c = k.c;
-  c.save();
-  c.translate(0, FOOT);
-  for (const x of [-1.5, 1.5])
-    tick(
-      k,
-      [
-        [x, -4],
-        [x - 0.5, 0],
-      ],
-      1,
-    );
-  const big = pose === FLUFF ? 1.25 : 1,
-    head: Pt =
-      pose === PREEN ? [3.5, -9] : pose === SING ? [5, -14] : pose === FLUFF ? [3.6, -11] : [4.5, -12.5];
-  tick(k, [
-    [-4, -6],
-    [-11, -1.5],
-  ]);
-  blot(
+/** On a branch, feet at 0,0, facing right. */
+export function perched(k: Pencil, p: Perch) {
+  const { x: hx, look, open, fluff } = p,
+    w = 1.06 + fluff * 0.3,
+    // everything above her knees
+    y = (v: number) => v + p.crouch * 3,
+    hy = y(p.y),
+    t = 0.1 - p.tail,
+    tail = (l: number, a: number, at: number): Pt => [-3 - l * cos(a), y(at - l * sin(a))],
+    // folded at 0; the one behind her is a little further forward
+    wing = (o: number, on = 0): Pt[] => [
+      [1.5 + on, y(-10)],
+      [-3 - 7 * o + on * 2, y(-12 - 12 * o)],
+      [-9 - 6 * o + on * 2.4, y(-7 - 10 * o)],
+      [-5 + on, y(-5)],
+    ],
+    // half way round she looks at you, so the beak never quite goes
+    ahead = look < 0 ? min(-0.45, look) : max(0.45, look),
+    beak = (a: number): Pt[] => {
+      const tip: Pt = [hx + 7.6 * ahead * cos(a), hy + 7.6 * sin(a)];
+      return [[hx + 2.4 * ahead, hy - 1.3], tip, tip, [hx + 2.4 * ahead, hy + 1.4]];
+    };
+  if (open > 0.05) ink(k, 0.82, wing(open, 2.4 * open));
+  for (const x of [-1.4, 1.5]) stroke(k, [[x * 0.7, y(-4.5)], [x, 0]], 1);
+  ink(
     k,
-    hull([
-      [-0.5, -7.5 * big + 1, 5.6 * big],
-      [2, -6, 4.6 * big],
-      [head[0], head[1], 3.6],
-    ]),
+    1,
+    [[-2, y(-7.5)], tail(9, t, -6.4), tail(8.4, t - 0.24, -4), [-1, y(-4)]],
+    [
+      [-4.4 * w, y(-5.2)],
+      [-1, y(-3)],
+      [2.6 * w, y(-3.6)],
+      [5.4 * w, y(-6.6)],
+      [5.7 * w, y(-10)],
+      [hx + 2.4, hy + 2],
+      [hx - 3, hy + 0.4],
+      [-2.4 * w, y(-12)],
+      [-5 * w, y(-8.4)],
+    ],
+    ring([hx, hy], 3.5),
+    beak(p.nod - p.gape * 0.35),
+    beak(p.nod + p.gape * 0.35),
+    wing(open),
   );
-  // the folded wing, as a line of paper
   k.line(
     [
-      [-3.5 * big, -9 * big + 2],
-      [0, -6.5],
-      [-5, -4.5],
+      [1.5 * w, y(-10.4)],
+      [2 * w, y(-7)],
+      [-1.5, y(-5.2)],
+      [-5.4 * w, y(-4.6)],
     ],
-    0.9,
+    0.8,
     PAPER,
-    { passes: 1, alpha: 0.6 },
+    { passes: 1, wobble: 0.3, alpha: 0.65 * (1 - open) },
   );
-  const [hx, hy] = head;
-  if (pose === LOOK) {
-    tick(k, [
-      [hx - 3.2, hy],
-      [hx - 6.5, hy + 0.6],
-    ]);
-    speck(k, hx - 1.5, hy - 1);
-  } else if (pose === PREEN) {
-    tick(k, [
-      [hx + 0.8, hy + 3],
-      [hx - 1.5, hy + 6],
-    ]);
-    speck(k, hx + 1.6, hy - 1);
-  } else if (pose === SING) {
-    tick(k, [
-      [hx + 3.2, hy - 1],
-      [hx + 6.5, hy - 3],
-    ]);
-    tick(k, [
-      [hx + 3.2, hy + 0.6],
-      [hx + 6.2, hy + 1.6],
-    ]);
-    speck(k, hx + 1.4, hy - 1.4);
-  } else {
-    tick(k, [
-      [hx + 3.2, hy],
-      [hx + 6.5, hy + 0.6],
-    ]);
-    speck(k, hx + 1.5, hy - 1);
-  }
-  c.restore();
-}
-
-/** Every pose, three times over, at `wings` and `perch` device pixels per unit. */
-export function drawBirds(wings: number, perch: number) {
-  const air = sheet(3, 8, WING_CELL, wings, PAPER),
-    tree = sheet(3, 5, PERCH_CELL, perch, PAPER);
-  for (let boil = 0; boil < 3; boil++) {
-    BEAT.forEach((lift, i) => air.put(boil, i, (k) => flying(k, lift, false)));
-    air.put(boil, GLIDE, (k) => flying(k, 0.3, false));
-    air.put(boil, LAND, (k) => flying(k, 0.85, true));
-    for (let pose = 0; pose < 5; pose++) tree.put(boil, pose, (k) => perched(k, pose));
-  }
-  air.done();
-  tree.done();
-  return { air, tree };
+  const ex = hx + 1.3 * ahead;
+  if (p.shut < 0.5) eye(k, [ex, hy - 1], 2.2);
+  else k.line([[ex - 1.2, hy - 0.9], [ex, hy - 0.4], [ex + 1.2, hy - 0.9]], 0.8, PAPER, { passes: 1, wobble: 0 });
 }

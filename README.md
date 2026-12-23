@@ -47,21 +47,30 @@ redirect (`public/_redirects`).
 - Landscape: `src/hill/`. `scene.ts` draws it, `sketch.ts`, `letters.ts` and `grain.ts` are
   the pencil, the lettering and the paper. `flock.ts` is a separate bundle with what lives
   there: starlings over the first hill (`starlings.ts`) and fish in the pond with its jetty
-  on the second (`pond.ts`, its outline in `shore.ts`), both flocking by the rules in
-  `boids.ts`. `birds.ts` and `fish.ts` doodle their poses once with the cats' pencil into
-  sprite sheets (`sprites.ts`). A `data-lure` on a ledge makes the cats prefer it: the jetty
-  has one, so they go and watch the fish and have a go at them (`fishing.ts`); `data-walk`
-  means they only get there on foot and never hang off it.
+  on the second (`pond.ts`, its outline in `shore.ts`). `boids.ts` says where each of them
+  would like to go, by its nearest neighbours; a starling has to bank and a fish has to kick
+  and bend to get there. `roost.ts` is what a starling does in the tree. `birds.ts` and
+  `fish.ts` draw them afresh for every frame (`doodle.ts`), and `stage.ts` is the canvas and
+  the clock they share. A `data-lure` on a ledge makes the cats prefer it: the jetty has one,
+  so they go and watch the fish and have a go at them (`fishing.ts`); `data-walk` means they
+  only get there on foot and never hang off it.
 - Cats: `src/cats/`. `household.ts` runs the two of them and reads their `data-` attributes
   from the page. `resident.ts` is one cat, `mind/` decides what she does, `moves/` carries it
-  out, `play/` holds the games, and `rig/` is the drawing: poses, body, head and fur.
+  out, `play/` holds the games, and `rig/` is the drawing. There a pose (`poses.ts`) bends a
+  skeleton (`bones.ts`), which carries the flesh (`flesh.ts`, `skull.ts`, `tail.ts`) and the
+  clothes (`outfit.ts`). Each cat's coat is painted once in pencil strokes, after photos of the
+  real one (`coat.ts`, `markings.ts`), and WebGL 2 puts it on her with a drawn outline
+  (`stage.ts`), so what is behind is hidden whichever way she turns. Eyes, nose and mouth are
+  pencil on top (`head.ts`). A browser without WebGL 2 gets the page without the cats.
 - What both share: `src/lib/`.
 - Logos in each case study's "Built with" list: `src/hill/logos.ts`, one-colour paths from
   Simple Icons (CC0), Java from svgl. `brand` in `src/hill/sketch.ts` draws them in pencil. A tool
   without a logo there stays a word.
-- Animation board: `/dev/board.html` on the dev server plays every cat animation by
-  number, with slow motion and notes. "Review what changed" queues the new ones; space freezes
-  the last four seconds for a note. It is not part of the build.
+- Dev tools: `/dev` on the dev server lists them all. The animation wall (`/dev/wall.html`) plays
+  nearly every cat animation at once. Click the one that looks off and type what is wrong; the
+  note lands in `.preview/review/` with the last four seconds as a picture. `/dev/board.html` does
+  the same on the real page, for games that need its headings and pictures, and `/dev/sheet.html`
+  shows single poses from every side. None of them is part of the build.
 - Operator details and privacy notice: `src/pages/Legal.tsx`.
 - Favicon and touch icon are plain files in `public/`. Each page has a share picture in
   `public/og/`: the homepage's is the top of the real page, a case study's is drawn by
@@ -73,10 +82,12 @@ Project pictures load lazily.
 The landscape and the cats load after the page is readable and are drawn in the
 browser. Sections outside the window are not painted, and the drawing loop slows
 down when nothing moves. The starlings and the fish only move while they are on
-screen. The fish draw at most 30 frames a second, the starlings too on phones, and the
-starlings drop to 8 while they sit in the tree. Reduced motion keeps everything still: the starlings sit in the tree
-and the fish hold where they are. Wheel easing uses Lenis and stops its frame loop at
-rest; touch and keyboard scrolling stay native.
+screen. On phones both draw at most 30 frames a second; elsewhere the fish draw about 60
+and the starlings at most 100. In the tree the starlings drop to about 40 while one of them
+stirs and to 8 while they sit still. Neither spends more than an eighth of the time drawing,
+so a slow device draws them less often. Reduced motion keeps everything still: the starlings
+sit in the tree and the fish hold where they are. Wheel easing uses Lenis and stops its frame
+loop at rest; touch and keyboard scrolling stay native.
 
 Only content-hashed `/assets/` files have immutable year-long browser caching.
 HTML and mutable screenshot filenames use Cloudflare Pages' default

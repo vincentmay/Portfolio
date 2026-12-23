@@ -1,12 +1,55 @@
 /** A fight in a cloud, and the little signs over her head. */
 import type { Cat } from "./cat";
 import { box, Pencil, poly, type Pt } from "./pencil";
-import { paw } from "./legs";
 import { fish, FISH } from "../fishy";
 import { rest } from "./poses";
-import { drawHead } from "./head";
 
 const { min, sin, abs, PI, cos } = Math;
+
+/** A paw seen from the side or from the front: a mitten, two lines for the toes. */
+export function paw(
+  cat: Cat,
+  k: Pencil,
+  x: number,
+  y: number,
+  angle: number,
+  long: number,
+  wide: number,
+  color: string,
+) {
+  const c = cos(angle),
+    s = sin(angle),
+    at = (u: number, v: number): Pt => [x + u * c - v * s, y + u * s + v * c];
+  const pts = cat.live(
+      k,
+      Array.from({ length: 18 }, (_, i) => {
+        const a = (i / 18) * PI * 2,
+          u = cos(a),
+          v = sin(a);
+        return at(long * (u > 0 ? abs(u) ** 0.8 : u), wide * Math.sign(v) * abs(v) ** 0.86);
+      }),
+      0.16,
+    ),
+    path = poly(pts);
+  return {
+    path,
+    color,
+    paint: () => {
+      k.c.fillStyle = color;
+      k.c.fill(path);
+    },
+    crease: () => {
+      k.c.strokeStyle = cat.look.lead;
+      k.c.lineWidth = 0.95;
+      k.c.beginPath();
+      for (const v of [-0.36, 0.3]) {
+        k.c.moveTo(...at(long * 0.9, wide * v));
+        k.c.lineTo(...at(long * 0.42, wide * v * 0.9));
+      }
+      k.c.stroke();
+    },
+  };
+}
 
 /**
  * A fight, as everybody knows it: a cloud, and things sticking out of it. Redrawn twelve
@@ -70,7 +113,7 @@ export function drawBrawl(cat: Cat, ctx: CanvasRenderingContext2D, t: number) {
       earL: 0.5,
       earR: 0.5,
     };
-    drawHead(cat, k, 0, 0, side, false, true);
+    cat.bust(k, 0, 0);
     c.restore();
   }
   const n = 11,
@@ -203,4 +246,50 @@ export function drawBubble(cat: Cat, k: Pencil) {
     );
   }
   c.restore();
+}
+
+/** Legs that go too fast to be drawn one at a time: whoever tries ends up with a wheel, gone round and round with the pencil. */
+export function wheels(cat: Cat, k: Pencil, phi: number) {
+  const { pose: p, look } = cat,
+    c = k.c,
+    t = cat.time;
+  for (const [x, r, belly] of [
+    [p.hipX - 2, 15, p.hipY + p.hipR],
+    [p.chestX + 6, 14, p.chestY + p.chestR],
+  ].slice(0, p.blur > 1.5 ? 2 : 1)) {
+    const y = min(-r + 1, belly + r - 2),
+      high = belly < -20;
+    c.save();
+    c.scale(cos(phi), 1);
+    c.strokeStyle = look.lead;
+    c.lineCap = "round";
+    if (high) {
+      // standing still at full speed there is time to see all of it
+      const from = -t * 27;
+      k.seed(Math.floor(t * 24) + 1);
+      for (const [n, wide] of [
+        [2.3, 1.18],
+        [1.5, 0.86],
+      ])
+        k.line(
+          Array.from({ length: 40 }, (_, i): Pt => {
+            const a = from * (wide > 1 ? 1 : 1.3) + (i / 39) * n * PI * 2,
+              q = r * wide * (1 + 0.07 * sin(a * 2.7 + from));
+            return [x + cos(a) * q * 1.3, min(0.5, y + sin(a) * q)];
+          }),
+          1.1,
+          look.lead,
+          { passes: 1, wobble: 0.6, alpha: 0.62 },
+        );
+    }
+    for (let i = 0; i < 3; i++) {
+      const a = -t * 34 + i * 2.1 + x,
+        q = r * (1.05 + i * 0.12);
+      c.lineWidth = 1.5 - i * 0.25;
+      c.beginPath();
+      c.ellipse(x, y, q * 1.3, q, 0, a, a + 0.9);
+      c.stroke();
+    }
+    c.restore();
+  }
 }

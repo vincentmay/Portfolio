@@ -42,6 +42,10 @@ const does = (
   who,
   at,
   play: (h, c) => {
+    if (c.perch) {
+      h.met.set(c.perch, -1e9);
+      h.fell.delete(c.perch);
+    } // on the board the heading has been read long ago
     if (cats().begin(h, c, what) === false) say(`${name}: no room for it here`);
   },
 });
@@ -78,13 +82,33 @@ const keep = (value: number, f: () => void) => {
   }
 };
 let peeks = 0;
+/** Holds a pose and turns her once round in six seconds: side, you, other side, back. */
+const turntable = (act: string): Entry => ({
+  name: `turn: ${act}`,
+  note: "Every view of one pose, for anything drawn in the wrong order",
+  who: "both",
+  at: "crest",
+  play: (_, c) => {
+    c.do(act, 1e9);
+    const t0 = performance.now(),
+      id = setInterval(() => {
+        if (c.act !== act) {
+          clearInterval(id);
+          c.view = undefined;
+          return;
+        }
+        const hold = (window as { hold?: number }).hold; // a fixed angle, in degrees, set from the console
+        c.view = hold === undefined ? ((performance.now() - t0) / 6000) * 2 * Math.PI : (hold * Math.PI) / 180;
+        c.cat.facing = Math.cos(c.view) < 0 ? -1 : 1; // where she looks goes by where she faces, as it does when she turns by herself
+      }, 16);
+  },
+});
 const groups: [string, Entry[]][] = [
   [
     "Fishy",
     [
       game("hug", "hug", "Sitting up, rocking him, washing his head"),
       game("kick", "kick", "On her back, belly trap, all four on him"),
-      game("lift", "lift", "Behold, then a hug"),
       game("brood", "brood", "Walks over him, sits down on him, very innocent, gets up and checks"),
       game("patter", "patter", "Both paws fast, smack, after him"),
       game("parade", "parade", "Round of honour with him in her mouth"),
@@ -118,7 +142,7 @@ const groups: [string, Entry[]][] = [
       },
       {
         name: "firefly",
-        note: "Slower, quiet, no trail, and its light comes and goes",
+        note: "Slower, quiet, and its light comes and goes. Nobody hunts it",
         who: "both",
         at: "crest",
         play: (h, c) => {
@@ -195,7 +219,7 @@ const groups: [string, Entry[]][] = [
       {
         name: "laser",
         note: "Rare, after the fly got away",
-        who: "both",
+        who: "manuka",
         at: "crest",
         play: (h, c) => {
           h.fly.start(cats().flyMark(h, c), false);
@@ -244,7 +268,7 @@ const groups: [string, Entry[]][] = [
       act("flop", 8, "Tips over and shows her belly"),
       act("nap", 7, "Asleep on her side"),
       act("loaf", 6, "A loaf"),
-      act("sleep", 6, "Curled up"),
+      act("sleep", 10, "Curled up, and dreaming"),
       act("drape", 6, "Over the edge, legs hanging", "bough"),
       act("drape on a picture", 6, "", "shot"),
       does("stretch", "stretch", "Front half, then back half"),
@@ -267,16 +291,20 @@ const groups: [string, Entry[]][] = [
         play: (h, c) => {
           h.hunted = 1e9;
           h.fly.start(cats().flyMark(h, c), false);
-          h.fly.lure(c.x + 44, c.y - 66, 0.01, () =>
-            h.fly.lure(c.x + 40, c.y - 60, 0.6, () =>
-              h.fly.lure(c.x + 46, c.y - 48, 1.6, () => {}),
-            ),
+          h.fly.lure(c.x + 90, c.y - 120, 0.01, () =>
+            cats().batAt(h, c, () => cats().batAt(h, c, () => cats().decide(h, c))),
           );
-          c.do("bat", 3, () => cats().decide(h, c));
         },
       },
       does("admire", "admire", "Looks at a project", "shot"),
-      act("hero", 1.7, "Landed. Did you see that", "crest"),
+      {
+        name: "hero",
+        note: "Landed. Did you see that",
+        who: "both",
+        at: "crest",
+        // a long jump along the crest, the way she gets there on the page
+        play: (_, c) => cats().leap(c, c.perch, "hero", c.along + (c.along < 500 ? 320 : -320), true),
+      },
       {
         name: "big",
         note: "Everything up, then back to reality",
@@ -334,7 +362,7 @@ const groups: [string, Entry[]][] = [
         name: "come out",
         note: "Up from behind the ledge",
         who: "both",
-        at: "word",
+        at: "shot",
         play: (_h, c) => cats().emerge(c, c.perch),
       },
       {
@@ -430,11 +458,21 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "crest",
         play: (h, c) => {
-          c.energy = 0.1;
+          c.energy = 0;
           keep(0.1, () => cats().begin(h, c, "star"));
         },
       },
-      act("circle", 2.4, "Round and round before lying down"),
+      {
+        name: "circle",
+        note: "Round and round before lying down",
+        who: "both",
+        at: "crest",
+        play: (h, c) =>
+          c.do("circle", 2.4, () => {
+            if (c.marla) c.face(-c.cat.facing);
+            c.do("sleep", 3.5, () => cats().decide(h, c));
+          }),
+      },
       act("shake", 0.9, "Back to reality"),
       ...[
         ["face", 0.1],
@@ -451,18 +489,18 @@ const groups: [string, Entry[]][] = [
         },
       })),
       ...[
-        ["6/10", 0.1],
-        ["8/10", 0.5],
-        ["10/10", 0.9],
+        ["φ", 0.9],
+        ["1.83", 0.5],
+        ["2.07", 0.1],
       ].map(([name, v]): Entry => ({
         name: `loaf: ${name}`,
-        note: "",
+        note: "Measured. Paws and tail in make the golden ratio",
         who: "both",
         at: "crest",
         play: (h, c) => {
           c.do("loaf", 6, () => cats().decide(h, c));
           c.variant = v;
-          cats().judge(h, c);
+          cats().measure(h, c);
         },
       })),
       {
@@ -489,35 +527,48 @@ const groups: [string, Entry[]][] = [
     ],
   ],
 ];
+groups.push([
+  "Turntable",
+  ["stand", "sit", "crouch", "loaf", "sleep", "groom", "peer", "hang", "flop", "stretch", "rear"].map(
+    turntable,
+  ),
+]);
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!,
   frame = $<HTMLIFrameElement>("iframe"),
   now = $("#now"),
   list = $("#list");
-/** What changed since the last review, by number. Claude keeps this up to date; the review starts with these. */
-const changed: Record<number, string> = {
-  41: "The back stays firm, no bounce and no dip. The tail is joined on in one place",
-  42: "The same, running",
-  43: "The same, proud",
-  44: "The same, low",
-  24: "Hind leg folded with a real thigh",
-  25: "The same, asleep",
-  28: "Legs hang where they belong",
-  29: "The same on a picture",
-  46: "She jumps up from below and catches the edge. She no longer appears on it",
-  4: "Fishy is squeezed once, slowly. No more shivering",
-  5: "She sits down to do it",
-  7: "The head turns first, then the rest of her",
-  32: "The tail comes round in one clean line",
-  27: "The same, asleep",
-  38: "The paw never flips over",
-  52: "No wish any more afterwards",
-  64: "Her real coat from every side",
-  69: "Not every loaf gets a card for free",
-  70: "The same, better",
-  71: "No floating. The tail goes round behind her, and a scorecard comes up",
-  73: "Manuka's purr is softer",
-};
+/** What needs the real page, by name: the review goes through these. Everything else is on /dev/wall.html. */
+const onThePage = [
+  "patter (Nuki)",
+  "fly hunt",
+  "firefly",
+  "fly hunt on a word",
+  "eats the fly",
+  "claps the fly",
+  "zoomies alone",
+  "zoomies together",
+  "chase",
+  "rev",
+  "laser",
+  "push a letter over",
+  "put it back",
+  "drape on a picture",
+  "admire",
+  "hero",
+  "peek",
+  "hide",
+  "star",
+  "swing",
+  "shooting star",
+  "knock Fishy off",
+  "gift",
+  "insist",
+  "star, lazy",
+  "letter gone",
+  "purr",
+  "forget",
+];
 const key = "animation-board",
   marks: Record<string, { v?: string; note?: string }> = JSON.parse(
     localStorage.getItem(key) ?? "{}",
@@ -907,13 +958,13 @@ let queue: { next(): void; ok(): void; back(): void } | undefined;
 const reel = $("#reel");
 $("#review").onclick = () => {
   const all = groups.flatMap((g) => g[1]),
-    passed = new Set<string>(JSON.parse(localStorage.getItem("review-ok") ?? "[]")),
-    jobs = Object.keys(changed)
-      .map(Number)
-      .flatMap((n) => {
-        const e = all[n - 1];
+    passed = new Set<string>(JSON.parse(localStorage.getItem("review-page") ?? "[]")),
+    jobs = onThePage
+      .flatMap((name) => {
+        const e = all.find((q) => q.name === name)!,
+          n = all.indexOf(e) + 1;
         return (e.who === "both" ? ["manuka", "marla"] : [e.who === "pair" ? "manuka" : e.who]).map(
-          (who) => ({ e, n, who, id: `${n}:${who}:${changed[n]}` }),
+          (who) => ({ e, n, who, id: `${name}:${who}` }),
         );
       })
       .filter((j) => !passed.has(j.id));
@@ -938,7 +989,7 @@ $("#review").onclick = () => {
     reel.hidden = false;
     $("#what").textContent =
       `${j.e.name}, ${j.e.who === "pair" ? "both" : j.who === "marla" ? "Marla" : "Nuki"}`;
-    $("#why").textContent = changed[j.n];
+    $("#why").textContent = j.e.note;
     $("#left").textContent = `${i + 1} of ${jobs.length}`;
     film.length = 0;
     void play(j.e, j.n, j.who);
@@ -950,7 +1001,7 @@ $("#review").onclick = () => {
     },
     ok() {
       passed.add(jobs[i].id);
-      localStorage.setItem("review-ok", JSON.stringify([...passed]));
+      localStorage.setItem("review-page", JSON.stringify([...passed]));
       i++;
       show();
     },

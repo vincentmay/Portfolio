@@ -1,10 +1,11 @@
 /** Getting from one place to another: walking, leaping, climbing, hiding. */
 import type { Resident } from "../resident";
 import { between, clamp } from "../motion";
-import { dip, foothold, holds, kindOf, ledge } from "../ledges";
+import { clear, dip, foothold, holds, kindOf, ledge } from "../ledges";
 import { type Act, GRAB, reachUp } from "../acts";
 import { type Pose, poses, rest } from "../rig/poses";
 import { view } from "../../lib/view";
+import { small } from "../device";
 import { nearestPerch } from "../mind/places";
 
 const { max, sign, min, random, abs, hypot, PI } = Math;
@@ -26,6 +27,38 @@ export function walk(
   resident.gait = between(0.93, 1.08);
   resident.phase = act === "run" ? 0.07 : resident.marla ? 0.9 : 0.84;
   resident.do(act, 40, after);
+}
+
+/** The other one is in the way. Over her, then, or stop beside her if there is no room on the far side. */
+export function passBy(resident: Resident): boolean {
+  const { other: o, goal: g, size: s, perch } = resident;
+  if (
+    g === undefined ||
+    !perch ||
+    o.mode !== "ground" ||
+    o.perch !== perch ||
+    !(["walk", "run", "strut", "sneak"] as Act[]).includes(resident.act)
+  )
+    return false;
+  const d = sign(g - resident.along),
+    ahead = (o.along - resident.along) * d;
+  if (ahead < 30 * s || ahead > 150 * s || (o.goal !== undefined && sign(o.goal - o.along) === d))
+    return false; // not there yet, or she is going the same way
+  if ((g - o.along) * d < 0) {
+    // she wanted to stop short of her anyway. nose to nose is near enough, unless she is coming for a cuddle
+    if (ahead < 110 * s && (o.along - g) * d < 60 * s) resident.goal = resident.along;
+    return false;
+  }
+  const l = ledge(perch),
+    land = clamp(max((g - o.along) * d, 85 * s) * d + o.along, 30 * s, l.width - 30 * s);
+  if ((land - o.along) * d < 70 * s) {
+    resident.goal = resident.along;
+    return false;
+  }
+  resident.errand = resident.after;
+  resident.after = undefined;
+  leap(resident, perch, "stand", land, true, true, 1.5);
+  return true;
 }
 
 /** After something that will not hold still. She keeps her speed, and turning round at that speed takes some doing. */
@@ -70,6 +103,7 @@ export function leap(
     if (abs(spot - taken) < gap)
       spot = taken + gap < l.width - edge ? taken + gap : taken - gap > edge ? taken - gap : spot;
   }
+  if (kind === "project" && !exact) spot = freeSpot(resident, to, spot); // not under the caption
   const dx = l.left + spot - resident.x,
     dy = l.y + dip(to, spot) - resident.y;
   const short =
@@ -129,14 +163,22 @@ export function leap(
   else resident.do("wiggle", resident.marla ? 0.62 : 0.5, go);
 }
 
+/** Where the other one sits on it, or is about to. */
+export const takenOn = ({ other: o }: Resident, el: HTMLElement) =>
+  (o.perch ?? o.flight?.to) === el ? o.spot.x - ledge(el).left : undefined;
+/** Neither under the caption nor on top of the other one, if there is such a place. */
+export const freeSpot = (c: Resident, el: HTMLElement, along: number) =>
+  clear(el, along, c.size, takenOn(c, el)) ?? along;
+
 /** Put her somewhere nobody is looking. */
 export function place(resident: Resident, el: HTMLElement) {
   const l = ledge(el),
     edge = min(52 * resident.size, l.width / 2),
-    o = resident.other;
+    taken = takenOn(resident, el);
   let along = between(edge, l.width - edge);
-  if (o.perch === el && abs(o.along - along) < 160 * resident.size)
-    along = o.along > l.width / 2 ? edge : l.width - edge;
+  if (taken !== undefined && abs(taken - along) < 160 * resident.size)
+    along = taken > l.width / 2 ? edge : l.width - edge;
+  along = freeSpot(resident, el, along);
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;
@@ -151,6 +193,7 @@ export function place(resident: Resident, el: HTMLElement) {
       undefined;
   resident.loose = resident.feint = false;
   resident.waits = undefined;
+  resident.since = 0; // whatever she does next begins here, even if she was doing it there
   resident.low = resident.sink = resident.wade = resident.vx = resident.vy = resident.spin = 0;
   resident.face(along > l.width / 2 ? -1 : 1);
   remember(resident, el);
@@ -196,21 +239,24 @@ export function scramble(
   then: () => void = () => resident.do("front", between(1.5, 3)),
   from?: number,
 ) {
-  // from below the window, paws first, and she only just gets hold of it. Or out of the
-  // water at `from`, just under the edge she fell off, back to where she was
-  const at = resident.along;
+  // in one long leap straight up from below the window, her back to you and both arms up already,
+  // and she only just gets hold of it. Or out of the water at `from`, just under the edge she
+  // fell off, back to where she was
+  const at = resident.along,
+    water = from !== undefined,
+    { size } = resident;
   place(resident, el);
-  if (from !== undefined) resident.along = at;
+  if (water) resident.along = at;
   Object.assign(resident.cat.pose, poses.hang, reachUp);
   const l = ledge(el),
     { along } = resident;
-  resident.x = l.left + along - resident.cat.facing * between(10, 60) * resident.size;
-  resident.y = from ?? view.y + view.h + 150 * resident.size;
+  resident.x = l.left + along - resident.cat.facing * between(6, 24) * size;
+  resident.y = from ?? max(view.y + view.h, l.y + 200 * size) + 90 * size;
   resident.was = { x: resident.x, y: resident.y };
   resident.errand = then;
   leap(resident, el, "front", along, true, true, 0.5);
   if (resident.flight)
-    Object.assign(resident.flight, { short: true, grab: 1, low: GRAB * resident.size });
+    Object.assign(resident.flight, { short: true, grab: 1, low: GRAB * size });
 }
 
 /** Further down the page, where nobody has looked yet: she is already hanging there when you arrive, and has been for a while. */
@@ -256,6 +302,7 @@ export function drop(resident: Resident, el: HTMLElement, aside = false) {
       const { along, size } = resident,
         l = ledge(el),
         x = l.left + along;
+      aside ||= l.y - view.y > view.h * (small ? 0.3 : 0.5); // from the side when it is far down: nobody falls that far out of an empty sky
       resident.sink = 0;
       resident.x = !aside
         ? x - resident.cat.facing * between(40, 90) * size
@@ -273,7 +320,7 @@ export function drop(resident: Resident, el: HTMLElement, aside = false) {
 
 /** She comes up with her back to you, turns round, and needs a moment. */
 export function climbUp(resident: Resident, then: () => void) {
-  resident.do("hang", 2.5, () => {
+  resident.do("hang", 3, () => {
     resident.phi = -PI / 2 + resident.cat.facing * 0.06;
     resident.dent(-4);
     resident.do("sit", 1.1, () => resident.do("phew", 2.1, then));
@@ -296,11 +343,12 @@ export function peek(
   resident.veil = { ...tree, side };
   resident.along = tree.x - l.left - side * 11 * resident.size;
   resident.cat.facing = side;
+  Object.assign(resident.cat.pose, poses.peek, { headX: -12 }); // nothing of her shows yet
   snap(resident);
   resident.do("peek", 3.5, () => {
     if (resident.veil) resident.veil.out = true;
     const x = resident.veil?.x ?? tree.x; // the window may have changed size since
-    walk(resident, x - ledge(on).left + side * between(135, 190) * resident.size, "walk", then);
+    walk(resident, x - ledge(on).left + side * (tree.half + between(130, 185) * resident.size), "walk", then); // tail and all
   });
 }
 
@@ -323,7 +371,8 @@ export function hide(resident: Resident) {
   walk(resident, at + s * gap, "walk", () => {
     const now = resident.world.tree() ?? tree; // the window may have changed size since
     resident.veil = { ...now, side: s };
-    walk(resident, now.x - ledge(on).left - s * 82 * resident.size, "sneak", () => {
+    // as far as it takes for the last of her tail to be behind it too
+    walk(resident, now.x - ledge(on).left - s * 140 * resident.size, "sneak", () => {
       const side = random() < 0.65 ? -s : s;
       resident.do("front", between(0.8, 1.6), () =>
         peek(resident, on, side, () => {

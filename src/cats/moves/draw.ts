@@ -3,10 +3,11 @@ import { BOX, OX, OY, type Resident } from "../resident";
 import { view } from "../../lib/view";
 import { calm, small } from "../device";
 import { brisk, still } from "../acts";
-import { kindOf } from "../ledges";
+import { kindOf, ledge, under } from "../ledges";
 import { drawBrawl } from "../rig/extras";
+import { stage } from "../rig/stage";
 
-const { abs, min } = Math;
+const { abs, max, min } = Math;
 
 /** Whatever the landscape covers is gone, down to the last twig. Between two lines, or everywhere. */
 export function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
@@ -50,7 +51,7 @@ export function drawResident(resident: Resident, dt: number) {
   if (working !== cat.dressed) {
     cat.dressed = working;
     resident.frame = 1;
-    if (shown) resident.world.fx.puff(resident.x, resident.y - 70 * size, size);
+    if (shown) resident.world.fx.puff(resident.x, resident.y - 70 * size, size, 0, true);
   } // a puff of smoke, and she is dressed for it; out of sight she just changes
   resident.canvas.style.visibility = shown ? "visible" : "hidden";
   resident.handle.style.visibility =
@@ -61,13 +62,17 @@ export function drawResident(resident: Resident, dt: number) {
   resident.canvas.style.transform = `translate3d(${resident.x - OX * size}px,${resident.y - resident.oy * size}px,0)`;
   resident.handle.style.transform = `translate3d(${resident.x - 39 * size}px,${resident.y - (resident.asleep || resident.act === "loaf" || resident.act === "flop" || resident.act === "kick" ? 66 : resident.act === "hang" ? 40 : 92) * size}px,0)`;
   if (resident.zoomies > 0 && resident.cat.pose.blur > 0.5 && (resident.ghosted -= dt) < 0) {
-    resident.ghosted = small ? 0.09 : 0.05;
-    resident.world.fx.ghost(resident.canvas, resident.canvas.style.transform);
+    resident.ghosted = small ? 0.14 : 0.1; // a few faint ones: more look like a fault in the picture
+    resident.world.fx.ghost(resident.canvas, resident.canvas.style.transform, resident.cat.facing);
   } // too fast for one picture
+  // Fishy leaves her paws and the picture of her at the same moment, or there are two of him
+  if (cat.prop && resident.world.toy.mode !== "lap") resident.frame = 1;
   resident.frame +=
     dt *
     (calm.matches
-      ? 2
+      ? resident.mode === "ground"
+        ? 0 // one still picture, see the loop in household.ts
+        : 2
       : resident.cat.pose.blur > 0.5
         ? small
           ? 24
@@ -86,7 +91,7 @@ export function drawResident(resident: Resident, dt: number) {
             : small
               ? 12
               : 18);
-  if (resident.frame < 1) return;
+  if (resident.frame < 1 || stage().lost) return; // the last picture of her stays
   resident.frame %= 1;
   const oy = min(OY, BOX - 26 - cat.below);
   if (oy !== resident.oy) {
@@ -107,7 +112,8 @@ export function drawResident(resident: Resident, dt: number) {
     ctx.clip();
   }
   // out of the water once she is up on the boards, however she got there
-  if (resident.wade && resident.mode === "ground" && resident.act !== "hang") resident.wade = 0;
+  if (resident.wade && resident.mode === "ground" && resident.act !== "hang" && resident.act !== "sit")
+    resident.wade = 0; // still climbing up while she sits
   if (resident.wade) {
     ctx.beginPath();
     ctx.rect(-OX, -resident.oy, BOX, (resident.wade - resident.y) / size + resident.oy);
@@ -129,20 +135,21 @@ export function drawResident(resident: Resident, dt: number) {
       : undefined;
   ctx.translate(0, resident.sink * 108);
   resident.cat.riding = resident.mode === "swing";
-  resident.cat.prop =
-    resident.world.toy.mode === "lap" && resident.world.toy.holder === resident
-      ? resident.grasp === "front" &&
-        resident.clock < 0.6 &&
-        cat.pose.headY > -50 &&
-        cat.pose.lie < 0.1
-        ? "mid"
-        : resident.grasp
-      : undefined; // picking him up, her head is still in front of him
+  const on = resident.mode === "ground" && !resident.low && !resident.sink ? resident.perch : undefined;
+  resident.cat.ground =
+    on && ledge(on).tops ? (x) => under(on, resident.x + x * size - ledge(on).left) / size : undefined;
+  resident.cat.prop = resident.world.toy.mode === "lap" && resident.world.toy.holder === resident;
   if (resident.act === "brawl" && resident.clock > 0.07)
     drawBrawl(resident.cat, ctx, resident.clock + 0.1);
   else resident.cat.draw(ctx, halo);
   ctx.restore();
   if (v) carve(resident, ctx, v.x - v.half * 2, v.x + v.half * 2);
   if (over && resident.sink < 0.75) resident.cat.clutch(ctx);
-  if (v?.out && (resident.x - v.x) * v.side > 80 * size) resident.veil = undefined;
+  // the trunk stays in front of her until the last of her tail is out from behind it
+  if (v?.out) {
+    const past = (resident.x - v.x) * v.side,
+      reach = max(...(resident.cat.laid?.line.map(([x]) => abs(x)) ?? [0])) + 14;
+    if (past > v.half + reach * size || (past > 80 * size && !resident.moving && resident.since > 1))
+      resident.veil = undefined;
+  }
 }

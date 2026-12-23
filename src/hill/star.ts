@@ -48,6 +48,11 @@ export class Star {
     el.type = "button";
     el.className = "star";
     el.setAttribute("aria-label", "Swing the star");
+    if (calm) {
+      // with reduced motion it does not swing, so it is no button to offer: you can still lift it, and it hangs still again
+      el.tabIndex = -1;
+      el.setAttribute("aria-hidden", "true");
+    }
     // Drawn like everything else: paper inside, two loose pencil edges and a fainter second pass, the twist hatched across, a knot at each end.
     const knot = (cy: number, rx: number, ry: number) =>
       `<path d="${loop(rx, ry)}" transform="translate(0 ${cy})" fill="var(--bone, #e7e5dc)" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/><path d="${loop(rx * 0.92, ry * 0.95, 1.3)}" transform="translate(.6 ${cy - 0.4})" fill="none" stroke="${color}" stroke-width=".9" opacity=".5"/>`;
@@ -133,14 +138,18 @@ export class Star {
   }
   /** A push in radians per second. Positive goes to the right. */
   hit(v: number) {
-    this.vx = max(-5.5, min(5.5, this.vx / this.length + v)) * this.length;
+    this.vx = max(-3.8, min(3.8, this.vx / this.length + v)) * this.length;
     this.still = false;
   }
   /** Somebody is hanging from it and knows what she is doing. */
   pump(dt: number) {
     this.still = false;
-    if (abs(this.angle) < 0.75) this.vx += (sign(this.vx) || 1) * 5.2 * this.length * dt;
+    this.taut = 1;
+    if (abs(this.angle) < 0.45) this.vx += (sign(this.vx) || 1) * 5.2 * this.length * dt;
   }
+
+  /** A cat on the end of it, and there is no slack in the rope. */
+  private taut = 0;
 
   /** Where the rope is tied to the star: its top point. */
   private get end() {
@@ -176,6 +185,10 @@ export class Star {
         const drag = exp(-h * (abs(this.x) < 5 && abs(this.vx) < 14 ? 3 : 0.55));
         /* it does come to rest */ this.vx *= drag;
         this.vy *= drag;
+        if (abs(this.x) > 0.5 * length && this.x * this.vx > 0) {
+          this.vx *= exp(-h * 14);
+          this.vy *= exp(-h * 14);
+        } // past about 30 degrees it slows hard: the trunk is that way
         this.x += this.vx * h;
         this.y += this.vy * h;
         const d = hypot(this.x, this.y);
@@ -243,6 +256,11 @@ export class Star {
           px[i + 1] -= dx * over * b;
           py[i + 1] -= dy * over * b;
         }
+      }
+    if ((this.taut -= dt * 4) > 0)
+      for (let i = 1; i < n; i++) {
+        px[i] += ((end.x * i) / n - px[i]) * this.taut;
+        py[i] += ((end.y * i) / n - py[i]) * this.taut;
       }
     if (this.calm)
       for (let i = 0; i <= n; i++) {

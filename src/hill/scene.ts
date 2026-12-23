@@ -1035,8 +1035,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     size.disconnect();
     star.el.remove();
   });
-  void import("../cats/household").then(({ Household }) => {
-    if (signal.aborted) return;
+  void import("../cats/household").then(async ({ Household, ready }) => {
+    if (!(await ready(signal))) return;
     const home = new Household({
       host: root,
       signal,

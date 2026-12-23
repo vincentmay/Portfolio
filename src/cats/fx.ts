@@ -8,6 +8,7 @@ import { LASER } from "./rig/look";
 /** The hot middle of a beam, between the red edge and the white core. */
 const HOT = "#f7b267";
 import { view } from "../lib/view";
+import { bug, trailOf } from "./bugs";
 import { calm } from "./device";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -36,20 +37,22 @@ export class Fx {
     private readonly calm: () => boolean,
   ) {}
 
-  /** A little cloud of dust where somebody braked or landed. */
-  puff(x: number, y: number, size: number, dir = 0) {
+  /** A little cloud of dust where somebody braked or landed, behind their feet. `over`: in front of them, because it is no dust. */
+  puff(x: number, y: number, size: number, dir = 0, over = false) {
     if (this.calm()) return;
     const { paper, lead } = this.look;
     for (let i = 0; i < 4; i++) {
       const r = between(5, 10) * size,
-        dx = (dir ? -dir * between(8, 30) : (i - 1.5) * 14) * size,
+        side = i < 2 ? -1 : 1,
+        dx = (dir ? -dir * between(8, 30) : side * between(12, 26)) * size,
         el = sprite(
           this.layer,
-          x + dx * 0.3,
+          x + (dir ? dx * 0.3 : side * between(26, 38) * size), // out from under her on both sides, not over her
           y - r * 0.6,
           r * 2.6,
-          `<path d="${blob(r)}" fill="${paper}" stroke="${lead}" stroke-width="1.6" stroke-linejoin="round"/>`,
+          `<g fill="${paper}" stroke="${lead}" stroke-linecap="round" stroke-linejoin="round"><path d="${billow(r)}" stroke-width="1.5"/>${i % 2 ? `<path d="M${(-r * 0.34).toFixed(1)} ${(r * 0.1).toFixed(1)}a${(r * 0.34).toFixed(1)} ${(r * 0.32).toFixed(1)} 0 0 1 ${(r * 0.56).toFixed(1)} ${(-r * 0.16).toFixed(1)}" fill="none" stroke-width="1" opacity=".6"/>` : ""}</g>`,
         );
+      if (!over) this.layer.prepend(el);
       gone(
         el,
         el.animate(
@@ -110,82 +113,63 @@ export class Fx {
       ),
       at = (t: number) =>
         `translate(${((tx - x) * t).toFixed(1)}px,${((ty - y) * t).toFixed(1)}px)`;
+    el.style.zIndex = "-1";
     gone(
       el,
       el.animate(
         [
           { transform: `${at(0)} scale(.2)`, opacity: 0 },
-          { transform: `${at(0.25)} scale(1)`, opacity: 1, offset: 0.25 },
-          { transform: `${at(0.75)} scale(1)`, opacity: 1, offset: 0.7 },
+          { transform: `${at(0.2)} scale(1.35)`, opacity: 1, offset: 0.2 },
+          { transform: `${at(0.8)} scale(1.35)`, opacity: 1, offset: 0.8 },
           { transform: `${at(1)} scale(.5)`, opacity: 0 },
         ],
-        { duration: max(700, l * 2.4), easing: "cubic-bezier(.3,.1,.6,1)" },
+        { duration: max(1300, l * 3.4), easing: "cubic-bezier(.3,.1,.6,1)" },
       ),
     );
   }
-  /** Rays, for something very important. */
-  shine(x: number, y: number, size: number) {
+  /**
+   * Somebody measured the loaf: a pencil box round all of her below the ears, from her back (or
+   * the tip of her tail) to her chest (or her paws), and its width over its height. Paws and tail
+   * tucked in, it comes out at the golden ratio. Anything sticking out makes it longer.
+   */
+  measure(x: number, y: number, size: number, dir: number, x0: number, x1: number, h: number) {
     if (this.calm()) return;
-    const rays = Array.from({ length: 11 }, (_, i) => {
-      const a = -PI * (i / 10),
-        l = i % 2 ? 46 : 62;
-      return `M${(cos(a) * 34).toFixed(1)} ${(sin(a) * 34).toFixed(1)}L${(cos(a) * l).toFixed(1)} ${(sin(a) * l).toFixed(1)}`;
-    }).join("");
-    const el = sprite(
-      this.layer,
-      x,
-      y,
-      130 * size,
-      `<path d="${rays}" fill="none" stroke="${this.look.ginger}" stroke-width="3.4" stroke-linecap="round"/>`,
-    );
-    gone(
-      el,
-      el.animate(
-        [
-          { transform: "scale(.4)", opacity: 0 },
-          { transform: "scale(1.06)", opacity: 1, offset: 0.16 },
-          { transform: "scale(.96)", opacity: 1, offset: 0.4 },
-          { transform: "scale(1.06)", opacity: 1, offset: 0.65 },
-          { transform: "scale(1.1)", opacity: 0 },
-        ],
-        { duration: 2900, delay: 380, fill: "backwards", easing: "ease-in-out" },
-      ),
-    );
-  }
-  /** A judge's card on a stick. It comes up out of the ground next to her, is very sure of itself, and goes down again. */
-  score(x: number, y: number, size: number, mark: string, best: boolean) {
-    if (this.calm()) return;
-    const { paper, lead, ginger } = this.look,
-      w = 64 * size,
-      h = 84 * size,
-      box = document.createElement("div"),
-      tilt = between(-5, 5);
-    box.style.cssText = `position:absolute;left:${x - w / 2}px;top:${y - h}px;width:${w}px;height:${h}px;overflow:hidden;pointer-events:none`;
-    box.innerHTML = `<svg viewBox="-32 -84 64 84" style="display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%"><path d="M-2.2 2L-1.7 -44L1.9 -44L2.4 2Z" fill="${lead}"/><path d="M-21.4 -76.6Q-21 -79 -18.6 -79.2L18.9 -78.3Q21.6 -78.2 21.5 -75.6L22.1 -44.4Q22.1 -41.8 19.6 -41.7L-19 -42.2Q-21.8 -42.3 -21.8 -44.8Z" fill="${best ? ginger : paper}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path d="M-17.5 -74.6L17.8 -74M-17.4 -46.4L17.6 -45.9" stroke="${lead}" stroke-width=".9" stroke-linecap="round" opacity=".45"/><text y="-59.6" text-anchor="middle" dominant-baseline="central" font-size="24" font-weight="800" fill="${lead}" font-family="Manrope, sans-serif">${mark}</text></svg>`;
-    this.layer.append(box);
-    const up = (y: number, r: number, offset?: number) => ({
-      transform: `translateY(${y}%) rotate(${(r + tilt).toFixed(1)}deg)`,
-      ...(offset === undefined ? {} : { offset }),
-    });
-    gone(
-      box,
-      box.firstElementChild!.animate(
-        [
-          up(104, 0),
-          up(-3, -5, 0.09),
-          up(2, 4, 0.14),
-          up(0, -1.5, 0.19),
-          up(0, 0, 0.24),
-          up(0, 0, best ? 0.4 : 0.86),
-          ...(best
-            ? [up(-4, -7, 0.45), up(0, 6, 0.5), up(-3, -4, 0.55), up(0, 0, 0.61), up(0, 0, 0.88)]
-            : []),
-          up(-4, 2, best ? 0.92 : 0.9),
-          up(106, 5),
-        ],
-        { duration: between(3300, 3900), easing: "ease-in-out" },
-      ),
-    );
+    const { ginger } = this.look,
+      lead = "#6f72dc", // the indigo of the notes on the pictures, which shows on paper and on the hill
+      ratio = (x1 - x0) / h,
+      best = abs(ratio - 1.618) < 0.06,
+      X = (v: number) => (v * dir).toFixed(1),
+      j = () => (random() - 0.5).toFixed(2), // a hand, not a ruler
+      line = (d: string, at: number, width = 1.3) =>
+        `<path d="${d}" pathLength="1" stroke-dasharray="1 1" stroke-dashoffset="1" fill="none" stroke="${lead}" stroke-width="${width}" stroke-linecap="round" data-at="${at}"/>`,
+      tick = (a: string, b: string) => `M${a}L${b}`,
+      label = `${ratio.toFixed(2)} ${best ? "≈" : "≠"} φ`,
+      el = sprite(
+        this.layer,
+        x,
+        y,
+        320 * size,
+        `<g transform="scale(${size})">${line(
+          `M${X(x0)} ${j()}L${X(x0)} ${-h}L${X(x1)} ${-h + +j()}L${X(x1)} 0`,
+          0,
+        )}${line(
+          `M${X(x0 - 9)} 0L${X(x0 - 9)} ${-h}${tick(`${X(x0 - 13)} 0`, `${X(x0 - 5)} 0`)}${tick(`${X(x0 - 13)} ${-h}`, `${X(x0 - 5)} ${-h}`)}`,
+          0.45,
+          1,
+        )}${line(
+          `M${X(x0)} 9L${X(x1)} 9${tick(`${X(x0)} 5`, `${X(x0)} 13`)}${tick(`${X(x1)} 5`, `${X(x1)} 13`)}`,
+          0.7,
+          1,
+        )}<text x="${X(x0 - 16)}" y="${-h - 6}" text-anchor="${dir > 0 ? "end" : "start"}" font-size="15" font-weight="700" font-style="italic" font-family="Manrope, sans-serif" fill="${best ? ginger : lead}" opacity="0" data-at="1">${label}</text></g>`,
+      );
+    for (const part of el.querySelectorAll<SVGElement>("[data-at]")) {
+      const at = +part.dataset.at! * 1000 + 200;
+      part.animate(
+        part.localName === "text" ? [{ opacity: 0 }, { opacity: 1 }] : [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+        { duration: 450, delay: at, fill: "forwards", easing: "ease-out" },
+      );
+    }
+    gone(el, el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.88 }, { opacity: 0 }], { duration: 4600 }));
   }
   /** Little stars round a head that just ran into something. */
   daze(x: number, y: number, size: number) {
@@ -219,7 +203,7 @@ export class Fx {
   /** "bzz", out of somebody's belly. Or "mew". */
   bzz(x: number, y: number, size: number, text = "bzz") {
     if (this.calm()) return;
-    const dx = between(-26, 26) * size,
+    const dx = text === "bzz" ? between(-26, 26) * size : 0, // a fly wanders off; what a cat says goes straight up, never back over her face
       el = sprite(
         this.layer,
         x + dx * 0.4,
@@ -243,22 +227,22 @@ export class Fx {
       ),
     );
   }
-  /** Purring you can see. Rings, like round a phone on a table. */
+  /** Purring you can see: the ground hums on either side of her. */
   rumble(x: number, y: number, size: number) {
     if (this.calm()) return;
-    const r = 46 * size,
-      arc = (d: number) =>
-        `<path d="M${(d * r * 0.8).toFixed(1)} ${(-r * 0.6).toFixed(1)}q${(d * r * 0.42).toFixed(1)} ${(r * 0.6).toFixed(1)} 0 ${(r * 1.2).toFixed(1)}" fill="none" stroke="${this.look.lead}" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="${(8 * size).toFixed(1)} ${(3 * size).toFixed(1)}"/>`,
-      el = sprite(this.layer, x, y, r * 4, arc(1) + arc(-1));
+    const w = 3.4 * size,
+      hum = (d: number, y: number, n: number) =>
+        `<path d="M${(d * (50 - y * 0.4) * size).toFixed(1)} ${(y * size).toFixed(1)}q${(d * w) / 2} ${-w} ${d * w} 0${`t${d * w} 0`.repeat(n)}" fill="none" stroke="${this.look.lead}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+      el = sprite(this.layer, x, y, 260 * size, [1, -1].map((d) => hum(d, 0, 5) + hum(d, -11, 3)).join(""));
     gone(
       el,
       el.animate(
         [
-          { transform: "scale(.8)", opacity: 0 },
-          { transform: "scale(1.05)", opacity: 0.5, offset: 0.25 },
-          { transform: "scale(1.4)", opacity: 0 },
+          { transform: "scaleX(.92)", opacity: 0 },
+          { transform: "scaleX(1)", opacity: 0.6, offset: 0.3 },
+          { transform: "scaleX(1.14)", opacity: 0 },
         ],
-        { duration: 900, easing: "ease-out" },
+        { duration: 1100, easing: "ease-out" },
       ),
     );
   }
@@ -290,7 +274,7 @@ export class Fx {
     );
   }
   /** One z. The next one takes its time. */
-  snooze(x: number, y: number, size: number) {
+  snooze(x: number, y: number, size: number): Element | undefined {
     if (this.calm()) return;
     const r = between(5, 7) * size,
       el = sprite(
@@ -316,6 +300,7 @@ export class Fx {
         { duration: 2600, easing: "ease-out" },
       ),
     );
+    return el;
   }
   /** The ring of air somebody leaves standing when they go from nothing to far too fast. */
   boomlet(x: number, y: number, size: number) {
@@ -375,64 +360,23 @@ export class Fx {
       );
     }
   }
-  /** Everything the beam went through is not there any more: the hill, the picture, the tree. Down to the bare paper, with a burnt edge. It grows back. */
-  scar(length: number, size: number) {
-    const svg = document.createElementNS(NS, "svg"),
-      { paper, lead } = this.look,
-      half = 12 * size;
-    svg.style.cssText =
-      "position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none";
-    svg.innerHTML = `<path fill="${paper}" stroke="${LASER}" stroke-width="7" stroke-linejoin="round"/><path fill="${paper}" stroke="${lead}" stroke-width="3.4" stroke-linejoin="round"/>`;
-    this.layer.prepend(svg);
-    const [glow, edge] = [...svg.children] as SVGPathElement[],
-      rag = Array.from({ length: 160 }, () => random() * 6 * size);
-    let lo = 1e9,
-      hi = -1e9;
-    return {
-      cut: (x: number, y: number, a: number) => {
-        if (a >= lo && a <= hi) return;
-        lo = min(lo, a);
-        hi = max(hi, a);
-        const from = 46 * size,
-          n = min(78, Math.ceil(length / 26)),
-          side = (b: number, s: number, o: number) =>
-            Array.from({ length: n + 1 }, (_, i) => {
-              const u = from + ((length - from) * i) / n,
-                w = half * min(1, 0.4 + i / 6) + rag[i + o];
-              return `${(x + cos(b) * u - sin(b) * w * s).toFixed(1)} ${(y + sin(b) * u + cos(b) * w * s).toFixed(1)}`;
-            });
-        const d = `M${[...side(lo, -1, 0), ...side(hi, 1, 80).reverse()].join("L")}Z`;
-        glow.setAttribute("d", d);
-        edge.setAttribute("d", d);
-      },
-      heal: () => {
-        glow.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1500, fill: "forwards" });
-        gone(
-          svg,
-          svg.animate([{ opacity: 1 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], {
-            duration: 5200,
-            fill: "forwards",
-          }),
-        );
-      },
-    };
-  }
-  /** The faint copy a very fast cat leaves behind. */
-  ghost(from: HTMLCanvasElement, transform: string) {
+  /** Where she just was, a blink ago: only the back of her, which is still catching up. */
+  ghost(from: HTMLCanvasElement, transform: string, dir: number) {
     if (this.calm()) return;
+    const rear = `linear-gradient(to ${dir > 0 ? "right" : "left"},#000 38%,#0000 52%)`;
     const c = document.createElement("canvas");
     c.width = from.width;
     c.height = from.height;
     c.getContext("2d")!.drawImage(from, 0, 0);
-    c.style.cssText = `position:absolute;left:0;top:0;width:${from.style.width};height:${from.style.height};pointer-events:none;opacity:0;transform:${transform}`;
+    c.style.cssText = `position:absolute;left:0;top:0;width:${from.style.width};height:${from.style.height};pointer-events:none;opacity:0;transform:${transform};mask-image:${rear};-webkit-mask-image:${rear}`;
     this.layer.prepend(c);
-    gone(c, c.animate([{ opacity: 0.45 }, { opacity: 0 }], { duration: 220, easing: "linear" }));
+    gone(c, c.animate([{ opacity: 0.2 }, { opacity: 0 }], { duration: 150, easing: "linear" }));
   }
 
   /** Power gathering at her eyes: lines rushing in from all round. */
   charge(x: number, y: number, size: number) {
     if (this.calm()) return;
-    const r = 120 * size,
+    const r = 130 * size,
       el = sprite(
         this.layer,
         x,
@@ -445,6 +389,7 @@ export class Fx {
           return `<path d="M${(cos(a) * n).toFixed(1)} ${(sin(a) * n).toFixed(1)}L${(cos(a) * f).toFixed(1)} ${(sin(a) * f).toFixed(1)}" stroke="${random() < 0.5 ? LASER : this.look.lead}" stroke-width="${between(1.4, 2.6).toFixed(1)}" stroke-linecap="round"/>`;
         }).join(""),
       );
+    this.layer.prepend(el); // round behind her, not across her
     gone(
       el,
       el.animate(
@@ -458,75 +403,133 @@ export class Fx {
     );
   }
   /**
-   * A beam, out of a cat. Drawn again every frame with a new ragged edge, so it crackles.
-   * `aim` points it, `power` makes it thick or thin, and `remove` puts it away.
+   * What comes out of her eyes: pencil lines with red and amber crayon between them, and a scribble
+   * of light where they end. Like everything a hand draws, it is a new drawing a few times a second.
    */
-  beam(x: number, y: number, size: number) {
+  beams(size: number) {
     const svg = document.createElementNS(NS, "svg"),
-      { paper, lead } = this.look;
-    let t = 0;
-    svg.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:1px;height:1px;overflow:visible;pointer-events:none`;
-    svg.innerHTML = `<g><path fill="${LASER}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path fill="${HOT}"/><path fill="${paper}"/><path fill="none" stroke="${lead}" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="30 55" opacity=".55"/><path fill="${paper}" stroke="${lead}" stroke-width="2.2" stroke-linejoin="round"/></g>`;
+      { paper, lead } = this.look,
+      stroke = (colour: string, w: number, dim = 1) =>
+        `<path fill="none" stroke="${colour}" stroke-width="${w * size}" stroke-linecap="round" opacity="${dim}"/>`;
+    svg.style.cssText =
+      "position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none";
+    svg.innerHTML = `<radialGradient id="zap"><stop stop-color="#fff3c4"/><stop offset=".3" stop-color="${HOT}" stop-opacity=".85"/><stop offset="1" stop-color="${LASER}" stop-opacity="0"/></radialGradient><circle fill="url(#zap)"/>${stroke(paper, 9)}${stroke(HOT, 3, 0.9)}${stroke(LASER, 2.4, 0.9)}${stroke(lead, 1.5)}`;
     this.layer.append(svg);
-    const g = svg.firstElementChild!,
-      [outer, mid, core, streak, flare] = [...g.children] as SVGPathElement[];
-    const band = (len: number, half: number, rag: number) => {
-      let top = "",
-        bottom = "";
-      const step = 20;
-      for (let u = 0; u <= len + step; u += step) {
-        const flare = min(1, 0.35 + u / (half * 5)),
-          h = half * flare;
-        top += `${u ? "L" : "M"}${u.toFixed(0)} ${(-h - random() * rag).toFixed(1)}`;
-        bottom = `L${u.toFixed(0)} ${(h + random() * rag).toFixed(1)}` + bottom;
-      }
-      return top + bottom + "Z";
-    };
+    const [, light, under, amber, red, line] = [...svg.children] as SVGElement[];
+    let t = 0,
+      due = 0;
     return {
-      aim: (x: number, y: number, angle: number, length: number, power: number, dt: number) => {
+      /** From each of `eyes` to where it hits, as strong as `power`. */
+      aim: (eyes: [number, number][], to: { x: number; y: number }, power: number, dt: number) => {
         t += dt;
-        svg.style.left = `${x.toFixed(1)}px`;
-        svg.style.top = `${y.toFixed(1)}px`;
-        const half = 13 * size * power * (1 + sin(t * 70) * 0.08),
-          rag = 4 * size * power;
-        g.setAttribute("transform", `rotate(${((angle * 180) / PI).toFixed(2)})`);
-        outer.setAttribute("d", band(length, half, rag));
-        mid.setAttribute("d", band(length, half * 0.72, rag * 0.6));
-        core.setAttribute("d", band(length, half * 0.38, rag * 0.3));
-        streak.setAttribute(
-          "d",
-          `M0 ${(-half * 0.55).toFixed(1)}L${length} ${(-half * 0.55).toFixed(1)}M0 ${(half * 0.5).toFixed(1)}L${length} ${(half * 0.5).toFixed(1)}`,
-        );
-        streak.setAttribute("stroke-dashoffset", (-t * 2400).toFixed(0));
-        const f = (17 + sin(t * 50) * 3) * size * max(power, 0.3);
-        let d = "";
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * PI * 2 + t * 3,
-            q = i % 2 ? f * 0.42 : f;
-          d += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
+        if (t < due) return;
+        due = t + 1 / 15;
+        const s = size * (0.35 + 0.65 * power),
+          d = { under: "", amber: "", red: "", line: "" };
+        for (const [x, y] of eyes) {
+          const L = hypot(to.x - x, to.y - y) || 1,
+            [c, n] = [(to.x - x) / L, (to.y - y) / L],
+            at = (u: number, v: number) => `${(x + c * u - n * v).toFixed(1)} ${(y + n * u + c * v).toFixed(1)}`,
+            half = (u: number) => s * min(1, 0.45 + u / 90 / s, 0.5 + (L - u) / 120 / s),
+            /** One lane of strokes that run out along the beam, never quite straight and never quite touching. */
+            lane = (v: number, long: number, gap: number, loose: number) => {
+              let out = "";
+              for (let u = -((t * 1900 + v * 40) % (long + gap)) + gap; u < L; ) {
+                const w = long * between(0.7, 1.3),
+                  [a, b] = [max(0, u), min(L, u + w)];
+                if (b > a) out += `M${at(a, (v + between(-loose, loose)) * half(a))}L${at(b, (v + between(-loose, loose)) * half(b))}`;
+                u += w + gap * between(0.5, 1.5);
+              }
+              return out;
+            };
+          d.under += `M${at(0, 0)}L${at(L, 0)}`;
+          d.amber += lane(0, 80, 12, 0.9);
+          d.red += lane(-2.7, 60, 9, 0.6) + lane(2.7, 70, 9, 0.6);
+          d.line += lane(-4.4, 100, -8, 0.6) + lane(4.4, 90, -8, 0.6);
+          for (let i = 0; i < 7; i++) {
+            // round her eye it sprays
+            const a = random() * PI * 2,
+              [r, R] = [between(7, 10) * s, between(13, 20) * s];
+            d[i % 2 ? "red" : "line"] += `M${(x + cos(a) * r).toFixed(1)} ${(y + sin(a) * r).toFixed(1)}L${(x + cos(a) * R).toFixed(1)} ${(y + sin(a) * R).toFixed(1)}`;
+          }
         }
-        flare.setAttribute("d", d + "Z");
+        for (let i = 0; i < 20; i++) {
+          const a = ((i + random()) / 20) * PI * 2,
+            [r, R] = [between(5, 16) * s, between(i % 3 ? 24 : 38, i % 3 ? 36 : 62) * s];
+          d[i % 4 ? (i % 2 ? "red" : "line") : "amber"] += `M${(to.x + cos(a) * r).toFixed(1)} ${(to.y + sin(a) * r).toFixed(1)}L${(to.x + cos(a) * R).toFixed(1)} ${(to.y + sin(a) * R).toFixed(1)}`;
+        }
+        light.setAttribute("cx", to.x.toFixed(1));
+        light.setAttribute("cy", to.y.toFixed(1));
+        light.setAttribute("r", (54 * s * between(0.9, 1.1)).toFixed(1));
+        under.setAttribute("d", d.under);
+        under.setAttribute("stroke-width", (9 * s).toFixed(1));
+        amber.setAttribute("d", d.amber);
+        red.setAttribute("d", d.red);
+        line.setAttribute("d", d.line);
       },
       remove: () => svg.remove(),
     };
   }
-  /** Where the beam met the fly. There is not a lot left. */
+  /** A thread of smoke: it curls up out of something, and is gone. */
+  wisp(x: number, y: number, size: number, wait = 0) {
+    if (this.calm()) return;
+    const way = random() < 0.5 ? -1 : 1,
+      el = sprite(
+        this.layer,
+        x,
+        y,
+        80 * size,
+        [this.look.paper, this.look.lead]
+          .map(
+            (c, i) =>
+              `<path d="M0 0C${5 * way} -7 ${-7 * way} -12 0 -20C${6 * way} -27 ${-4 * way} -33 ${3 * way} -40" transform="scale(${size})" fill="none" stroke="${c}" stroke-width="${i ? 1.7 : 4.5}" stroke-linecap="round" pathLength="1" stroke-dasharray=".55 3"/>`,
+          )
+          .join(""),
+      );
+    for (const p of el.children)
+      p.animate({ strokeDashoffset: [0.55, 0, -1] }, { duration: 1500, delay: wait, easing: "ease-out", fill: "both" });
+    gone(
+      el,
+      el.animate(
+        [
+          { transform: "none", opacity: 0 },
+          { opacity: 0.9, offset: 0.08 },
+          { transform: `translate(${4 * way}px,${-16 * size}px)`, opacity: 0 },
+        ],
+        { duration: 1500, delay: wait, easing: "ease-in", fill: "backwards" },
+      ),
+    );
+  }
+  /** Where it met the fly. There is not a lot left. */
   boom(x: number, y: number, size: number) {
     if (this.calm()) return;
     const { paper, lead } = this.look,
-      r = 46 * size;
-    let star = "";
-    for (let i = 0; i < 24; i++) {
-      const a = (i / 24) * PI * 2,
-        q = i % 2 ? r * between(0.45, 0.6) : r * between(0.85, 1.15);
-      star += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
-    }
+      r = 46 * size,
+      star = () => {
+        let d = "";
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * PI * 2,
+            q = i % 2 ? r * between(0.5, 0.6) : r * between(0.85, 1.15);
+          d += `${i ? "L" : "M"}${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`;
+        }
+        return d + "Z";
+      },
+      /** Crayon, straight across it and back. */
+      hatch = (colour: string, R: number, w: number) => {
+        let d = "";
+        for (let v = -0.85; v < 0.9; v += 0.2) {
+          const h = Math.sqrt(1 - v * v) * R;
+          d += `M${(-h * between(0.7, 1)).toFixed(1)} ${(v * R + 3).toFixed(1)}L${(h * between(0.7, 1)).toFixed(1)} ${(v * R - 3).toFixed(1)}`;
+        }
+        return `<path d="${d}" transform="rotate(-38)" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round"/>`;
+      },
+      outline = star();
     const el = sprite(
       this.layer,
       x,
       y,
       r * 3,
-      `<path d="${star}Z" fill="${LASER}" stroke="${lead}" stroke-width="2.6" stroke-linejoin="round"/><path d="${blob(r * 0.55)}" fill="${HOT}"/><path d="${blob(r * 0.3)}" fill="${paper}"/>`,
+      `<path d="${outline}" fill="${paper}"/>${hatch(LASER, r * 0.68, r * 0.09)}${hatch(HOT, r * 0.42, r * 0.12)}<path d="${blob(r * 0.22)}" fill="${paper}"/><path d="${outline}" fill="none" stroke="${lead}" stroke-width="1.8" stroke-linejoin="round"/><path d="${outline}" fill="none" stroke="${lead}" stroke-width="1" opacity=".7" transform="rotate(2) scale(1.03)" stroke-linejoin="round"/>`,
     );
     gone(
       el,
@@ -599,15 +602,30 @@ function blob(r: number) {
   return d + "Z";
 }
 
+/** A ball of dust: a handful of round bulges, none of them like the next. */
+function billow(r: number) {
+  const n = r > 9 ? 6 : r > 6 ? 5 : 4,
+    turn = random() * 6,
+    p = Array.from({ length: n }, (_, i) => {
+      const a = turn + ((i + between(-0.16, 0.16)) / n) * PI * 2,
+        q = r * between(0.66, 0.86);
+      return [cos(a) * q, sin(a) * q * 0.84];
+    });
+  let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 1; i <= n; i++) {
+    const [x, y] = p[i % n],
+      [u, v] = p[i - 1],
+      k = (hypot(x - u, y - v) * between(0.54, 0.62)).toFixed(1);
+    d += `A${k} ${k} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return d + "Z";
+}
+
 /** Somebody the fly can bother. */
 export type Mark = { x: number; y: number; size: number; head: () => { x: number; y: number } };
 
-/** Pixels per unit of the fly's drawing. */
-const FLY = 1.45;
-/** The dashed trail behind it: pixels from one dash to the next, how many stretches of it there are, and how long one takes to fade. */
-const DOTS = 6;
+/** How many stretches of trail there are behind it. */
 const TRAIL = 48;
-const FADE = 450;
 /** Each curve runs on a little past its end, so the fly never waits for the page, and is drawn as this many straight pieces. */
 const RUN = 0.06;
 const BEND = 5;
@@ -624,7 +642,8 @@ const nose = (vx: number, vy: number) => max(-0.6, min(0.6, atan2(vy, abs(vx) ||
  * the page only has to think when it changes its mind, a few times a second. Only when it sits, or
  * is lured somewhere, is it placed frame by frame.
  *
- * Now and then it is a firefly: slower, quiet, no trail, and a warm light that comes and goes.
+ * Now and then, and most evenings, it is a firefly: slower, quiet, and with a warm light that comes
+ * and goes and stays in the air behind it for a moment. Nobody hunts that one.
  */
 export class Fly {
   /** The fly, and the place to tap it. */
@@ -679,10 +698,11 @@ export class Fly {
   /** Wings beating, hands rubbing or the whole fly shaking: whatever it keeps doing in this state. */
   private loop: Animation[] = [];
   private readonly pose = document.createElement("div");
-  private readonly wings: SVGSVGElement;
-  private readonly hands: SVGPathElement[];
+  private wings!: SVGSVGElement;
+  private hands: SVGPathElement[] = [];
   private readonly bzz = document.createElement("span");
-  private readonly glow = document.createElement("i");
+  private glow?: HTMLElement;
+  private line = trailOf("", false);
   /** The trail: a dashed stretch for each straight piece of a curve, shown once the fly is past it and then faded, all of it on the compositor. */
   private readonly trail: { el: HTMLElement; run?: Animation }[] = [];
   private stretch = 0;
@@ -695,31 +715,24 @@ export class Fly {
 
   constructor(
     private readonly layer: HTMLElement,
-    look: Look,
+    private readonly look: Look,
     signal: AbortSignal,
     private readonly pace: () => number = () => 1,
   ) {
-    const { lead, paper } = look,
-      u = (n: number) => `${(n * FLY).toFixed(2)}px`;
     this.el.style.cssText =
       "position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;will-change:transform";
     this.el.title = "Shoo";
     this.pose.style.cssText =
       "position:absolute;left:22px;top:22px;will-change:transform;transition:transform .1s";
-    this.pose.innerHTML = `<svg viewBox="-7 -11 14 12" style="position:absolute;left:${u(-7)};top:${u(-11)};width:${u(14)};height:${u(12)};overflow:visible;transform-origin:${u(7)} ${u(10)}"><g fill="${paper}" stroke="${lead}" stroke-width=".9"><ellipse cx="-2.6" cy="-5" rx="2.6" ry="5" transform="rotate(-24 -2.6 -1)"/><ellipse cx="2.6" cy="-5" rx="2.6" ry="5" transform="rotate(24 2.6 -1)"/></g></svg><svg viewBox="-6 -5 13 11" style="position:absolute;left:${u(-6)};top:${u(-5)};width:${u(13)};height:${u(11)};overflow:visible"><g stroke="${lead}" stroke-width=".8" stroke-linecap="round"><path d="M-2 2.6L-3.6 5M1 2.8L.4 5.2"/><path d="M3 2.4L4.4 4.6" style="transform-origin:3px 2.4px"/><path d="M3.4 2.2L5.2 4.2" style="transform-origin:3.4px 2.2px"/></g><g fill="${lead}"><ellipse rx="4.2" ry="3.1"/><circle cx="4.4" cy="-.6" r="2.1"/></g><circle cx="5.1" cy="-1.2" r=".6" fill="${paper}"/></svg>`;
-    this.wings = this.pose.querySelector("svg")!;
-    this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
-    this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${lead};opacity:0;transition:opacity .25s`;
+    this.bzz.style.cssText = `position:absolute;left:31px;top:2px;font-size:10px;font-style:italic;font-weight:700;color:${look.lead};opacity:0;transition:opacity .25s`;
     this.bzz.textContent = "bzz";
-    this.glow.style.cssText = `position:absolute;left:${(-4.6 * FLY - 13).toFixed(1)}px;top:-12px;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle,#fff6c4 2px,rgba(246,215,90,.8) 3px,#0000 13px)`;
-    this.pose.prepend(this.glow); // behind it, just past its tail
     this.el.append(this.pose, this.bzz);
     this.el.addEventListener("pointerdown", () => this.shoo(), { signal });
     calm.addEventListener("change", () => calm.matches && this.vanish(), { signal });
     signal.addEventListener("abort", () => this.vanish()); // nothing of it keeps going once the cats have left
     for (let i = 0; i < TRAIL; i++) {
       const el = document.createElement("div");
-      el.style.cssText = `position:absolute;left:0;top:0;height:1px;opacity:0;transform-origin:0 0;background:linear-gradient(90deg,${lead} 2.5px,transparent 0) 0 0/${DOTS}px 1px`;
+      el.style.cssText = "position:absolute;left:0;top:0;opacity:0;transform-origin:0 0";
       this.trail.push({ el });
     }
   }
@@ -728,12 +741,12 @@ export class Fly {
   }
 
   /** In from the side of the window nearest to whoever it is after. */
-  start(near: Mark, firefly = random() < 0.3) {
+  start(near: Mark, firefly = random() < (abs(new Date().getHours() - 12) > 6 ? 0.7 : 0.2)) {
     const left = near.x - view.x < view.w / 2;
     this.tick();
     this.shown = "off"; // its wings and light start over for whichever kind of fly this is
     this.firefly = firefly;
-    this.glow.style.display = firefly ? "" : "none";
+    this.dress();
     this.near = near;
     this.mode = "buzz";
     this.life = between(14, 22);
@@ -742,6 +755,18 @@ export class Fly {
     this.y = near.y - between(120, 220) * near.size;
     this.next = 0;
     this.lay(left ? 260 : -260, 0, 0.25);
+  }
+  private dress() {
+    const { lead, paper } = this.look,
+      [colour, thick, dash, gap] = (this.line = trailOf(lead, this.firefly));
+    this.pose.innerHTML = bug(lead, paper, this.firefly);
+    this.wings = this.pose.querySelector<SVGSVGElement>(":scope > svg")!;
+    this.hands = [...this.pose.querySelectorAll<SVGPathElement>("path[style]")];
+    this.glow = this.pose.querySelector("i") ?? undefined;
+    for (const { el } of this.trail) {
+      el.style.height = `${thick}px`;
+      el.style.background = `linear-gradient(90deg,${colour} ${dash}px,transparent 0) 0 0/${gap}px ${thick}px`;
+    }
   }
   /** Off it goes, to the nearest side. */
   shoo() {
@@ -861,7 +886,7 @@ export class Fly {
       p.t = min(p.T, p.t + dt);
       const k = p.t / p.T,
         e = k * k * (3 - 2 * k),
-        w = sin(k * PI) * 26,
+        w = sin(k * PI) * min(26, 5 + hypot(p.x - p.x0, p.y - p.y0) / 5), // hovering, it only trembles
         x = p.x0 + (p.x - p.x0) * e + sin(p.t * 31) * w,
         y = p.y0 + (p.y - p.y0) * e + cos(p.t * 23) * w * 0.7;
       this.x = x;
@@ -1006,7 +1031,7 @@ export class Fly {
     this.moving = [this.el.animate(frames, timing), this.pose.animate(turns, timing)].map((a) =>
       this.go(a),
     );
-    if (hypot(vx, vy) > 100 && !this.firefly) this.draw(dots);
+    if (hypot(vx, vy) > (this.firefly ? 40 : 100)) this.draw(dots);
   }
   /** Placed by hand, this frame, wherever it is. */
   private put() {
@@ -1024,7 +1049,7 @@ export class Fly {
   /** Nose into the wind. It only turns round when it really means it. */
   private lean(vx: number, vy: number) {
     const face = abs(vx) > 40 ? sign(vx) : this.face,
-      tilt = nose(vx, vy);
+      tilt = this.firefly && this.mode === "sit" ? 0.6 : nose(vx, vy); // it hangs from the air, and lies flat on a head
     if (face === this.face && abs(tilt - this.tilt) < 0.05) return;
     this.face = face;
     this.tilt = tilt;
@@ -1041,10 +1066,10 @@ export class Fly {
       t.run?.cancel();
       t.el.style.width = `${L.toFixed(1)}px`;
       t.el.style.transform = `${at(x, y)} rotate(${atan2(y1 - y, x1 - x).toFixed(3)}rad)`;
-      t.el.style.backgroundPositionX = `${(-this.along % DOTS).toFixed(1)}px`;
+      t.el.style.backgroundPositionX = `${(-this.along % this.line[3]).toFixed(1)}px`;
       this.along += L;
       t.run = this.go(
-        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: FADE, fill: "forwards" }),
+        t.el.animate({ opacity: [0.55, 0] }, { delay: b, duration: this.line[4], fill: "forwards" }),
       );
       this.drawing.push({ run: t.run, b });
     }
@@ -1073,21 +1098,21 @@ export class Fly {
       this.el.remove();
       this.clear = window.setTimeout(() => {
         for (const t of this.trail) t.el.remove();
-      }, FADE);
+      }, this.line[4]);
     } else if (this.shown === "off") {
       clearTimeout(this.clear);
       this.layer.append(...this.trail.map((t) => t.el), this.el);
     }
     this.shown = kind;
     for (const a of this.loop) a.cancel();
-    this.wings.style.transform = kind === "sit" ? "rotate(-56deg) scale(.88)" : "";
+    if (this.wings) this.wings.style.transform = kind === "sit" ? "rotate(-36deg) scale(.88)" : "";
     const again = { iterations: Infinity, direction: "alternate" } as const,
       loop: Animation[] = [];
     if (!calm.matches && kind !== "off") {
       if (kind === "fly")
         loop.push(
           this.wings.animate(
-            { transform: ["scaleY(1)", "scaleY(.3)"] },
+            { transform: ["none", "rotate(-24deg) scaleY(.45)"] },
             { ...again, duration: this.firefly ? 60 : 28 },
           ),
         );
@@ -1114,11 +1139,11 @@ export class Fly {
             ),
           ),
         );
-      if (this.firefly && kind !== "stun")
+      if (this.glow && kind !== "stun")
         loop.push(
           this.glow.animate(
-            { opacity: [0.1, 1] },
-            { ...again, duration: 900, easing: "ease-in-out" },
+            { opacity: [0.07, 1, 0.8, 0.3, 0.07, 0.07].map((v) => v * (kind === "sit" ? 0.6 : 1)), offset: [0, 0.1, 0.3, 0.55, 0.72, 1] }, // quickly there, slowly gone, and dark for a moment
+            { duration: 2300, iterations: Infinity },
           ),
         );
     }

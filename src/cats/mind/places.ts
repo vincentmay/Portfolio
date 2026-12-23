@@ -1,7 +1,7 @@
 /** Where to go next. */
 import type { Household } from "../household";
 import type { Resident } from "../resident";
-import { inView, kindOf, ledge, level } from "../ledges";
+import { clear, inView, kindOf, ledge, level } from "../ledges";
 import { view } from "../../lib/view";
 import { clamp } from "../motion";
 import { glyphs } from "../play/letters";
@@ -11,6 +11,7 @@ const { abs, random, hypot, max } = Math;
 // ---------------------------------------------------------------- where next?
 /** A word right under another word. Whoever sits there hides the line above. */
 export function roofed(home: Household, el: HTMLElement) {
+  if (kindOf(el) === "project") return clear(el, ledge(el).width / 2, home.marla.size) === undefined; // a caption all the way along
   if (el.dataset.kind !== "text") return false;
   const b = el.getBoundingClientRect();
   return (
@@ -33,6 +34,10 @@ export function isTaken(home: Household, cat: Resident, el: HTMLElement) {
     room = el.dataset.for ? 0 : 60 * s; // the desks stand close together: only the one she sits on is taken
   return (
     roofed(home, el) ||
+    // beside the caption there is room for one
+    (kindOf(el) === "project" &&
+      (cat.other.perch ?? cat.other.flight?.to) === el &&
+      clear(el, o.x - l.left, s, o.x - l.left) === undefined) ||
     (cat.other.mode !== "away" &&
       l.width < 285 * s &&
       abs(o.y - level(el)) < 90 * s &&
@@ -71,9 +76,9 @@ export function choosePerch(home: Household, cat: Resident, except?: HTMLElement
         el !== except &&
         kindOf(el) !== "cue" &&
         !(appear && el.dataset.walk !== undefined) &&
-        !isTaken(home, cat, el) &&
+        inView(el, 112 * cat.size) &&
         ledge(el).width > 40 &&
-        inView(el, 112 * cat.size),
+        !isTaken(home, cat, el), // the most work, so it comes last
     )
     .map((el) => ({
       el,
@@ -95,9 +100,9 @@ export function perchAhead(home: Household, cat: Resident) {
       return (
         kindOf(el) !== "cue" &&
         el.dataset.walk === undefined &&
-        !isTaken(home, cat, el) &&
+        (down ? y > h + 100 * cat.size && y < h * 2 : y < -6 && y > -h) &&
         ledge(el).width > 60 &&
-        (down ? y > h + 100 * cat.size && y < h * 2 : y < -6 && y > -h)
+        !isTaken(home, cat, el)
       );
     })
     .map((el) => {

@@ -2,11 +2,11 @@
 import type { Household } from "../household";
 import type { Resident } from "../resident";
 import { view } from "../../lib/view";
-import { dip, inView, kindOf, ledge } from "../ledges";
+import { dip, hill, inView, kindOf, ledge } from "../ledges";
 import { goTo } from "../moves/travel";
 import { calm } from "../device";
 import { dive } from "../moves/air";
-import { between } from "../motion";
+import { between, clamp } from "../motion";
 
 const { PI, random, abs, min, sign } = Math;
 
@@ -75,7 +75,7 @@ export function scratchTree(home: Household, c: Resident) {
   return true;
 }
 
-/** He is out of sight. She ducks behind the ledge and comes back up with him. */
+/** He is out of sight. She ducks behind the ledge and comes back up with him, unless the ledge is a hill: nobody dives into earth. Whether she went. */
 export function lost(home: Household) {
   const m = home.marla,
     n = home.manuka,
@@ -85,10 +85,12 @@ export function lost(home: Household) {
     m.sink ||
     !m.visible ||
     m.cat.carrying ||
+    !m.perch ||
+    hill(m.perch) ||
     ["hug", "brawl", "hang"].includes(m.act)
   )
-    return;
-  if (calm.matches) return;
+    return false;
+  if (calm.matches) return false;
   if (n.mode === "ground" && n.visible && !n.busy) {
     n.face(x - n.x);
     n.do("peer", 2.4, () => {
@@ -97,6 +99,7 @@ export function lost(home: Household) {
     });
   } // she will not be going after him
   dive(m, x);
+  return true;
 }
 
 // ---------------------------------------------------------------- things worth looking at
@@ -132,16 +135,16 @@ export function playStar(home: Household, c: Resident) {
     side = sign(c.x - s.x) || 1;
   return goTo(
     c,
-    s.x + side * 33 * c.size,
+    s.x + side * 60 * c.size, // a paw short of it, not under it
     ledge(on).y,
     false,
     () => {
       c.face(-side);
-      if (c.energy < 0.35 ? random() < 0.7 : random() < 0.25)
+      if (random() < clamp(1 - c.energy * 1.3, 0.2, 1))
         return c.do("dab", between(4, 6), () => c.do("sit", 2.5)); // not today
       c.do("crouch", 0.5, () =>
         c.do("rear", between(2.8, 4.2), () => {
-          star.hit(-side * 4.4);
+          star.hit(-side * 3);
           c.do("sit", 0.95, () => {
             if (random() < 0.5 || c.mode !== "ground") return c.do("sit", 2);
             home.fx.pop(c.x - side * 20 * c.size, c.y - 70 * c.size, c.size);
@@ -161,12 +164,10 @@ export function admire(c: Resident) {
   c.do("peer", between(2.2, 3), () => {
     c.emote("wow");
     c.struck = 2.1;
-    c.do("front", 2, () => {
-      c.do("peer", 1.8, () => {
-        c.emote(c.marla ? "heart" : "note");
-        c.do("sit", between(2, 4));
-      });
-      c.struck = 1.2;
+    // she looks at you. have you seen this
+    c.do("front", 2.4, () => {
+      c.emote(c.marla ? "heart" : "note");
+      c.do("sit", between(3, 5));
     });
   });
 }

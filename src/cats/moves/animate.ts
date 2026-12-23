@@ -1,10 +1,11 @@
 /** From the pose she wants to the pose she is in: weight, gaze, ears, tail and mood. */
 import type { Resident } from "../resident";
 import { type Pose, poses, rest, type Shape } from "../rig/poses";
-import { between, clamp, ease, mix, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../motion";
 import {
   adrift,
   brisk,
+  faceOf,
   feels,
   late,
   limbs,
@@ -17,17 +18,24 @@ import {
   ringing,
   springy,
   still,
+  tails,
   turns,
   weighty,
 } from "../acts";
 import { view } from "../../lib/view";
 import { mouthful } from "../play/fly";
+import { bump } from "../play/letters";
 import { perform } from "./perform";
 
 const { PI, sin, max, min, sign, abs, hypot, random, atan2, cos } = Math;
 
+const paws = ["fnX", "ffX", "hnX", "hfX"] as const;
+/** Where her paws are when she sits, from the side and facing you. */
+const sideways = { fnX: 8, ffX: 17, hnX: 0, hfX: 4 };
+const facing = { fnX: -6.2, ffX: 6.2, hnX: -15.5, hfX: 15.5 };
+
 /** What her tail has to say about it. It usually knows before she does. */
-export function wag(resident: Resident, q: Pose, moving: boolean) {
+export function wag(resident: Resident, q: Pose, moving: boolean, mood?: Mood) {
   const t = resident.clock,
     { world, size, act } = resident,
     w = resident.phase * PI * 2,
@@ -54,7 +62,7 @@ export function wag(resident: Resident, q: Pose, moving: boolean) {
     q.twitch = max(q.twitch, 1);
     if (!moving) q.wave = min(q.wave, 0.16);
   } // a hunter keeps still. all but the last ten centimetres
-  if (rests && t > 2 && resident.variant > 0.2) {
+  if (rests && t > 2 && resident.variant > 0.2 && mood !== "annoyed") {
     q.wrap = 1;
     q.twitch = 0.6;
   } else if (sits) {
@@ -62,17 +70,21 @@ export function wag(resident: Resident, q: Pose, moving: boolean) {
     q.thump = prey ? 0 : 0.55;
     q.twitch = max(q.twitch, 0.35);
   }
-  if (act === "flop" || act === "loaf" || act === "peer" || act === "groom") {
+  if (act === "flop" || act === "peer") {
     q.thump = act === "flop" ? 1 : 0.45;
     q.twitch = max(q.twitch, 0.6);
-  } else if (act === "nap") q.thump = 0.35;
-  else if (act === "insist") {
-    q.thump = 0.8;
-    q.twitch = 0.6;
   } else if (act === "drape") {
     q.wave = 0.26;
     q.twitch = 0.5;
-  }
+  } else if (mood && !moving && !adrift.has(act)) {
+    const [wave, twitch, thump, quiver, wrap] = tails[mood][+resident.marla];
+    q.wave = wave;
+    q.twitch = max(q.lock > 0.25 ? 1 : 0, twitch);
+    q.thump = prey ? 0 : thump;
+    q.quiver = quiver;
+    if (sits && wrap) q.wrap = 1;
+  } // the same thing her face says
+  if (act === "sleep" && resident.marla) q.wrap = 0; // hers just lies wherever it fell
   if (act === "strut" || act === "hero" || act === "rub" || (resident.fond > 0 && !sits))
     q.quiver = 0.8;
   else if (q.puff > 0.6) {
@@ -141,6 +153,17 @@ export function moodOf(resident: Resident): Mood | undefined {
     busy = own.has(act) && act !== "loaf";
   if (resident.aghast > 0 || resident.spook > 15 || (act === "buzzed" && ringing(t)))
     return "startled";
+  const { other, size } = resident,
+    up = resident.y - other.y;
+  if (
+    other.mode === "air" &&
+    resident.mode === "ground" &&
+    !resident.asleep &&
+    abs(other.x - resident.x) < 120 * size &&
+    up > 20 * size &&
+    up < 240 * size
+  )
+    return "startled"; // something just went over her head
   if (resident.eye > 0 || resident.struck > 0) return "curious";
   if (resident.asleep) return "sleepy";
   if (resident.chatter > 0) return "hunting";
@@ -246,16 +269,24 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   const mood = moodOf(resident),
     quick = brisk.has(resident.act) && !moving;
   if (mood) {
-    const [back, out, fan, pupil, lid, pads, droop] = moods[mood];
-    q.earL = q.earR = back;
-    q.swL = q.swR = out * (marla ? 1 : 0.85);
-    q.fan = fan * (marla ? 0.8 : 1.1);
-    Object.assign(q, { pupil, lid: marla && lid ? lid + 0.08 : lid, pads, droop });
+    const [, , , , , , , , , , down, tilt] = moods[mood][+marla];
+    Object.assign(q, faceOf(mood, marla));
+    if (!self || resident.act === "loaf") {
+      q.headY += down;
+      q.roll += tilt * dir;
+    }
+    if (marla && resident.act === "sleep") (q.headX += 8), (q.headY -= 3); // it is a round head, and her back is round as well
     if (mood === "hunting") q.fan += sin(cat.time * 50) * 0.12;
-    if (mood === "startled") q.wide = 0.4;
+    if (mood === "startled") {
+      q.wide = 0.4;
+      // pinpricks first. and then there is nothing in there but pupil
+      if (resident.act === "big") q.pupil = mix(q.pupil, 1.1, ease((resident.clock - 0.9) / 0.4));
+    }
     if (mood === "embarrassed") {
-      q.gazeY = -0.8;
-      q.pitch -= 0.14;
+      // Manuka studies the floor. Marla studies the sky. nothing happened
+      q.gazeY = marla ? 0.8 : -0.8;
+      q.gazeX = marla ? 0.6 * dir : q.gazeX;
+      q.pitch += marla ? 0.1 : -0.14;
     }
   }
   if (resident.mode !== "held") {
@@ -292,7 +323,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.pupil = 1;
     q.open = 1;
     q.happy = q.sly = q.wink = 0;
-    q.jaw = max(q.jaw, 0.26);
+    q.jaw = max(q.jaw, 0.42);
   } // woah
   if (resident.eye > 0) {
     q.one = 1;
@@ -344,23 +375,45 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       }
       if ((resident.purred -= dt) < 0) {
         resident.purred = between(2.6, 4.4);
-        world.fx.bzz(resident.x + dir * 36 * size, resident.y - 52 * size, size * 0.55, "prr");
+        world.fx.bzz(resident.x + dir * 30 * size, resident.y + (p.headY - 34) * size, size * 0.6, "prr");
       }
     } else {
       q.purr = 0.42;
       if ((resident.purred -= dt) < 0) {
-        resident.purred = 0.55;
+        resident.purred = 1.25;
         world.rumble(resident);
       }
     }
   } // you have to be very close to hear Marla. you do not have to be in the same house to hear Manuka
   if (resident.fond > 0 && !moving && !self) {
-    const side = sign(other.x - resident.x) || 1;
-    q.yaw = side * 0.85;
-    q.pitch = -0.05;
-    q.roll = side * (0.08 + sin(cat.time * 3.4) * 0.05);
     q.happy = 1;
-    q.headX = side * dir * 18;
+    const side = other.visible && other.perch === resident.perch && abs(other.x - resident.x) < 120 * size ? sign(other.x - resident.x) : 0,
+      s = sin(cat.time * 3.4);
+    if (side) {
+      // cheek to cheek
+      q.yaw = side * 0.85;
+      q.pitch = -0.05;
+      // one goes up while the other one goes down
+      q.roll = side * (0.12 + s * 0.09);
+      q.headX = side * dir * 24 + s * 1.5;
+      q.headY += (marla ? -1 : 1) * s * 3.5 + 3;
+      q.chestX += side * dir * 3;
+    } else {
+      // nobody to lean on. she treads on the spot instead, one paw and then the other, and looks at you every now and then
+      const w = cat.time * (marla ? 3 : 4),
+        [a, b] = [max(0, sin(w)), max(0, -sin(w))];
+      if (q.square > 0.5) {
+        q.fnY = -a * 6;
+        q.ffY = -b * 6;
+        q.chestX += (b - a) * 1.6;
+        q.headX += (b - a) * 2.4;
+        q.headY += abs(sin(w)) * 1.5;
+      }
+      q.yaw = 0.12 * sin(cat.time * 0.7);
+      q.pitch = 0.06;
+      q.roll = (b - a) * 0.07;
+      if (cat.time % 5.5 > 4) [q.happy, q.open, q.lid] = [0, 0.75, 0.4];
+    }
   }
   if (resident.yell > 0) {
     q.jaw = 0.7 + sin(resident.yell * 24) * 0.2;
@@ -481,9 +534,28 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     q.open = 1;
   }
   perform(resident, q);
+  if ((resident.groggy -= dt) > 0 && !resident.asleep) {
+    // one eye, and it is not convinced. then both, halfway, and they close again
+    const g = resident.groggy / (marla ? 4 : 2.7),
+      k = min(1, g * 2.5);
+    q.happy = 0;
+    q.one = g > 0.62 && g < 0.9 ? 1 : 0;
+    q.open = min(q.open, g > 0.62 ? 0 : g > 0.4 && g < 0.46 ? 0 : 1 - k * 0.45);
+    q.lid = max(q.lid, k * 0.5);
+    q.headY += k * (g > 0.62 ? 7 : 3 + sin(cat.time * 2.4) * 1.5); // it is a heavy head
+    q.roll += k * 0.1 * dir;
+    q.earL = max(q.earL, k * 0.3);
+    q.earR = max(q.earR, k * 0.45);
+  }
   if (resident.mode === "ground" && !moving && !resident.sink && q.over < 0.5)
     for (const k in resident.quirk) q[k as keyof Pose] += resident.quirk[k as keyof Pose]!;
-  wag(resident, q, moving);
+  wag(resident, q, moving, mood);
+  if (cat.whack) {
+    // a tail like that weighs something: the letter underneath hears about it
+    const x = resident.x + (p.wrap > 0.5 ? 26 : -58) * dir * size;
+    if (resident.perch) bump(world, resident.perch, x, cat.whack * 0.3);
+    cat.whack = 0;
+  }
   if (!self && !held && !purr && resident.mode === "ground") manner(resident, q, moving);
   if (!self && !moving && !purr && resident.blep > 0) q.tongue = 0.35;
   if (cat.carrying) q.tongue = q.jaw = 0; // her mouth is full
@@ -534,39 +606,33 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
   const lies = q.lie > 0.5,
     hasty = resident.act === "big" || resident.zoomies > 0;
   if (resident.mode === "ground" && (lies || p.lie > 0.02)) {
-    // over onto her side, and up again: by way of sitting down, and everything on her is where it has to be for how far over she is
-    const u = ease(p.lie),
-      up: Pose = {
-        ...rest,
-        ...poses.front,
-        hipY: -19,
-        chestY: -33,
-        headY: -57,
-        ...(resident.act === "kick"
-          ? { fnX: 12, fnY: -18, ffX: 13, ffY: -24, pX: 5, pY: -27, pA: -0.4 }
-          : {}),
-      },
-      low: Shape = lies ? q : poses.flop;
-    for (const k of limbs) q[k] = mix(up[k], low[k]!, u);
-    const half = 4 * u * (1 - u);
-    q.hfX -= 11 * half;
-    q.hfY -= 6 * half;
-    if (resident.act === "kick")
-      for (const k of ["pX", "pY", "pA"] as const) q[k] = mix(up[k], q[k], u); // he is already in her arms
-    q.roll = (lies ? q.roll : poses.flop.roll * dir) * u;
-    q.over = u;
-    q.square = 1;
-    q.haunch = q.tuck = q.wrap = 0;
+    // down on her elbows, over one shoulder, and up again the same way: everything on her is where it has to be for how far over she is
+    const full = lies ? q.lie : poses.flop.lie,
+      over = clamp(p.lie / full, 0, 1),
+      low: Shape = lies ? q : poses.flop,
+      /** Her head is the last to go down, and her legs come off the ground once her weight is off them. */
+      head = ease((over - 0.25) / 0.75),
+      legs = ease((over - 0.12) / 0.7);
+    for (const k of limbs)
+      q[k] = mix(poses.couch[k], low[k]!, k.startsWith("head") ? head : k[0] === "f" || k[0] === "h" && k[1] !== "i" ? legs : ease(over));
+    if (resident.act === "kick") {
+      // he lies between her paws, and comes along when she goes over
+      q.pX = mix(29, q.pX, legs);
+      q.pY = mix(-7, q.pY, legs);
+    }
+    q.hipR = mix(poses.couch.hipR, low.hipR ?? rest.hipR, over);
+    q.chestR = mix(poses.couch.chestR, low.chestR ?? rest.chestR, over);
+    q.roll = (lies ? q.roll : poses.flop.roll * dir) * head;
+    q.haunch = 1 - over;
+    q.square = q.over = q.tuck = q.wrap = 0;
+    // her shoulder goes first, and her hips follow. up again it is the same
+    q.twist = (lies && !resident.flat ? 0.5 : lies ? 0 : -0.45) * sin(PI * over);
     if (lies && !resident.flat) {
       q.happy = 0;
       q.open = resident.act === "nap" ? 0.5 : 1;
     }
-    if (!lies) {
-      q.fore = 0;
-      q.lie = -0.05;
-    }
-    if (lies && p.lie < 0.05 && !(resident.since > 0.46 && p.square > 0.9 && p.hipY > -22))
-      q.lie = -0.08 * ease((resident.since - 0.2) / 0.2); // a little the other way first
+    if (!lies) q.lie = -0.05;
+    if (lies && p.lie < 0.02 && !(resident.since > 0.42 && p.square < 0.12 && p.chestY > -19 && p.hipY > -20)) q.lie = 0; // not before she is down
   } else if (resident.asleep && resident.since < 1.1)
     q.open = 0.6 * (1 - ease((resident.since - 0.6) / 0.5)); // not before she is down
   if (resident.since === 0) {
@@ -669,7 +735,18 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       hfX: -14,
       tail: 2.2,
     }); // first she stands
-  const over = resident.mode === "ground" && p.lie > 0.02;
+  const over = resident.mode === "ground" && p.lie > 0.02,
+    faces = q.square > 0.5,
+    was = (cat.other ??= { ...(faces ? sideways : facing) });
+  if (faces !== cat.faces) {
+    // a paw's number means something else from now on, and she turns away from the old one
+    cat.faces = faces;
+    for (const k of paws) {
+      [p[k], was[k]] = [was[k], p[k]];
+      resident.pace2[k] = 0;
+    }
+  }
+  if (faces ? p.square > 0.98 : p.square < 0.02) Object.assign(was, faces ? sideways : facing);
   for (const k in q) {
     const key = k as keyof Pose,
       aim = key === "yaw" || key === "pitch" || key === "roll";
@@ -679,6 +756,8 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       p[key] = q[key];
       continue;
     }
+    // with her back to you she turns round from there, not to the front and back again
+    if (key === "back" && q.square < 0.5 && q.back < p.back && p.square > 0.04) continue;
     if (aim) r = quick ? 13 : marla ? 8 : 11;
     else if (key === "gazeX" || key === "gazeY") r = marla ? 24 : 34;
     else if (springy.has(key))
@@ -695,7 +774,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
       (key === "square" || (late[key] && !key.startsWith("head")))
     )
       r *= 0.3; // the body hears about it last
-    if (over && limbSet.has(key)) r = 24;
+    if (over && (limbSet.has(key) || key === "twist")) r = 24;
     const turn = load > 0 && !over ? turns[key] : undefined;
     if (turn) {
       const t = resident.since / heavy - turn[resident.going];
@@ -710,19 +789,19 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     if (key === "lie" && resident.mode === "ground") {
       if (q.lie < 0.5) {
         resident.flat = false;
-        r = hasty ? 14 : 4 / heavy;
+        r = hasty ? 14 : 2.4 / heavy; // up off her side takes a moment
         if (p.lie > 0.02 && p.lie + resident.pace2.lie * dt < 0.04) resident.since = 0;
-      } else if (!resident.flat) {
+      } else if (resident.flat) r = 4;
+      else {
         resident.pace2.lie += (marla ? 4 + 28 * max(0, p.lie) : 5.5 + 36 * max(0, p.lie)) * dt;
         p.lie += resident.pace2.lie * dt;
         if (p.lie > 1) {
-          p.lie = 1;
-          resident.pace2.lie = -1.5;
+          // there she is, and a little further
+          resident.pace2.lie = 1.2;
           resident.flat = true;
           resident.thud = 0;
           resident.heft = 1;
           resident.squashV = marla ? -7 : -5;
-          world.fx.puff(resident.x, resident.y, size * 0.8);
         }
         continue;
       } // and over she goes, slowly and then all at once
@@ -760,18 +839,15 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
               -0.8,
               0.8,
             )
-          : 0,
-      h = min(dt, 0.03);
-    resident.looseV[i] += ((to - cat.loose[i]) * 1100 - resident.looseV[i] * 24) * h;
-    cat.loose[i] += resident.looseV[i] * h;
+          : 0;
+    [cat.loose[i], resident.looseV[i]] = spring(cat.loose[i], resident.looseV[i], to, 1100, 24, dt);
   }
   const fold = p.tuck > 0.5 ? 1 : 0;
   if (fold !== resident.folded) {
     resident.folded = fold;
     resident.squashV -= 1.6;
   }
-  resident.squashV += (-resident.squash * 420 - resident.squashV * 31) * dt;
-  resident.squash += resident.squashV * dt;
+  [resident.squash, resident.squashV] = spring(resident.squash, resident.squashV, 0, 420, 31, dt);
   p.sy = q.sy * (1 + resident.squash);
   p.sx = q.sx * (1 - resident.squash * 0.7);
   p.spin = resident.spin;
@@ -792,13 +868,23 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
             : resident.phi < -0.1
               ? -PI
               : PI,
-      w = resident.mode !== "ground" ? 22 : resident.act === "run" ? 24 : marla ? 7.5 : 9.5,
+      w = resident.mode !== "ground" ? 22 : resident.act === "run" ? 20 : marla ? 6 : 7.4,
       x = resident.phi - to,
       m = (resident.phiV + w * x) * dt,
       e = Math.exp(-w * dt);
     resident.phi = to + (x + m) * e;
     resident.phiV = (resident.phiV - w * m) * e;
+    // facing you, neither side is further than the other: she goes straight to the one she wants
+    if (p.square > 0.6 && p.back < 0.5) {
+      resident.phi = to;
+      resident.phiV = 0;
+    }
   } else resident.phiV = 0; // her head goes first
+  if (import.meta.env.DEV && resident.view !== undefined) {
+    resident.phi = resident.view;
+    resident.phiV = 0;
+  }
+  cat.wheel = { heading: resident.phi, speed: resident.mode === "ground" ? resident.phiV : 0 };
   cat.turn = Math.cos(resident.phi);
   if (abs(cat.turn) > 0.999) cat.turn = sign(cat.turn);
   cat.away = sin(resident.phi) < -0.03;
@@ -806,7 +892,7 @@ export function animate(resident: Resident, target: Shape, rate: number, dt: num
     resident.phi +
     clamp((dir > 0 ? 0 : resident.phi < 0 ? -PI : PI) - resident.phi, -0.65, 0.65) *
       min(1, abs(resident.phiV) / 2);
-  cat.nape = sin(head) < -0.03 && abs(Math.cos(head)) < 0.86;
+  cat.nape = head;
   const vx = (resident.x - resident.was.x) / max(dt, 0.004) / size,
     vy = (resident.y - resident.was.y) / max(dt, 0.004) / size,
     jump = abs(resident.x - resident.was.x) + abs(resident.y - resident.was.y) > 260;

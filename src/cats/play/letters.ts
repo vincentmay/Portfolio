@@ -1,9 +1,10 @@
 /** Letters that get pushed over, and Marla, who puts them back. */
-import { between, clamp, ease, mix, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../motion";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
+import { inkOf, sideAt, tips } from "../ink";
 import type { Resident } from "../resident";
-import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong } from "../ledges";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../ledges";
 import { calm } from "../device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
@@ -13,17 +14,17 @@ import { goTo, leap, walk } from "../moves/travel";
 const { random, abs, max, sign, PI, sin, min } = Math;
 
 /** How she gets a letter over the edge, second by second: her paw on it or not, her eyes on you or not, and how many degrees that makes. */
-export const SHOVE = 6.9,
-  CHARGE = 0.6;
+export const SHOVE = 4.9;
 
-export const shove = (t: number) => {
-  const on = (a: number, b: number, w = 0.25) => ease((t - a) / w) * (1 - ease((t - b) / w)),
+export const shove = (at: number) => {
+  const t = at * 1.4, // the same three pushes, without the wait
+    on = (a: number, b: number, w = 0.25) => ease((t - a) / w) * (1 - ease((t - b) / w)),
     tap = t > 6.4 ? ease((t - 6.4) / 0.22) : 0;
   return {
     hold: on(1.2, 3.1) + on(3.9, 5.5) + ease((t - 6.3) / 0.15),
     you: on(2.1, 3.2, 0.42) + on(4.7, 6.3, 0.42),
     a:
-      6 * ease((t - 1.4) / 0.8) * (1 - ease((t - 3.1) / 0.35)) +
+      8 * ease((t - 1.4) / 0.8) * (1 - ease((t - 3.1) / 0.35)) +
       11 * ease((t - 4.1) / 0.8) * (1 - 0.35 * on(5.5, 6.3, 0.12)) +
       tap * 5,
   };
@@ -40,6 +41,24 @@ export function glyphAt(home: Household, el: HTMLElement, x: number) {
     const r = q.getBoundingClientRect();
     return x - view.x >= r.left && x - view.x <= r.right;
   });
+}
+
+/** Biscuits. Not on the point of an A and not over a gap: she goes where both paws have something to press on. */
+export function knead(c: Resident, seconds: number, after?: () => void) {
+  const { perch, size } = c;
+  let to = c.along,
+    best = 1e9;
+  if (perch && ledge(perch).tops)
+    for (let d = -90; d <= 90; d += 3) {
+      const x = c.along + d * size,
+        way = d ? sign(d) : c.cat.facing,
+        low = max(...[8, 14, 20, 26, 31].map((p) => under(perch, x + way * p * size))),
+        cost = low / size + abs(d) / 20;
+      if (x > 34 * size && x < ledge(perch).width - 34 * size && cost < best) ((best = cost), (to = x));
+    }
+  const go = () => c.do("knead", seconds, after);
+  if (abs(to - c.along) < 5 * size) go();
+  else walk(c, to, "walk", go);
 }
 
 /** A paw presses into a letter, and the letter gives. */
@@ -64,11 +83,29 @@ export function bump(home: Household, el: HTMLElement, x: number, k = 1, d = 0, 
   if (calm.matches) return;
   if (kindOf(el) === "project" && k > 2.2) return crook(home, el, d || (random() < 0.5 ? -1 : 1));
   if (kindOf(el) !== "text") return;
+  if (!home.met.has(el)) home.met.set(el, performance.now());
+  if (!rested(home, el)) k = min(k, 1.2);
   const g = glyphAt(home, el, x);
   if (g) hitGlyph(home, g, k, d || (random() < 0.5 ? -1 : 1), by);
 }
 
+/** A letter of this word may go over: it has been read for a while, and the last one is a while back. */
+export function rested(home: Household, word: HTMLElement) {
+  const now = performance.now(),
+    first = home.met.get(word) ?? home.met.set(word, now).get(word)!;
+  return now - first > 20000 && now - (home.fell.get(word) ?? -1e9) > 60000;
+}
+
 /** A knock on a letter. Small ones rock it. A big one, or a few small ones in a row, and over it goes. */
+/** Three letters down in one heading is a gag. More, from both cats at once, and it cannot be read. */
+export function full(g: HTMLElement) {
+  const h = g.closest("h1,h2,h3") ?? g.parentElement!;
+  return (
+    h.querySelectorAll("[data-down]").length >=
+    min(3, max(1, Math.floor(h.querySelectorAll(".glyph").length / 3))) // one in LEMMA, two in KIMING
+  );
+}
+
 export function hitGlyph(
   home: Household,
   g: HTMLElement,
@@ -76,12 +113,16 @@ export function hitGlyph(
   d: number,
   by?: Resident,
 ): boolean {
-  if (calm.matches || g.dataset.down) return false;
+  if (calm.matches || g.dataset.down || full(g)) return false;
   const now = performance.now(),
     was = home.shock.get(g),
-    e = (was ? was.e * Math.exp(-(now - was.at) / 3500) : 0) + force;
+    word = g.closest<HTMLElement>(".word")!,
+    e = min(
+      (was ? was.e * Math.exp(-(now - was.at) / 3500) : 0) + force,
+      rested(home, word) ? 99 : 3,
+    ); // a heading is for reading first, and one gag a minute is plenty
   home.shock.set(g, { e, at: now });
-  if (e < 2.5) {
+  if (e < 3.2) {
     const a = clamp(2 + force * 3 + e * 2.4, 2, 15) * d;
     g.animate(
       [
@@ -96,8 +137,8 @@ export function hitGlyph(
     return false;
   }
   home.shock.delete(g);
-  const word = g.closest<HTMLElement>(".word")!,
-    gs = glyphs(home, word),
+  home.fell.set(word, now);
+  const gs = glyphs(home, word),
     i = gs.indexOf(g),
     end = d > 0 ? i === gs.length - 1 : i === 0;
   if (end && roomBeside(home, word, d)) tipOver(home, g, d);
@@ -129,30 +170,25 @@ export function roomBeside(home: Household, word: HTMLElement, d: number) {
 /** Over it goes, round its bottom corner. It gets up again after a while, when you tap it, or when Marla sees it. */
 export function tipOver(home: Household, g: HTMLElement, d: number, from = 0) {
   g.dataset.flat = "1";
+  const { x, y, rest, reach } = tips(g, d),
+    r = g.closest(".word")!.getBoundingClientRect(),
+    lands = [r.left + view.x + g.offsetLeft + x + d * reach * 0.8, r.top + view.y + y];
   const fall = fell(
     home,
     g,
     d,
     [
-      { rotate: `${from}deg` },
-      { rotate: `${d * max(12, abs(from) + 3)}deg`, offset: 0.28 },
-      { rotate: `${d * 97}deg`, offset: 0.72 },
-      { rotate: `${d * 85}deg`, offset: 0.86 },
-      { rotate: `${d * 90}deg` },
+      { rotate: `${from}deg`, easing: "cubic-bezier(.6,0,1,.6)" },
+      { rotate: `${d * rest}deg`, offset: 0.58, easing: "ease-out" }, // it does not go through whatever it lands on
+      { rotate: `${d * (rest - 11)}deg`, offset: 0.73, easing: "ease-in" },
+      { rotate: `${d * rest}deg`, offset: 0.88, easing: "ease-out" },
+      { rotate: `${d * (rest - 2)}deg`, offset: 0.94, easing: "ease-in" },
+      { rotate: `${d * rest}deg` },
     ],
-    950,
-    d * 90,
+    1000,
+    d * rest,
   );
-  const r = g.getBoundingClientRect();
-  setTimeout(
-    () =>
-      home.fx.puff(
-        r.left + view.x + (d > 0 ? r.width + r.height * 0.5 : -r.height * 0.5),
-        r.bottom + view.y,
-        0.8,
-      ),
-    680,
-  );
+  setTimeout(() => g.dataset.flat && home.fx.puff(lands[0], lands[1], 0.8), 580);
   return fall;
 }
 
@@ -175,6 +211,12 @@ export function leanOn(home: Household, g: HTMLElement, d: number, next?: HTMLEl
   if (next && !next.dataset.down) setTimeout(() => hitGlyph(home, next, 0.6, d), 300);
 }
 
+/** It turns round the foot it stands on. */
+const onFoot = (g: HTMLElement, d: number) => {
+  const { x, y } = tips(g, d);
+  g.style.transformOrigin = `${x}px ${y}px`;
+};
+
 export function fell(
   home: Household,
   g: HTMLElement,
@@ -184,11 +226,10 @@ export function fell(
   angle: number,
 ) {
   g.dataset.down = String(d);
-  g.style.transformOrigin = d > 0 ? "100% 100%" : "0% 100%";
+  onFoot(g, d);
   const word = g.closest<HTMLElement>(".word")!;
   const fall = g.animate(frames, {
     duration,
-    easing: "cubic-bezier(.55,0,.65,1)",
     fill: "forwards",
   });
   home.falls.set(g, fall);
@@ -212,7 +253,7 @@ export function fell(
   g.addEventListener("pointerdown", up);
   home.restore.set(g, up);
   reshape(home, word);
-  setTimeout(up, between(16000, 26000));
+  setTimeout(up, between(5000, 8000)); // long enough to see, short enough not to look broken
   return fall;
 }
 
@@ -234,32 +275,50 @@ export function knocked(home: Household, c: Resident, g: HTMLElement) {
     }); // what letter
 }
 
-/** Where the top corner of that letter is, seen from her. */
+/** Where her paw goes on that letter: on the side of it, if there is room for a paw between it and the next one, or else at its top corner. */
+function spotOn(g: HTMLElement, d: number, size: number) {
+  const before = glyphs0(g)[glyphs0(g).indexOf(g) - d];
+  for (const y of [0.32, 0.24, 0.17]) {
+    const x = sideAt(g, y, -d),
+      wall = before && !before.dataset.down ? sideAt(before, y, d) : undefined;
+    if (x === undefined) continue;
+    const gap = wall === undefined ? 1e9 : (g.offsetLeft + x - before.offsetLeft - wall) * d;
+    if (gap > 13 * size) return { x, y: y * g.offsetHeight };
+  }
+  const y = min(...inkOf(g).pts.map((p) => p[1]));
+  return { x: sideAt(g, y + 0.03, -d) ?? 0, y: y * g.offsetHeight };
+}
+const glyphs0 = (g: HTMLElement) => [...g.parentElement!.children] as HTMLElement[];
+
+/** The same place while it leans, seen from her. */
 export function giveWay({ g, c, d, a }: { g: HTMLElement; c: Resident; d: number; a: number }) {
   const l = ledge(g.closest<HTMLElement>(".word")!),
-    w = g.offsetWidth,
-    h = g.offsetHeight,
-    r = (a * PI) / 180,
-    x = l.left - l.inset + g.offsetLeft + (d > 0 ? w : 0) + d * (h * sin(r) - w * Math.cos(r)),
-    y = l.y + g.offsetTop + h - w * sin(r) - h * Math.cos(r);
-  return { x: ((x - c.x) * d) / c.size, y: (y - c.y) / c.size };
+    { x, y } = spotOn(g, d, c.size),
+    foot = tips(g, d),
+    r = (d * a * PI) / 180,
+    [u, v] = [x - foot.x, y - foot.y],
+    X = l.left - l.inset + g.offsetLeft + foot.x + u * Math.cos(r) - v * sin(r),
+    Y = l.y - perchDrop(g) + foot.y + u * sin(r) + v * Math.cos(r);
+  return { x: ((X - c.x) * d) / c.size, y: (Y - c.y) / c.size };
 }
+/** How far below the top of its word a cat stands on it. */
+const perchDrop = (g: HTMLElement) =>
+  parseFloat(g.closest<HTMLElement>(".word")!.dataset.perch ?? "0") || 0;
 
 /** Manuka does it on purpose, with eye contact. Marla just wanted to sit there. */
 export function pushLetter(home: Household, c: Resident): boolean {
   const word = c.perch;
   if (!word || kindOf(word) !== "text" || home.teeter) return false;
   const gs = glyphs(home, word).filter((g) => !g.dataset.down);
-  if (gs.length < 3) return false;
+  if (gs.length < 3 || full(gs[0]) || !rested(home, word)) return false;
   const sides = [1, -1].filter((d) => roomBeside(home, word, d)),
     d = sides.length ? sides[Math.floor(random() * sides.length)] : random() < 0.5 ? 1 : -1,
     i = d > 0 ? gs.length - 1 : 0,
     g = sides.length ? gs[i] : gs[i - d],
     s = c.size;
   const l = ledge(word),
-    from = l.left - l.inset,
-    edge = from + g.offsetLeft + (d > 0 ? 0 : g.offsetWidth) - l.left,
-    goal = edge - d * 33 * s;
+    edge = g.offsetLeft + spotOn(g, d, s).x - l.inset,
+    goal = edge - d * 43 * s;
   if (goal < 30 * s || goal > l.width - 30 * s) return false;
   if (
     c.other.perch === word &&
@@ -268,7 +327,7 @@ export function pushLetter(home: Household, c: Resident): boolean {
     return false; // somebody is in the way
   const ready = () => !g.dataset.down && c.perch === word && c.mode === "ground",
     start = (act: Act) => {
-      g.style.transformOrigin = d > 0 ? "100% 100%" : "0% 100%";
+      onFoot(g, d);
       home.teeter = { g, c, d, a: 0, act, k: sides.length ? 1 : 0.75 };
     };
   walk(c, goal, "walk", () => {
@@ -294,7 +353,18 @@ export function pushLetter(home: Household, c: Resident): boolean {
         setTimeout(() => letGoOver(home), 120);
       });
     };
-    leap(c, word, "front", edge + d * g.offsetWidth * 0.5, true, true, 0.6);
+    const { pts } = inkOf(g),
+      top = min(...pts.map((p) => p[1])),
+      peak = pts.filter((p) => p[1] < top + 0.04);
+    leap(
+      c,
+      word,
+      "front",
+      g.offsetLeft - l.inset + (peak.reduce((a, p) => a + p[0], 0) / peak.length) * g.offsetWidth,
+      true,
+      true,
+      0.6,
+    ); // right on top of it
   });
   return true;
 }
@@ -310,6 +380,7 @@ export function letGoOver(home: Household, by?: Resident) {
     i = gs.indexOf(g);
   g.style.rotate = "";
   if (g.dataset.down) return;
+  home.fell.set(word, performance.now());
   if (!gs[i + d] && roomBeside(home, word, d)) tipOver(home, g, d, d * q.a);
   else leanOn(home, g, d, gs[i + d], d * q.a);
   const r = g.getBoundingClientRect();
@@ -349,7 +420,7 @@ export function teetering(home: Household, dt: number) {
 /** A picture got knocked crooked. It stays like that until somebody looks at it, or for a while. */
 export function crook(home: Household, el: HTMLElement, d: number) {
   if (crooked.has(el)) return;
-  const q = { a: 0, v: d * between(34, 52), to: d * between(1.6, 3.2), t: between(9, 14) };
+  const q = { a: 0, v: d * between(34, 52), to: d * between(1.6, 3.2), t: between(5, 8) };
   crooked.set(el, q);
   ledges.delete(el);
   const fix = () => {
@@ -367,15 +438,12 @@ export function swaying(home: Household, dt: number) {
       continue;
     }
     q.t -= dt;
+    if (q.to && !home.cats.some((c) => c.perch === el)) q.t = min(q.t, 1.5); // nobody on it to keep it crooked
     if (q.t <= 0 && q.to) {
       q.to = 0;
       for (const c of home.cats) if (c.perch === el && c.asleep) rouse(home, c, false);
     }
-    for (let left = dt; left > 0; left -= 1 / 120) {
-      const h = min(left, 1 / 120);
-      q.v += ((q.to - q.a) * 110 - q.v * 7) * h;
-      q.a += q.v * h;
-    }
+    [q.a, q.v] = spring(q.a, q.v, q.to, 110, 7, dt);
     if (!q.to && q.t < -1.2 && abs(q.a) < 0.02 && abs(q.v) < 0.1) {
       crooked.delete(el);
       el.style.rotate = "";
@@ -488,30 +556,32 @@ export function putBack(home: Household, c: Resident) {
     s = c.size;
   const spot = () => {
       const l = ledge(word),
-        x = l.left - l.inset + g.offsetLeft;
-      return {
-        l,
-        px: d > 0 ? x + g.offsetWidth : x,
-        base: l.y + g.offsetTop + g.offsetHeight - (parseFloat(word.dataset.perch!) || 0),
-        h: g.offsetHeight,
-      };
+        { x, y, rest, reach } = tips(g, d);
+      return { l, px: l.left - l.inset + g.offsetLeft + x, base: l.y + y - perchDrop(g), h: reach, rest };
     },
     at = spot(),
     x = at.px + d * (at.h + 20 * s);
   if (x < view.x + 20 || x > view.x + view.w - 20) return false;
+  // it waits for her
+  const up = home.restore.get(g);
+  home.restore.delete(g);
+  setTimeout(() => {
+    if (!up || !g.dataset.flat || home.lift?.g === g || home.restore.has(g)) return; // it fell over again since, and gets up by itself
+    home.restore.set(g, up);
+    up();
+  }, 16000);
   const down = () => {
-    const { l, px, base, h } = spot();
+    const { l, px, base, h, rest } = spot();
     if (!g.dataset.flat || c.mode !== "ground") return c.do("sit", 2);
     c.errand = () => {
       if (!g.dataset.flat || home.lift) {
         c.low = 0;
         return backOnTop(c, word);
       }
-      home.restore.delete(g);
       home.falls.get(g)?.cancel();
-      g.style.rotate = `${d * 90}deg`;
+      g.style.rotate = `${d * rest}deg`;
       c.cat.facing = d;
-      home.lift = { c, g, d, a: 90, px, base, h, strain: 0, under: 1, step: 0, was: 90 };
+      home.lift = { c, g, d, a: rest, rest, px, base, h, strain: 0, under: 1, step: 0, was: rest, lean: 0 };
       c.do("heave", 6.4, () => stood(home, c, word));
     };
     c.face(d);
@@ -562,17 +632,21 @@ export function lifting(home: Household, dt: number) {
       [5.5, 6],
     ];
   q.strain = max(...tries.map(([a, b]) => go(a, a + 0.25) * (1 - go(b, b + 0.3))));
+  // up to a quarter of the way, back a bit, further, and then it stands
   q.a =
-    90 -
-    15 * go(0.8, 1.6) +
-    9 * go(1.75, 2) -
-    34 * go(2.3, 3.3) +
-    5 * go(3.45, 3.7) -
-    31 * go(4, 5.1) -
-    24 * go(5.55, 6) +
+    q.rest *
+      (1 -
+        0.17 * go(0.8, 1.6) +
+        0.1 * go(1.75, 2) -
+        0.38 * go(2.3, 3.3) +
+        0.05 * go(3.45, 3.7) -
+        0.34 * go(4, 5.1) -
+        0.26 * go(5.55, 6)) +
     sin(t * 40) * q.strain * 0.35;
-  const a = (q.a * PI) / 180;
-  q.under = clamp((q.a - 38) / 50, 0, 1);
+  // how steep the side of it is that she has her back against
+  const e = ((q.rest - q.a) * PI) / 180;
+  q.under = 1 - clamp((h * sin(e)) / s / 52, 0, 1);
+  q.lean = clamp(e + 0.35, 0.75, 1.5);
   q.step = abs(q.a - q.was) > 0.12 ? sin(t * 9) : q.step * 0.9;
   q.was = q.a;
   g.style.rotate = `${(d * q.a).toFixed(2)}deg`;
@@ -580,8 +654,9 @@ export function lifting(home: Household, dt: number) {
     x =
       px +
       d *
-        (min(h * sin(a), mix(46, 22, q.under) * s * Math.tan(min(a, 1.5))) +
-          mix(12, 23, q.under) * s);
+        (min(h * sin(e), (mix(31, 16, q.under) + 16 * sin(q.lean)) * s) / Math.tan(max(e, 0.04)) +
+          // first it is her behind that pushes, and then she gets her back under it
+          mix(24, 6 + 14 * (sin(q.lean) - Math.cos(q.lean)), ease((h * sin(e)) / s / 34)) * s);
   c.along += (x - l.left - c.along) * toward(dt, 18);
 }
 

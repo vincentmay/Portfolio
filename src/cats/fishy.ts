@@ -4,12 +4,32 @@
  */
 import { box, poly, type Pencil, type Pt } from "./rig/pencil";
 type Look = { paper: string; lead: string; ginger: string };
-const BLUE = "#4a86b8",
+export const BLUE = "#4a86b8",
   GREEN = "#3f9b62",
   GOLD = "#e2b23c";
 /** How long he is, next to her. The same wherever he turns up. */
 export const FISH = 37;
-export function fish(k: Pencil, size: number, look: Look, time = 0, droop = 0) {
+/** He is felt, and soft: a point of him when his head is pushed over by `bend`, and his middle squeezed by `press`. */
+export const soft = ([x, y]: Pt, bend: number, press: number): Pt => {
+  const v = y * (1 - press * (0.34 * Math.exp(-((x / 17) ** 2)) - 0.1 * Math.exp(-(((x - 36) / 16) ** 2)))),
+    // the paws hold him in the middle: his head goes over a lot, his tail a little
+    from = x > 0 ? 2 : -14,
+    u = x > 0 ? Math.max(0, x - from) : Math.min(0, x - from),
+    bow = (x > 0 ? bend : -bend * 0.4) / 50,
+    a = bow * u;
+  if (Math.abs(a) < 1e-3) return [x, v];
+  return [
+    x - u + Math.sin(a) / bow - Math.sin(a) * v,
+    (1 - Math.cos(a)) / bow + Math.cos(a) * v,
+  ];
+};
+export function fish(
+  k: Pencil,
+  size: number,
+  look: Look,
+  time = 0,
+  droop = 0,
+) {
   const s = size / 100,
     c = k.c,
     w = 1.5 / s,

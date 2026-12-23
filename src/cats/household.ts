@@ -20,7 +20,9 @@
  *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
  *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
  */
+import { Cat } from "./rig/cat";
 import { theme, type Theme } from "./rig/look";
+import { stage } from "./rig/stage";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./impact";
@@ -30,6 +32,7 @@ import type { Star } from "../hill/star";
 import { between, clamp } from "./motion";
 import { calm } from "./device";
 import { decide, direct, settle, startle } from "./mind/decide";
+import { inkOf } from "./ink";
 import { inView, kindOf, ledge, ledges, remeasure } from "./ledges";
 import { admire } from "./play/star";
 import { peek, place } from "./moves/travel";
@@ -54,6 +57,16 @@ export type Options = {
     trunk: HTMLElement;
   };
 };
+
+/**
+ * Paints both of them, a little at a time, before anybody sees them. False if they are not wanted any
+ * more, or if this browser has no WebGL 2 to draw them with: then it is a page without cats.
+ */
+export async function ready(signal: AbortSignal) {
+  if (!(await stage().works())) return false;
+  for (const coat of ["calico", "tabby"] as const) await new Cat(coat).prepare(false, signal);
+  return !signal.aborted;
+}
 
 export class Household {
   readonly theme: Theme;
@@ -96,6 +109,7 @@ export class Household {
   constructor(readonly options: Options) {
     this.theme = { ...theme, ...options.theme };
     this.layer.setAttribute("aria-hidden", "true");
+    this.layer.className = "cats"; // hidden while the page changes, so no cat is caught in two places
     this.layer.style.cssText =
       "position:absolute;inset:0;overflow:clip;pointer-events:none;z-index:40";
     options.host.append(this.layer);
@@ -185,6 +199,12 @@ export class Household {
   /** Manuka is already there when you arrive. Marla turns up a moment later, with Fishy. */
   start(marla: HTMLElement | null, manuka: HTMLElement | null, delay = 0) {
     if (marla) this.toy.put(marla, ledge(marla).width * (view.w < 700 ? 0.2 : 0.3));
+    // what they wear to work is ready before they get there
+    if (this.office.length)
+      void (async () => {
+        for (const { cat } of this.cats) await cat.prepare(true, this.options.signal);
+      })();
+    this.layer.animate([{ opacity: 0 }, { opacity: 1 }], 250);
     const begun = performance.now();
     let last = begun,
       met = false;
@@ -193,6 +213,8 @@ export class Household {
       settle(this.manuka);
     }
     let gear = 30;
+    /** Reading the letters takes a moment, so it is one at a time, before anybody needs them. */
+    const unread = [...this.options.host.querySelectorAll<HTMLElement>(".glyph")].reverse();
     const loop = (now: number) => {
       if (this.options.signal.aborted) return;
       requestAnimationFrame(loop);
@@ -212,13 +234,23 @@ export class Household {
       this.scrolled += dt;
       this.wary -= dt;
       this.star?.update(dt);
-      if (!met && now - begun > delay) {
+      const g = unread.pop();
+      if (g) inkOf(g);
+      if (!met && (calm.matches || now - begun > delay)) {
         met = true;
         if (marla && !calm.matches && inView(marla)) peek(this.marla, marla, -1);
       }
       for (const c of this.cats) {
         if (!met && c === this.marla) continue;
         c.update(dt);
+        // with reduced motion nobody sees her lie down: she is lying there, and that is one picture
+        if (calm.matches && c.visible && c.mode === "ground" && c.since < 2.2) {
+          c.frame = 1;
+          for (let i = 0; i < 60; i++) {
+            c.blink = 9; // and not one with her eyes half shut
+            c.update(0.04);
+          }
+        }
         drawResident(c, dt);
       }
       this.toy.update(dt);
@@ -362,7 +394,7 @@ export class Household {
     if (calm.matches || !c.perch) return;
     const { toy, marla: m } = this,
       s = c.size;
-    this.fx.rumble(c.x, c.y - 34 * s, s);
+    this.fx.rumble(c.x, c.y - 9 * s, s);
     if (
       toy.mode === "lie" &&
       toy.drop < 0.3 &&
@@ -413,7 +445,13 @@ export class Household {
       if (c.visible && !c.asleep && !this.hunt && !this.zap && !c.low) {
         c.watch = { x, y, t: 1.2 };
         c.struck = 1.9;
-        if (!c.busy) c.do("sit", 3.2);
+        if (!c.busy)
+          c.do("sit", 2.4, () => {
+            // did you see that? and one of them is sure she could have had it
+            c.watch = c.other.visible ? { x: c.other.x, y: c.other.y - 50 * c.size, t: 1.5 } : undefined;
+            if (c.marla) (c.emote("heart"), c.do("front", 2.6));
+            else (c.face(tx - c.x), c.do("stargaze", 5.2));
+          });
         setTimeout(() => {
           if (c.watch) c.watch = { x: tx, y: ty, t: 1.6 };
         }, 260);
@@ -423,11 +461,14 @@ export class Household {
   tease?: { m: Resident; n: Resident; next: number; n0: number };
 
   /** Who runs, who runs after her, and for how much longer. */
-  tag?: { a: Resident; b: Resident; t: number; laps: number; back: boolean };
+  tag?: { a: Resident; b: Resident; t: number; laps: number; back: boolean; /** She is jumping over the other one, and then on to there. */ over?: number };
 
   // ---------------------------------------------------------------- letters, and other things that fall over
   readonly letters = new WeakMap<HTMLElement, HTMLElement[]>();
   shock = new WeakMap<HTMLElement, { e: number; at: number }>();
+  /** When somebody first landed on a word, and when a letter of it last went over. */
+  met = new WeakMap<HTMLElement, number>();
+  fell = new WeakMap<HTMLElement, number>();
   readonly falls = new WeakMap<HTMLElement, Animation>();
   /** The letter that is being helped along: how far it is over, by whom, and while she does what. */
   teeter?: { g: HTMLElement; c: Resident; d: number; a: number; act: Act; k: number };
@@ -463,15 +504,13 @@ export class Household {
     t: number;
     glare: number;
     firing: boolean;
-    beam?: ReturnType<Fx["beam"]>;
-    a0: number;
-    a1: number;
-    beat: number;
+    /** How much of it is coming out, 0 to 1. */
+    power: number;
+    beams?: ReturnType<Fx["beams"]>;
     tick: number;
     boomed: boolean;
     hit: Set<object>;
     things: Target[];
-    /** What it cuts out of the page. */ scar?: ReturnType<Fx["scar"]>;
   };
   zapped = 0;
   /** Signs and posts standing about, that a cat in a hurry takes with her. */
@@ -489,6 +528,9 @@ export class Household {
     under: number;
     step: number;
     was: number;
+    /** How far it lay over, and how steep her back is against it. */
+    rest: number;
+    lean: number;
   };
 
   // ---------------------------------------------------------------- games with Fishy

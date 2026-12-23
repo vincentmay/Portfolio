@@ -309,7 +309,7 @@ html:has(.hill) {
 .hill .deep {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  padding-top: 80svh;
+  padding-top: 60svh;
   padding-bottom: 14vh;
   row-gap: 6vh;
 }
@@ -325,15 +325,16 @@ html:has(.hill) {
   width: 100%;
 }
 .hill .deep p {
-  grid-column: 1;
-  margin-left: 4vw;
-  max-width: 27em;
-  font-size: clamp(17px, 1.4vw, 20.5px);
+  grid-column: 1 / -1;
+  margin-inline: auto;
+  max-width: 30em;
+  text-align: center;
+  font-size: clamp(19px, 1.75vw, 25px);
 }
 .hill .seed {
   position: absolute;
   left: 50%;
-  top: 54svh;
+  top: 38svh;
   width: clamp(96px, 9vw, 150px);
   translate: -50% -50%;
   color: var(--indigo);
@@ -362,7 +363,10 @@ html:has(.hill) {
   margin-right: 6px;
 }
 .hill .fig figcaption {
-  margin-top: 18px;
+  position: relative;
+  width: fit-content;
+  /* Below the scribble, which hangs out under the picture by a share of its size. */
+  margin-top: calc(7.5% + 6px);
   color: var(--dim);
   font-size: 13.5px;
 }
@@ -399,12 +403,9 @@ html:has(.hill) {
   display: block;
   overflow: hidden;
 }
-.hill .shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
 .hill .work :is(header, .say),
+.hill .fig figcaption,
+.hill .end > p,
 .hill .about .me > div,
 .hill .deep p {
   background: var(--bone);
@@ -422,6 +423,7 @@ html:has(.hill) {
 }
 .hill .work .kind {
   color: var(--dim);
+  text-wrap: balance;
   font-weight: 650;
 }
 .hill .more {
@@ -429,6 +431,10 @@ html:has(.hill) {
   display: inline-block;
   margin-top: 14px;
   font-weight: 750;
+}
+.hill .more::after {
+  content: " →";
+  color: var(--indigo);
 }
 .hill .more .under {
   clip-path: inset(-50% 100% -50% 0);
@@ -725,16 +731,30 @@ html:has(.hill) {
   .hill .work {
     padding-inline: calc(var(--side) + var(--note) + 48px);
   }
+  /* The name, the whole picture and its notes fit on one screen, however tall the picture is. A
+     window too low for that gets a picture that can still be read. */
+  .hill .work > * {
+    max-width: max(calc((100svh - 290px) * var(--ratio)), 620px);
+    margin-inline: auto;
+  }
 }
 @media (max-width: 820px) {
   .hill .bar {
     padding-top: 18px;
   }
   .hill .bar p {
+    margin-left: 10px;
+    align-self: center;
+    font-size: 13px;
+  }
+  .hill .bar p span {
     display: none;
   }
+  .hill footer span {
+    flex-basis: 100%;
+  }
   .hill .bar nav {
-    gap: 18px;
+    gap: 16px;
   }
   .hill .mark {
     width: 42px;
@@ -760,11 +780,8 @@ html:has(.hill) {
     grid-template-columns: minmax(0, 1fr);
   }
   .hill .deep {
-    padding-top: 74svh;
+    padding-top: 60svh;
     padding-bottom: 6vh;
-  }
-  .hill .deep p {
-    margin-left: 0;
   }
   .hill .work {
     padding-block: 10vh;

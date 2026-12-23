@@ -44,10 +44,11 @@ export function startDuel(home: Household): boolean {
     () => {
       if (toy.mode !== "lie") return m.do("front", 2);
       home.lastDuel = performance.now();
+      home.impact.prepare();
       m.face(-side);
       m.do("crouch", 0.7, () => {
         if (toy.mode !== "lie") return m.do("front", 2);
-        home.impact.versus(m.y - view.y - 60 * z);
+        home.impact.versus(m.y - view.y - 60 * z - 110); // over their heads, not over the fight
         const n = home.manuka;
         if (n.mode === "ground" && !n.busy && n.visible) {
           n.face(m.x - n.x);
@@ -72,6 +73,7 @@ export function fight(home: Household, m: Resident) {
   takeFishy(home, m);
   home.slam(m, 170);
   m.do("brawl", 2.7, () => {
+    for (const x of [-26, 0, 26]) home.fx.puff(m.x + x * m.size, m.y - (30 - abs(x) * 0.6) * m.size, m.size * 1.3, x, true); // what is left of the cloud
     if (toy.mode !== "lap") return m.do("front", 2);
     if (random() < 0.3) {
       // he wins sometimes
@@ -168,7 +170,15 @@ export function visit(
     fits = (s: number) =>
       n.x + s * g > l.left + 34 * m.size && n.x + s * g < l.left + l.width - 34 * m.size,
     near = sign(m.x - n.x) || 1,
-    side = want ? (fits(want) ? want : 0) : fits(near) ? near : fits(-near) ? -near : 0;
+    // on the same ledge she cannot get round him, only through him: then her own side will do
+    side =
+      want && fits(want) && (want === near || m.perch !== on)
+        ? want
+        : fits(near)
+          ? near
+          : fits(-near)
+            ? -near
+            : 0;
   if (!side) return false;
   return goTo(
     m,
@@ -228,61 +238,77 @@ export function playTogether(home: Household, kind: string): boolean {
   switch (kind) {
     case "boop":
       n.do("sit", 9);
-      return visit(home, 88, false, (s) => {
+      return visit(home, 108, false, (s) => {
+        // foreheads together, and then a long rub
         meet(s);
-        m.do("sit", 3, part(m));
-        n.do("sit", 3.4, part(n));
-        m.fond = n.fond = 2.6;
-        n.emote("heart");
+        m.fond = n.fond = 4.2;
+        m.purred = n.purred = 1.2;
+        m.do("sit", 4.4, part(m));
+        n.do("sit", 1.2, () => {
+          n.emote("heart");
+          n.do("sit", 3.5, part(n));
+        });
       });
     case "wash":
       n.do("sit", 9);
-      return visit(home, 80, false, (s) => {
+      return visit(home, 95, false, (s) => {
         meet(s);
         m.do("loaf", 5.5);
         m.fond = 5;
         n.do("wash", 4.6, () => n.do("sit", 2));
       });
     case "nap":
-      n.do("loaf", 12);
-      return visit(home, 96, false, (s) => {
-        m.face(-s);
-        n.face(s);
-        m.do("yawn", 1.6, () => {
-          m.do("sleep", 12);
+      n.do("sit", 12);
+      return visit(home, 104, false, (s) => {
+        // forehead to forehead. and a yawn goes round
+        meet(s);
+        m.do("yawn", 1.9, () => {
+          m.groggy = 3;
+          m.do("loaf", 2, () => m.do("sleep", 12));
         });
-        n.do("yawn", 2.2, () => n.do("sleep", 12));
+        n.do("sit", 1.1, () =>
+          n.do("yawn", 2, () => {
+            n.groggy = 2;
+            n.do("loaf", 1.2, () => n.do("sleep", 11));
+          }),
+        );
       });
     case "tail":
       n.do("sit", 14);
+      n.face(n.x - m.x); // her tail towards Marla, so Marla does not walk through her to get to it
       return visit(
         home,
-        152,
+        170,
         false,
         (s) => {
           m.face(-s);
           n.do("sit", 9);
           home.tease = { m, n, next: 0.3, n0: 0 };
-          m.do("peer", 1.5, () =>
-            m.do("wiggle", 0.7, () =>
-              m.do("bat", 3.5, () => {
-                // there is a tail here and nobody is using it
-                home.tease = undefined;
-                n.yell = 0.45;
-                n.face(s);
-                n.emote("what");
-                n.do("sit", 2.6);
-                m.emote("note");
-                m.face(s);
-                m.do("stargaze", 3);
-              }),
-            ),
-          );
+          m.do("peer", 0.8, () => {
+            // there is a tail here and nobody is using it. an arm's length away is close enough
+            const at = n.x + n.cat.tip[0] * n.size + s * 40 * m.size,
+              go = () => {
+                m.face(-s);
+                m.do("bat", 3.9, () => {
+                  home.tease = undefined;
+                  n.yell = 0.45;
+                  n.face(s);
+                  n.emote("what");
+                  n.do("sit", 2.6);
+                  m.emote("note");
+                  m.face(s);
+                  m.do("stargaze", 3);
+                });
+              };
+            if (!m.perch || abs(at - m.x) < 8 * m.size) return go();
+            walk(m, at - ledge(m.perch).left, "sneak", go);
+          });
         },
         -n.cat.facing,
       );
     case "surprise":
       n.do("loaf", 14);
+      n.face(n.x - m.x); // looking the other way, or it is no surprise
       return (
         visit(
           home,
@@ -293,7 +319,7 @@ export function playTogether(home: Household, kind: string): boolean {
             m.face(-s);
             walk(m, m.along - s * 40 * m.size, "sneak", () =>
               m.do("wiggle", 1.3, () =>
-                walk(m, m.along - s * 60 * m.size, "run", () => {
+                walk(m, m.along - s * 32 * m.size, "run", () => {
                   fright(n, m.x);
                   m.do("crouch", 0.5, () => {
                     m.do("front", 4, () => m.do("groom", 5));
@@ -338,18 +364,19 @@ export function playTogether(home: Household, kind: string): boolean {
                     n.struck = 1;
                     n.emote("heart");
                     m.fond = 3;
-                    n.do("sit", 1.2, () => {
-                      n.fond = 2.6;
-                      n.do("sit", 2.8, () => n.do("loaf", 8));
+                    n.do("sit", 1, () => {
+                      n.fond = 5;
+                      n.do("loaf", 8);
                       m.emote("heart");
                     });
                   });
                 };
-                if (
+                if (close) near(); // right there already: she leans over from where she sits
+                else if (
                   toy.mode !== "lie" ||
                   !goTo(
                     n,
-                    toy.x + (sign(n.x - toy.x) || 1) * 54 * n.size,
+                    toy.x + (sign(n.x - toy.x) || 1) * 46 * n.size,
                     toy.y,
                     false,
                     near,
@@ -358,7 +385,10 @@ export function playTogether(home: Household, kind: string): boolean {
                 )
                   n.do("front", 2);
               });
+            const close = abs(toy.x - n.x) < 150 * m.size; // he is at her feet already: give him straight back
+            if (close) m.face(n.x - m.x); // and down between them, not under her
             if (
+              close ||
               !visit(home, 150, false, (s) => {
                 m.face(-s);
                 give();

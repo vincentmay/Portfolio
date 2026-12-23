@@ -134,7 +134,11 @@ export function buzz(home: Household, dt: number) {
         else c.cat.pose.earL += 0.7;
         continue;
       }
-      if (f.sitting > 1.1 && home.hunt?.c !== c && c.act !== "groom") {
+      if (f.firefly) {
+        // it sits there and glows, and she does not dare to move
+        c.struck = 0.6;
+        if (f.sitting < 0.3) c.emote(c.marla ? "heart" : "note");
+      } else if (f.sitting > 1.1 && home.hunt?.c !== c && c.act !== "groom") {
         c.emote("what");
         c.do("groom", 0.9, () => {
           f.dodge(c.x, c.size);
@@ -158,6 +162,10 @@ export function buzz(home: Household, dt: number) {
       continue;
     }
     if (!huntable(c)) continue;
+    if (f.firefly) {
+      if (d < 420 * c.size && !c.busy) c.struck = max(c.struck, 0.6);
+      continue;
+    } // nobody eats a star
     if (d < 420) c.chatter = max(c.chatter, 0.5);
     const above = c.y - f.y,
       side = abs(f.x - c.x);
@@ -174,17 +182,28 @@ export function buzz(home: Household, dt: number) {
     } // that is it. that is the one
     if (
       !c.busy &&
+      c.act !== "bat" &&
       side < 100 * c.size &&
       above > 40 * c.size &&
       above < 230 * c.size &&
       random() < 0.4
     ) {
-      c.face(f.x - c.x);
-      c.chatter = 0;
-      c.do("bat", 1.1);
-      setTimeout(() => f.dodge(c.x, c.size), 300);
+      batAt(home, c);
     }
   }
+}
+
+/** She bats at the fly: it comes past her nose, and it is somewhere else when the paw gets there. */
+export function batAt({ fly: f }: Household, c: Resident, then?: () => void) {
+  const side = sign(f.x - c.x) || 1;
+  c.face(side);
+  c.chatter = 0;
+  c.do("bat", 1.95, then);
+  const x = c.x + side * between(36, 48) * c.size,
+    y = c.y - between(50, 74) * c.size;
+  f.lure(x, y, 0.5, () =>
+    f.lure(x + side * 3, y - 5, 0.9, () => f.dodge(c.x, c.size)), // unless a paw gets there first
+  );
 }
 
 /** Who has something alive in her mouth. */
@@ -264,7 +283,7 @@ export function hunting(home: Household, dt: number) {
   }
   if (c.mode !== "ground" || !c.perch || h.t > 13 || (h.prey === "fly" && !f.alive))
     return endHunt(home, false);
-  if (c.act === "front" || c.act === "hero") return; // just landed from a jump
+  if (c.act === "front" || c.act === "hero" || (c.act === "crouch" && c.landed < 0.3)) return; // just landed from a jump
   const px = h.prey === "fly" ? f.x : home.pointer.x + view.x,
     py = h.prey === "fly" ? f.y : home.pointer.y + view.y,
     l = ledge(c.perch),
@@ -299,7 +318,7 @@ export function hunting(home: Household, dt: number) {
       (want <= edge + 1 || want >= l.width - edge - 1) &&
       abs(c.along - want) < 10 &&
       (tired || abs(px - c.x) > 190 * s);
-  if (stuck && !close && h.hops < 3) {
+  if (stuck && !close && h.hops < 2) {
     // it got away over the edge. so does she
     const to = home.perches
       .filter(
@@ -342,15 +361,14 @@ export function hunting(home: Household, dt: number) {
       bump(home, on, c.x, 1.4, way);
       c.do("crouch", 0.42, then);
     }; // her speed comes along: through the air, and a good way past it
+    const o = c.other;
+    let to = c.along + way * (quick ? clamp(v * 0.5, 190 * s, 430 * s) : 60 * s);
+    if (o.perch === on && abs(o.along - to) < 100 * s) to = o.along + way * 110 * s; // over her, not into her
     leap(
       c,
       on,
       "front",
-      clamp(
-        c.along + way * (quick ? clamp(v * 0.5, 190 * s, 430 * s) : 60 * s),
-        edge,
-        max(edge + 1, l.width - edge),
-      ),
+      clamp(to, edge, max(edge + 1, l.width - edge)),
       true,
       true,
       quick ? 1.5 : 2.4,
@@ -494,7 +512,7 @@ export function feast(home: Household, c: Resident, seated = false) {
           } else {
             f.mode = "gone";
             home.fx.bzz(c.x + c.cat.facing * 34 * s, c.y - 62 * s, s * 1.2, "burp");
-            home.fx.puff(c.x + c.cat.facing * 26 * s, c.y - 48 * s, s * 0.6, -c.cat.facing);
+            home.fx.puff(c.x + c.cat.facing * 26 * s, c.y - 48 * s, s * 0.6, -c.cat.facing, true);
             c.yell = 0.3;
             c.do("front", 0.7, () => {
               c.blep = 2.4;

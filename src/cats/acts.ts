@@ -114,7 +114,6 @@ export const brisk = new Set<Act>([
     "brood",
     "rev",
     "kick",
-    "lift",
     "cupped",
     "chomp",
     "buzzed",
@@ -145,7 +144,6 @@ export const thrill: Partial<Record<Act, number>> = {
   run: 0.75,
   hug: 0.5,
   kick: 0.6,
-  lift: 0.5,
   patter: 0.6,
   tail: 0.6,
   scratch: 0.55,
@@ -224,7 +222,6 @@ export const own = new Set<Act>([
   "brood",
   "rev",
   "kick",
-  "lift",
   "cupped",
   "chomp",
   "buzzed",
@@ -251,15 +248,14 @@ export const rates: Partial<Record<keyof Pose, number>> = {
   lock: 14,
   awe: 16,
   lie: 8.5,
-  square: 13,
+  square: 5,
   haunch: 12,
   tuck: 10,
   over: 13,
-  wrap: 4.5,
+  wrap: 2.6,
   thump: 5,
   quiver: 6,
   twitch: 14,
-  fore: 40,
   back: 60,
   blur: 30,
   one: 30,
@@ -272,7 +268,9 @@ export const rates: Partial<Record<keyof Pose, number>> = {
   curl: 6,
   hook: 6,
   puff: 20,
-  lick: 9,
+  rub: 14,
+  rubX: 30,
+  rubY: 30,
   pupil: 9,
   lid: 8,
   pads: 10,
@@ -326,7 +324,6 @@ export const weighty = new Set<Act>([
   "flop",
   "nap",
   "kick",
-  "lift",
   "circle",
   "stretch",
 ]);
@@ -378,25 +375,98 @@ export const GRAB = 70,
   heights = ["hipY", "chestY", "headY", "fnY", "ffY", "hnY", "hfY"] as const,
   reachUp = Object.fromEntries(heights.map((k) => [k, poses.hang[k] - GRAB])) as Shape;
 
-/** What a face looks like, all of it at once. Ears back and outwards, whiskers forwards, pupils, upper lids, whisker pads, whiskers hanging. */
+/**
+ * What a face looks like, all of it at once, and it is not the same face on the two of them: Manuka
+ * first, then Marla. Manuka plays everything to the back row. Marla has one ear somewhere else and
+ * her mouth a little open. In this order: ears back and outwards, whiskers forwards, pupils, upper
+ * lids, whisker pads, whiskers hanging, mouth, one ear by itself, tongue, head down, head to one side.
+ */
 export const moods = {
-  curious: [-0.14, 0, 0.75, 0.93, 0, 0.7, 0],
-  hunting: [-0.2, -0.12, 1, 1.02, 0, 0.9, 0],
-  playful: [-0.06, 0.2, 0.7, 0.98, 0, 0.5, 0],
-  proud: [-0.12, 0, 0.35, 0.46, 0.26, 0.3, 0],
-  content: [0.04, 0.3, 0, 0.7, 0.32, 0.2, 0.15],
-  sleepy: [0.1, 0.55, -0.15, 0.6, 0.5, 0, 1],
-  unsure: [0.1, 0.8, -0.35, 0.92, 0, 0, 0],
-  annoyed: [0.22, 1.05, -0.45, 0.48, 0.4, 0, 0],
-  embarrassed: [0.3, 0.6, -0.5, 0.8, 0.22, 0, 0.5],
-  startled: [0.95, 0.3, -1, 0.36, 0, 0, 0],
-} satisfies Record<string, number[]>;
+  curious: [
+    [-0.2, -0.1, 0.85, 0.95, 0, 0.8, 0, 0, 0, 0, -3, 0],
+    [-0.08, 0.1, 0.5, 0.95, 0, 0.5, 0, 0.24, 0.7, 0, 0, 0.13],
+  ],
+  hunting: [
+    [-0.24, -0.2, 1, 1.05, 0.4, 1, 0, 0, 0, 0, 4, 0],
+    [-0.12, 0.1, 0.8, 1.1, 0, 0.8, 0, 0, 0.25, 0.5, 3, 0],
+  ],
+  playful: [
+    [0.1, 0.5, 0.8, 1.05, 0, 0.6, 0, 0.6, 0, 0, 0, 0],
+    [0.05, 0.45, 0.6, 1, 0, 0.5, 0, 0, 0.4, 0.45, 0, 0.06],
+  ],
+  proud: [
+    [-0.12, 0.12, 0.35, 0.72, 0.38, 0.4, 0.05, 0, 0, 0, -2, 0],
+    [-0.05, 0.3, 0.3, 0.7, 0.44, 0.4, 0.1, 0, 0, 0, 0, 0],
+  ],
+  content: [
+    [0.04, 0.3, 0, 0.68, 0.34, 0.3, 0.15, 0, 0, 0, 0, 0],
+    [0.12, 0.45, 0, 0.74, 0.48, 0.3, 0.35, 0, 0.2, 0, 1, 0.04],
+  ],
+  sleepy: [
+    [0.1, 0.5, -0.12, 0.6, 0.5, 0, 1, 0, 0, 0, 0, 0],
+    [0.02, 0.4, -0.15, 0.66, 0.6, 0, 1.2, 0, 0.25, 0.35, 2, 0.05],
+  ],
+  unsure: [
+    [0.42, 0.85, -0.6, 1, 0, 0, 0, 0, 0, 0, 4, 0],
+    [0.1, 0.6, -0.3, 0.95, 0, 0, 0, 0.22, 0.8, 0, 0, 0.1],
+  ],
+  annoyed: [
+    [0.35, 1.1, -0.5, 0.42, 0.42, 0, 0, 0, 0, 0, 0, 0],
+    [0.12, 0.6, -0.28, 0.64, 0.3, 0, 0.3, 0, 0.2, 0, 1, 0],
+  ],
+  embarrassed: [
+    [0.45, 0.7, -0.5, 0.8, 0.22, 0, 0.5, 0, 0, 0, 3, 0],
+    [0.1, 0.6, 0, 0.9, 0.1, 0.2, 0.2, 0, 0.3, 0.4, 0, 0.12],
+  ],
+  startled: [
+    [0.7, 0.3, -1, 0.36, 0, 0, 0, 0, 0, 0, 0, 0],
+    [0.55, 0.5, -1, 0.36, 0, 0, 0, 0.45, 0, 0, 0, 0],
+  ],
+} satisfies Record<string, number[][]>;
+
+/** That, on her. */
+export function faceOf(mood: Mood, marla: boolean): Shape {
+  const [back, out, fan, pupil, lid, pads, droop, jaw, askew, tongue] = moods[mood][+marla];
+  return {
+    earL: back,
+    earR: back + askew * 0.12,
+    swL: out,
+    swR: out + askew,
+    fan,
+    pupil,
+    lid,
+    pads,
+    droop,
+    jaw,
+    tongue,
+  };
+}
 
 export type Mood = keyof typeof moods;
+
+/**
+ * And what her tail says about it: how far it swings, how much the tip twitches, how hard it comes
+ * down on the floor, how much it quivers, and whether it goes round her feet. The boss lashes when
+ * something annoys her and gives everything away before she pounces. Marla's pats along, whatever happens.
+ */
+export const tails: Record<Mood, [number[], number[]]> = {
+  curious: [[0.1, 1, 0, 0, 0], [0.3, 0.5, 0.35, 0, 0]],
+  hunting: [[0.08, 1.4, 0, 0, 0], [0.34, 0.8, 0, 0, 0]],
+  playful: [[0.5, 1.1, 0.9, 0, 0], [0.42, 0.7, 0.7, 0.2, 0]],
+  proud: [[0.3, 0.6, 0.3, 0.5, 0], [0.2, 0.3, 0.3, 0.3, 0]],
+  content: [[0.18, 0.5, 0.3, 0.2, 0], [0.12, 0.2, 0.5, 0.35, 0]],
+  sleepy: [[0.03, 0.45, 0, 0, 0], [0.02, 0.15, 0.35, 0, 0]],
+  unsure: [[0.05, 1, 0, 0, 1], [0.1, 0.5, 0, 0, 1]],
+  annoyed: [[0.95, 1.2, 1.7, 0, 0], [0.16, 0.4, 0.9, 0, 0]],
+  embarrassed: [[0.05, 1, 0, 0, 1], [0.3, 0.5, 0.3, 0, 0]],
+  startled: [[0.1, 0, 0, 0.6, 0], [0.1, 0, 0, 0.6, 0]],
+};
 
 /** What she feels while she does it, where nothing else is going on. Just sitting there is no mood. */
 export const feels: Partial<Record<Act, Mood>> = {
   sneak: "hunting",
+  leap: "hunting", // eyes on where she lands, ears forward
+  brawl: "hunting",
   wiggle: "hunting",
   crouch: "hunting",
   fish: "hunting",
@@ -413,7 +483,11 @@ export const feels: Partial<Record<Act, Mood>> = {
   spin: "playful",
   swing: "playful",
   shunt: "playful",
+  push: "playful",
+  bow: "playful",
+  dab: "playful",
   peer: "curious",
+  reach: "curious",
   sniff: "curious",
   cupped: "curious",
   await: "curious",
@@ -421,10 +495,9 @@ export const feels: Partial<Record<Act, Mood>> = {
   nudge: "curious",
   peek: "curious",
   emerge: "curious",
-  lift: "proud",
   hero: "proud",
   strut: "proud",
-  brood: "unsure",
+  brood: "content",
   held: "unsure",
   hang: "unsure",
   duck: "unsure",
@@ -492,7 +565,6 @@ export const occupied = new Set<Act>([
   "brood",
   "rev",
   "kick",
-  "lift",
   "cupped",
   "chomp",
   "buzzed",

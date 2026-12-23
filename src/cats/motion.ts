@@ -5,9 +5,35 @@ const { max, min, random, sin, PI } = Math;
 
 export const clamp = (v: number, a: number, b: number) => max(a, min(b, v));
 
+export const clamp01 = (v: number) => clamp(v, 0, 1);
+
+/** Degrees. */
+export const rad = PI / 180;
+
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export const toward = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+
+/**
+ * A spring that swings past where it is going, after `dt`: where it is and how fast, solved instead of
+ * stepped. Stepped, one slow frame is enough to throw a stiff one further out each time, for good.
+ */
+export const spring = (
+  x: number,
+  v: number,
+  to: number,
+  stiff: number,
+  damp: number,
+  dt: number,
+): [number, number] => {
+  const q = damp / 2,
+    w = Math.sqrt(stiff - q * q),
+    e = Math.exp(-q * dt),
+    c = Math.cos(w * dt) * e,
+    s = (sin(w * dt) * e) / w,
+    d = x - to;
+  return [to + d * c + (v + q * d) * s, v * c - (stiff * d + q * v) * s];
+};
 
 export const between = (a: number, b: number) => a + random() * (b - a);
 

@@ -20,8 +20,8 @@ export function teasing(home: Household, dt: number) {
     return;
   }
   if ((q.next -= dt) < 0) {
-    q.next = between(0.5, 0.95);
-    q.n.cat.poke((q.n0++ % 2 ? -1 : 1) * between(9, 15));
+    q.next = between(0.36, 0.7);
+    q.n.cat.poke((q.n0++ % 2 ? -1 : 1) * between(15, 25));
   }
 }
 
@@ -30,28 +30,35 @@ export function prey(home: Household, c: Resident) {
   const t = c.clock,
     d = c.cat.facing,
     s = c.size,
-    at = (x: number, y: number) => ({ x: ((x - c.x) * d) / s, y: (y - c.y) / s }),
+    at = (x: number, y: number) => ({ x: ((x - c.x) * d) / s, y: (y - c.y) / s, none: false }),
     q = home.tease,
     f = home.fly,
     p = home.pointer;
+
   if (q?.m === c) return at(q.n.x + q.n.cat.tip[0] * s, q.n.y + q.n.cat.tip[1] * s);
-  if (f.alive && f.from(c.x, c.y - 40 * s) < 170 * s) return at(f.x, f.y);
+  if (f.alive) return { ...at(f.x, f.y), none: f.from(c.x, c.y - 40 * s) > 170 * s };
   if (home.still < 4 && hypot(p.x + view.x - c.x, p.y + view.y - c.y + 45 * s) < 130 * s)
     return at(p.x + view.x, p.y + view.y);
-  return { x: 36 + sin(t * 2.1) * 6, y: -44 + sin(t * 3.3) * 12 };
+  return { x: 36 + sin(t * 2.1) * 6, y: -44 + sin(t * 3.3) * 12, none: true };
 }
 
 /** And there goes the paw. */
-export function swat(home: Household, c: Resident, x: number, y: number) {
+export function swat(home: Household, c: Resident, x: number, y: number, last = true) {
   const q = home.tease,
     f = home.fly;
   if (q?.m === c) {
     const { cat, size } = q.n;
     if (hypot(q.n.x + cat.tip[0] * size - x, q.n.y + cat.tip[1] * size - y) < 46 * size) {
-      cat.poke(-between(20, 30));
+      cat.poke(-between(26, 38));
       q.next = 0.3;
+      q.n.irked = 0.7; // ears back. it was not the wind
     }
-  } else if (f.alive && f.from(x, y) < 70 * c.size) f.dodge(c.x, c.size);
+  } else if (f.alive && f.from(x, y) < 70 * c.size) {
+    if (last) return f.dodge(c.x, c.size);
+    // a wing's breadth past it, and it is still there
+    const o = between(9, 15) * c.size * (random() < 0.5 ? -1 : 1);
+    f.lure(x + o, y - abs(o) * 0.7, 0.13, () => f.lure(x, y, 0.5, () => f.dodge(c.x, c.size)));
+  }
 }
 
 /** Marla after Manuka: from one end to the other, a nose behind her. Then Manuka has had enough, and it goes the other way round. */
@@ -76,7 +83,7 @@ export function chase(home: Household) {
     if (n.mode !== "ground" || n.perch !== m.perch) return m.do("front", 2);
     n.emote("note");
     n.dent(7);
-    home.tag = { a: n, b: m, t: 0, laps: 2, back: false };
+    home.tag = { a: n, b: m, t: 0, laps: 1, back: false };
     walk(
       n,
       room > 200 * n.size
@@ -99,6 +106,11 @@ export function tagging(home: Household, dt: number) {
   const { a, b } = q,
     s = a.size;
   q.t += dt;
+  if (q.over !== undefined) {
+    if (a.mode === "air" && b.mode === "ground") return;
+    if (a.mode === "ground" && a.perch) race(a, q.over); // down on the other side, and on
+    q.over = undefined;
+  }
   if (
     a.mode !== "ground" ||
     b.mode !== "ground" ||
@@ -129,9 +141,9 @@ export function tagging(home: Household, dt: number) {
       skid(home, b);
       a.face(b.x - a.x);
       b.face(a.x - b.x);
-      a.emote("what");
-      a.do("big", 1.9, () =>
-        a.do("wiggle", 0.5, () => {
+      a.emote("note");
+      a.do("bow", 1.5, () =>
+        a.do("wiggle", 0.4, () => {
           b.emote("wow");
           home.tag = { a: b, b: a, t: 0, laps: 1, back: true };
           walk(b, b.along > (lo + hi) / 2 ? lo : hi, "run");
@@ -153,13 +165,22 @@ export function tagging(home: Household, dt: number) {
     }
   }
   if (a.goal !== undefined && sign(a.goal - a.along) !== d) {
-    if (abs(gap) < 260 * s) {
-      race(b, b.along - d * 4);
+    if (abs(gap) < 290 * s) {
+      const land = b.along - d * 150 * s;
+      if (b.act !== "crouch") {
+        b.goal = undefined;
+        skid(home, b);
+        b.do("crouch", 3);
+      }
       b.face(gap);
       b.struck = 0.2;
+      if (abs(gap) < 170 * s && land > lo - 30 * s && land < hi + 30 * s) {
+        q.over = a.goal;
+        leap(a, a.perch, "crouch", land, true, true, 1.5);
+      }
       return;
     }
-  } // she has turned round and is coming straight at her. let her through, then after her
+  } // she has turned round and is coming straight at her. duck, and over she goes, and then after her
   race(b, clamp(a.along - d * 92 * s, lo, hi));
   if (abs(gap) < 120 * s && q.t > 0.8) b.reachy = 0.2;
   if (q.t > 14) q.laps = -1;
@@ -184,14 +205,21 @@ export function zoomies(home: Household): boolean {
       if (c.mode === "ground") c.do("sit", 1.2, () => c.do("groom", between(3, 5)));
     }
   };
+  /** The side of the runner with room to run into her and bounce off again, the near one first. */
+  const side = () => {
+    if (!runner.perch) return 0;
+    const near = sign(chaser.x - runner.x) || 1,
+      w = ledge(runner.perch).width;
+    return [near, -near].find((d) => runner.along + d * 122 * z > 34 * z && runner.along + d * 122 * z < w - 34 * z) ?? 0;
+  };
   const finale = () => {
     // she stops. he does not.
     if (!run.on) return;
     run.on = false;
-    if (runner.mode !== "ground" || chaser.mode !== "ground" || !runner.perch) return calmDown();
+    const s = side();
+    if (runner.mode !== "ground" || chaser.mode !== "ground" || !runner.perch || !s) return calmDown();
     runner.face(chaser.x - runner.x);
     runner.do("sit", 8);
-    const s = sign(chaser.x - runner.x) || 1;
     const bonk = () => {
       for (const c of home.cats) c.zoomies = 0;
       if (abs(chaser.x - runner.x) > 150 * z) return calmDown();
@@ -199,17 +227,19 @@ export function zoomies(home: Household): boolean {
       home.fx.daze(chaser.x, chaser.y - 96 * z, z);
       runner.dent(5);
       chaser.dent(-8);
+      chaser.glide = s * 360 * z;
       runner.emote("what");
       chaser.emote("what");
       chaser.do("flop", 2.6, () => chaser.do("shake", 0.9, () => chaser.do("groom", 4)));
       runner.do("shake", 0.9, () => runner.do("groom", 4.5)); // nothing happened. nobody saw that
     };
-    if (!goTo(chaser, runner.x + s * 50 * z, runner.y, true, bonk, runner.perch)) calmDown();
+    // any nearer and she would only be passing by, and stop in time
+    if (!goTo(chaser, runner.x + s * 62 * z, runner.y, true, bonk, runner.perch)) calmDown();
   };
   const leg = () => {
     if (!run.on) return;
     if (runner.mode !== "ground" || !runner.perch) return calmDown();
-    if (--legs < 0) return finale();
+    if (--legs < 0 && (side() || legs < -4)) return finale(); // not on a branch with room for one
     const next = random() < 0.4 ? choosePerch(home, runner, runner.perch) : undefined;
     if (next) {
       runner.errand = leg;
@@ -227,6 +257,9 @@ export function zoomies(home: Household): boolean {
     if (!run.on) return;
     const s = runner.spot,
       d = sign(chaser.x - s.x) || 1;
+    // she has stopped for something else, or hangs off a letter: that was the last lap
+    if (runner.mode === "ground" && !["run", "crouch", "rev", "wiggle"].includes(runner.act)) return finale();
+    if (chaser.perch === runner.perch && abs(s.x - chaser.x) < 170 * z) return chaser.do("crouch", 0.4, chase);
     if (
       !goTo(chaser, s.x + d * 140 * z, s.y, true, () => {
         skid(home, chaser);
@@ -246,7 +279,7 @@ export function gust(home: Household, c: Resident, d: number) {
   const s = c.size;
   home.fx.boomlet(c.x, c.y - 34 * s, s);
   home.fx.puff(c.x, c.y, s * 1.6, d);
-  home.star?.hit(d * 3.4);
+  home.star?.hit(d * 1.6);
   for (const el of signposts(home)) if (!el.dataset.down) topple(el, d);
   const o = c.other;
   if (o.mode === "ground" && o.visible && abs(o.y - c.y) < 60 * s && !o.low) {

@@ -52,6 +52,7 @@ export function deliver(home: Household) {
 
 /** Whoever has him in her mouth puts him down in front of her paws. */
 export function putDown(home: Household, then: () => void, m = home.marla) {
+  if (!m.cat.carrying) return m.do("front", 1.4); // you took him off her on the way. She looks at you
   m.do("pick", 0.42, () => {
     release(home, m);
     m.do("sit", 0.5, then);
@@ -231,7 +232,7 @@ export function retrieve(home: Household, m: Resident) {
 export function playFishy(home: Household, kind?: string): boolean {
   if (kind) return fishyGame(home, kind);
   if (!home.bag.length)
-    home.bag = ["hug", "kick", "lift", "brood", "patter", "parade", "miss", "toss", "duel"].sort(
+    home.bag = ["hug", "kick", "brood", "patter", "parade", "miss", "toss", "duel"].sort(
       () => random() - 0.5,
     );
   const i = home.bag.findIndex((k) => fishyGame(home, k));
@@ -270,6 +271,7 @@ export function fishyGame(home: Household, kind: string): boolean {
           grabFishy(home, m, "brood");
           m.glide = d * 150 * s;
         }),
+        false,
       ); // and she sits down, on him
     case "parade":
       return (
@@ -356,8 +358,10 @@ export function reachFor(
     hurry,
     () => {
       if (toy.mode !== "lie" || abs(toy.x - c.x) > 100 * c.size) return c.do("front", 1.5);
+      const back = (toy.x - c.x) * c.cat.facing < 0;
       c.face(toy.x - c.x);
-      then();
+      if (back) c.do("stand", 0.4, then); // she has to turn round to him first
+      else then();
     },
     toy.perch,
   );
@@ -371,23 +375,12 @@ export function grabFishy(home: Household, c: Resident, how: Act) {
   takeFishy(home, c);
   const d = c.cat.facing;
   switch (how) {
-    case "lift":
-      home.fx.shine(c.x, c.y - 112 * s, s);
-      if (c.other.visible && !c.other.busy && !c.other.asleep) {
-        c.other.face(c.x - c.other.x);
-        c.other.perk = 3;
-        c.other.emote("wow");
-      }
-      return c.do("lift", 3.2, () => {
-        c.emote("heart");
-        c.do("hug", 3.4, () => c.do("loaf", between(5, 8)));
-      });
     case "kick":
       return c.do("kick", between(3.6, 5), () => {
         // one kick too many. what goes up
         const h = c.hands;
         toy.fall(h.x, h.y, d * 60 * s, -1060);
-        c.do("flop", 0.9, () => {
+        c.do("kick", 0.95, () => {
           if (toy.mode !== "fly") return decide(home, c);
           toy.fall(toy.x, toy.y, -d * 130, -330);
           c.dent(-7);
@@ -410,7 +403,7 @@ export function grabFishy(home: Household, c: Resident, how: Act) {
         });
       }); // where is he. oh. THERE he is
     default:
-      c.emote("heart");
+      c.purred = 1.6;
       return c.do("hug", between(4.6, 6.4), () => c.do("loaf", between(8, 12)));
   }
 }
@@ -428,7 +421,8 @@ export function playPatter(home: Household, c: Resident, n: number): boolean {
     () => {
       const go = c.cat.facing;
       takeFishy(home, c);
-      c.do("patter", between(1.9, 2.8), () => {
+      // it ends with a paw on him
+      c.do("patter", 0.6 * Math.round(between(3, 4.4)) + 0.35, () => {
         const h = c.hands;
         toy.thrown = false;
         toy.fall(h.x, h.y + 6 * s, go * between(260, 520), -between(220, 420));
@@ -469,13 +463,14 @@ export function toss(home: Household, m: Resident): boolean {
         if (toy.mode !== "lie") return m.do("front", 1);
         toy.mode = "mouth";
         m.cat.carrying = true;
-        m.do("crouch", 0.35, () => {
+        m.do("await", 0.46, () => {
+          const [x, y] = m.cat.held ?? [m.cat.facing * 24, -66];
           m.cat.carrying = false;
           m.dent(7);
           toy.thrown = false;
           toy.fall(
-            m.x + m.cat.facing * 24 * m.size,
-            m.y - 76 * m.size,
+            m.x + x * m.size,
+            m.y + (y + 10) * m.size,
             m.cat.facing * between(-30, 46),
             -between(960, 1120),
           );
@@ -498,12 +493,12 @@ export function toss(home: Household, m: Resident): boolean {
                 m.emote("what");
                 return m.do("shake", 0.9, () => m.do("front", 2));
               }
-              return grabFishy(home, m, random() < 0.5 ? "lift" : "hug");
+              return grabFishy(home, m, "hug");
             } // got him. or he got her
             if (toy.mode === "fly" && n++ < 120) return m.do("await", 0.03, wait);
             if (
               toy.mode !== "lie" ||
-              !reachFor(home, m, () => grabFishy(home, m, random() < 0.5 ? "hug" : "lift"), true)
+              !reachFor(home, m, () => grabFishy(home, m, "hug"), true)
             )
               m.do("front", 2);
           };

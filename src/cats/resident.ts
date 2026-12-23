@@ -8,6 +8,7 @@ import { view } from "../lib/view";
 import { drag } from "../lib/drag";
 import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from "./moves/air";
 import { calm, small } from "./device";
+import { type Dream, dreamOf } from "./dream";
 import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./ledges";
 import { between, clamp, ease, toward, track } from "./motion";
 import { decide, settle } from "./mind/decide";
@@ -16,11 +17,11 @@ import { stride } from "./moves/stride";
 import { bump } from "./play/letters";
 import { hurtle } from "./moves/zoom";
 import { gait } from "./rig/gait";
-import { climbUp, cling, doze, drop, emerge, peek, place, scramble, stroll } from "./moves/travel";
+import { climbUp, cling, doze, drop, emerge, freeSpot, passBy, peek, place, scramble, stroll } from "./moves/travel";
 import { animate } from "./moves/animate";
 import { choosePerch, perchAhead } from "./mind/places";
 
-const { sign, min, hypot, sin, max, random, abs, PI } = Math;
+const { sign, min, hypot, sin, max, random, abs } = Math;
 
 /** A feint is an emerge for its first second: to the reader, they are the same way in. */
 const family = (way: string) => (way === "feint" ? "emerge" : way);
@@ -155,6 +156,10 @@ export class Resident {
   lagV = 0;
   late = 0;
   gripV = 0;
+  zed?: Element;
+  dream?: Dream;
+  /** One dream is enough for one sleep. */
+  dreamt = false;
   petting = 0;
   folded = 0;
   pulls = 0;
@@ -175,6 +180,8 @@ export class Resident {
   /** Which way she is turned, as an angle: 0 is to the right, half a turn is to the left, and on the way she faces you. */
   phi = 0;
   phiV = 0;
+  /** The board's turntable: her heading, held there whatever she is doing. */
+  view?: number;
   was = { x: 0, y: 0 };
   /** Seconds since she began to sit down, lie down or get up, how much of her that moves, and whether it goes down. */
   since = 9;
@@ -378,8 +385,14 @@ export class Resident {
   }
   /** First the front half, then the back half. It takes as long as it takes. */
   bigStretch(then: () => void = () => decide(this.world, this)) {
-    this.do("stretch", 3.4, () => this.do("reach", 1.9, then));
+    const go = () => this.do("stretch", 3.4, () => this.do("reach", 1.9, then));
+    if (!this.asleep) return go();
+    // one eye. no. both of them, more or less. what day is it
+    this.groggy = this.marla ? 4 : 2.7;
+    this.do("loaf", this.groggy - 0.9, go);
   }
+  /** Not awake yet, for this much longer. */
+  groggy = 0;
   /** Whatever is in her mouth falls out. */
   letGo() {
     if (!this.cat.carrying) return;
@@ -419,13 +432,27 @@ export class Resident {
     this.struck -= dt;
     this.bite -= dt;
     this.spook -= dt;
-    if (this.act === "sleep" && (this.fizz -= dt) < 0) {
+    if ((this.act === "sleep" || this.act === "nap") && this.mode === "ground") {
+      if (!this.dreamt && !this.waits && this.visible && this.clock > 2.2 && this.cat.pose.open < 0.2) {
+        this.dreamt = true;
+        this.dream = dreamOf(this);
+      }
+    } else {
+      this.dreamt = false;
+      this.dream?.wake();
+    }
+    if (this.dream && !this.dream.update(dt)) this.dream = undefined;
+    if (this.act === "sleep" && !this.dream && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
       this.fizz = between(3.4, 5);
-      world.fx.snooze(
-        this.x + (this.cat.pose.headX * this.cat.facing + 10) * this.size,
-        this.y - 48 * this.size,
+      this.zed = world.fx.snooze(
+        this.x + (this.cat.pose.headX + 20) * this.cat.facing * this.size,
+        this.y - 52 * this.size,
         this.size,
       );
+    }
+    if (this.act !== "sleep") {
+      this.zed?.remove(); // nobody says that awake
+      this.zed = undefined;
     }
     if (this.watch) {
       this.watch.t -= dt;
@@ -478,6 +505,7 @@ export class Resident {
       } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive, or has stopped where she can
       if (!this.perch.isConnected || !l.width) rescue(this);
       else {
+        if (this.goal !== undefined && passBy(this)) return;
         if (this.goal !== undefined) {
           target = stride(this, this.cat.pose.lie > 0.08 || this.cat.pose.tuck > 0.4 ? 0 : dt);
           rate = this.brake
@@ -536,11 +564,13 @@ export class Resident {
           hurtle(this, dt, l.left);
           target = {
             ...gait(this.phase, 1),
-            blur: 1,
-            sx: 1.4,
-            sy: 0.8,
-            headX: 42,
-            headY: -47,
+            blur: 2,
+            sx: 1.15, // no more than this, or her head is a seal's
+            sy: 0.93,
+            headX: 40,
+            headY: -49,
+            earL: 1,
+            earR: 1,
             tail: 3.1,
             curl: -0.1,
             hook: 0,
@@ -610,8 +640,8 @@ export class Resident {
           pupil: 1,
           open: 1,
         };
-      /* CLAP */ if (!big && !(f.grab && f.t > 0.4) && f.grab !== 1)
-        lean =
+      /* CLAP */ if (!big && f.grab !== 1)
+        lean = (f.grab ? 1 - ease((f.t - 0.3) / 0.32) : 1) *
           (f.t < 0
             ? -0.12
             : clamp(
@@ -691,7 +721,8 @@ export class Resident {
   }
   /** Landed. Did you see that? */
   pose() {
-    this.squashV = -7;
+    this.squashV = -9;
+    this.world.fx.puff(this.x, this.y, this.size * 0.8); // and the dust comes up round her
     this.do("hero", 1.5, () => {
       this.smirk = 2.4;
       this.do("front", 2.2);
@@ -712,7 +743,7 @@ export class Resident {
       const to = choosePerch(world, this, this.other.perch, true);
       if (to) {
         place(this, to);
-        this.along = ledge(to).width * (this.marla ? 0.4 : 0.68);
+        this.along = freeSpot(this, to, ledge(to).width * (this.marla ? 0.4 : 0.68));
         this.do("loaf", 1e9);
       }
       return;
@@ -779,7 +810,7 @@ export class Resident {
     this.gone = 0;
     const tree = world.tree(),
       l = ledge(to);
-    const hides = kindOf(to) !== "text" || l.width <= 160 * this.size; // letters have gaps: nobody can hide behind them
+    const hides = kindOf(to) !== "branch" && kindOf(to) !== "text"; // letters have gaps: nobody can hide behind them
     const can = {
       peek:
         !!tree &&
@@ -791,7 +822,7 @@ export class Resident {
       climb: ["project", "text"].includes(kindOf(to)) && l.width > 160 * this.size,
       emerge: hides,
       feint: hides,
-      drop: level(to) - view.y < view.h * 0.5, // not all the way down the window
+      drop: level(to) - view.y < view.h * (small ? 0.3 : 0.5), // not all the way down the window
       bound: true,
     };
     const way = fresh(world, can, this.other.waits?.way);
@@ -813,7 +844,7 @@ export class Resident {
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */
-  aim = { x: 30, y: -40 };
+  aim: { x: number; y: number; far?: boolean } = { x: 30, y: -40 };
 
   punch = 0;
   starX = 0;
@@ -831,7 +862,6 @@ export class Resident {
       ? 15
       : 30;
   }
-  grasp: Cat["prop"] = "front";
   tick = 0;
   /** Her paws close on him exactly where he is. From there on he goes where they go. */
   seize(x: number, y: number, a: number) {
@@ -841,19 +871,14 @@ export class Resident {
     p.pY = (y - this.y) / this.size;
     p.pA = a * d;
     this.pace2.pX = this.pace2.pY = this.pace2.pA = 0;
-    this.grasp = "front";
   }
   /** Where he is in the document while she has him. */
   get hands() {
     const p = this.cat.pose,
       d = this.cat.facing,
       s = this.size;
-    if (p.lie < 0.5) return { x: this.x + p.pX * d * s, y: this.y + p.pY * s, a: p.pA * d };
-    return {
-      x: this.x - (p.pY + 36) * d * s,
-      y: this.y + (p.pX - p.hipR * 0.94) * s,
-      a: (p.pA + PI / 2) * d,
-    };
+    const [x, y] = p.lie > 0.02 ? this.cat.grip : [p.pX * d, p.pY];
+    return { x: this.x + x * s, y: this.y + y * s, a: p.pA * d };
   }
   /** It was there the whole time. It moves. It must be caught. */
   tailPlay() {

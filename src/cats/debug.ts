@@ -1,11 +1,11 @@
 /** What dev/board.html plays directly. The development build puts this on the window, next to `home`. */
-export { emerge, peek, place, scramble, walk } from "./moves/travel";
+export { emerge, leap, peek, place, scramble, walk } from "./moves/travel";
 export { fright, zoom } from "./moves/zoom";
 export { showTheWay } from "./play/cue";
 export { playTogether } from "./play/together";
 export { knock, playFishy, playPatter } from "./play/fishy";
 export { skid } from "./play/chase";
 export { glyphs, leanOn, putBack, roomBeside, tipOver } from "./play/letters";
-export { chaseAfter, feast, flyMark, pin } from "./play/fly";
+export { batAt, chaseAfter, feast, flyMark, pin } from "./play/fly";
 export { fireLaser, sweepAway } from "./play/laser";
-export { begin, decide, judge } from "./mind/decide";
+export { begin, decide, measure } from "./mind/decide";

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cat rig: every pose from every side</title>
+    <style>
+      body { margin: 0; background: #e8e4da; font: 12px system-ui, sans-serif; color: #26211d; }
+      #grid { display: grid; gap: 2px; padding: 6px; }
+      .h { font-weight: 700; text-align: center; align-self: end; }
+      .r { font-weight: 700; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+      canvas { background: #f1eee6; display: block; }
+    </style>
+  </head>
+  <body>
+    <a href="./" style="display: inline-block; padding: 8px 6px 0">All dev tools</a>
+    <div id="grid"></div>
+    <script type="module" src="./sheet.ts"></script>
+  </body>
+</html>

@@ -1,6 +1,7 @@
 /** The things on the page that cats stand on, and where they are. */
 import { slopes } from "../hill/slopes";
 import { view } from "../lib/view";
+import { inkOf } from "./ink";
 import { clamp } from "./motion";
 
 const { PI, max, abs, min, random } = Math;
@@ -31,7 +32,10 @@ export type Ledge = {
   at: number;
   inset: number;
   solid?: [number, number][];
+  /** How far below the ledge the top of the letters really is, every `EVERY` pixels. */
+  tops?: Float32Array;
 };
+const EVERY = 3;
 
 export let ledges = new WeakMap<HTMLElement, Ledge>();
 
@@ -80,16 +84,35 @@ export function ledge(el: HTMLElement): Ledge {
       width = max(...line.map((q) => q.right)) - left;
     }
   }
+  const inset = left - r.left,
+    solid: [number, number][] = [];
+  let tops: Float32Array | undefined;
+  if (standing) {
+    // the outline of the word from above: that is what she has under her paws
+    tops = new Float32Array(max(1, Math.ceil(width / EVERY))).fill(1e9);
+    const good = r.height * 0.2;
+    for (const g of standing) {
+      const x = g.offsetLeft - inset,
+        w = g.offsetWidth,
+        { tops: own } = inkOf(g);
+      for (let i = max(0, Math.ceil(x / EVERY)); i < tops.length && i * EVERY < x + w; i++)
+        tops[i] = min(tops[i], own[Math.floor(((i * EVERY - x) / w) * own.length)] * r.height - drop);
+    }
+    for (let i = 0; i < tops.length; i++)
+      if (tops[i] < good) {
+        const last = solid[solid.length - 1];
+        if (last && last[1] >= i * EVERY) last[1] += EVERY;
+        else solid.push([i * EVERY, (i + 1) * EVERY]);
+      }
+  }
   const l = {
     left: left + view.x,
     width,
     y: r.top + view.y + drop,
     at: now + random() * 120,
-    inset: left - r.left,
-    solid: standing?.map((g): [number, number] => [
-      g.offsetLeft - (left - r.left),
-      g.offsetLeft + g.offsetWidth - (left - r.left),
-    ]),
+    inset,
+    solid: standing && solid,
+    tops,
   };
   ledges.set(el, l);
   return l;
@@ -103,6 +126,12 @@ export function holds(el: HTMLElement, along: number, size: number) {
   const solid = ledge(el).solid,
     r = PAWS * size;
   return !solid || solid.some(([a, b]) => a < along + r && b > along - r);
+}
+
+/** How far below the ledge there is something to put a paw on, `along` it. Everything but a word is what it looks like. */
+export function under(el: HTMLElement, along: number) {
+  const { tops } = ledge(el);
+  return tops ? tops[clamp(Math.floor(along / EVERY), 0, tops.length - 1)] : 0;
 }
 
 /** The nearest place along it with a letter under her, if there is one. */
@@ -148,6 +177,9 @@ export const kindOf = (el: HTMLElement): Kind =>
         ? "project"
         : "ground");
 
+/** A drawn hill: solid earth below its grass, all the way down. */
+export const hill = (el: HTMLElement) => kindOf(el) === "ground" && slopes.has(el);
+
 /** How high a ledge is, halfway along if it is curved. */
 export const level = (el: HTMLElement) => {
   const l = ledge(el);
@@ -158,3 +190,40 @@ export const inView = (el: HTMLElement, head = 96) => {
   const y = level(el) - view.y;
   return y > head && y < view.h - 6;
 };
+
+/** The words just above a picture, as boxes in the window: whoever sits in front of them hides them. Measured, so it works off screen too. */
+function words(el: HTMLElement, size: number) {
+  const l = ledge(el),
+    r = document.createRange(),
+    out: DOMRect[] = [];
+  for (const t of document.querySelectorAll("p,h2,h3,li,figcaption,.cta")) {
+    if (el.contains(t)) continue;
+    r.selectNodeContents(t);
+    for (const b of r.getClientRects())
+      if (b.bottom + view.y > l.y - 150 * size && b.top + view.y < l.y) out.push(b);
+  }
+  return out;
+}
+
+/** The nearest place along a picture where she hides none of the words above it, if there is one. `taken`: the other one sits there. */
+export function clear(el: HTMLElement, along: number, size: number, taken = -1e9): number | undefined {
+  const k = kindOf(el);
+  if (k !== "project" && k !== "ground") return along;
+  const l = ledge(el),
+    x = l.left - view.x,
+    near =
+      k === "project"
+        ? words(el, size)
+        : [...document.querySelectorAll("#go,#post")]
+            .map((e) => e.getBoundingClientRect())
+            .filter((b) => {
+              const y = l.y + dip(el, b.left + b.width / 2 - x) - view.y;
+              return b.bottom > y - 200 * size && b.top < y + 20;
+            }), // not behind the signs
+    free = (a: number) =>
+      abs(a - taken) > 140 * size &&
+      !near.some((b) => b.left < x + a + 80 * size && b.right > x + a - 80 * size); // her and her tail
+  for (let d = 0; d < l.width; d += 30 * size)
+    for (const a of [along + d, along - d])
+      if (a > 30 * size && a < l.width - 30 * size && free(a)) return a;
+}

@@ -45,7 +45,19 @@ const review = () => ({
   },
 });
 
+/** /dev without the slash is the list of dev tools too, not a page of the site that does not exist. */
+const tools = () => ({
+  name: "dev-tools",
+  apply: "serve",
+  configureServer(server) {
+    server.middlewares.use((req, res, next) => {
+      if (req.url !== "/dev") return next();
+      res.writeHead(302, { location: "/dev/" }).end();
+    });
+  },
+});
+
 export default defineConfig({
-  plugins: [review()],
+  plugins: [review(), tools()],
   server: { watch: { ignored: ["**/public/demos/**", "**/.preview/**"] } },
 });

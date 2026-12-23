@@ -1,8 +1,8 @@
 /** Off the ground: leaping, falling, swinging on the star, and hanging from your hand. */
 import type { Resident } from "../resident";
-import { between, blend, clamp, ease, mix, toward } from "../motion";
+import { between, blend, clamp, ease, mix, spring, toward } from "../motion";
 import { view } from "../../lib/view";
-import { dip, holds, inView, kindOf, ledge, level } from "../ledges";
+import { clear, dip, holds, inView, kindOf, ledge, level } from "../ledges";
 import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
 import { refuge } from "../mind/places";
@@ -68,7 +68,7 @@ export function handed(resident: Resident, vx: number, vy: number): boolean {
     resident.errand = () => {
       resident.face(toy.x - resident.x);
       if (toy.mode !== "lie") resident.do("front", 2);
-      else if (resident.marla) grabFishy(world, resident, random() < 0.5 ? "hug" : "lift");
+      else if (resident.marla) grabFishy(world, resident, "hug");
       else playPatter(world, resident, 1);
     };
     return true;
@@ -164,7 +164,7 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
     };
   }
   if (f.t < 0) return poses.launch;
-  if (f.grab && f.t > 0.45) return { ...poses.hang, ...reachUp };
+  if (f.grab && f.t > 0.62) return { ...poses.hang, ...reachUp };
   const since = f.t * f.time,
     left = f.time - since,
     top = ease((f.t - 0.36) / 0.2) * ease((f.time - 0.4) / 0.15),
@@ -188,6 +188,9 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
   q.fnY = mix(q.fnY, gap, down);
   q.ffY = mix(q.ffY, gap - 4, down);
   resident.cat.level = f.t < 0.4 ? max(0, resident.cat.level - resident.tick * 9) : down;
+  if (f.grab === 2)
+    return { ...blend(q, { ...poses.hang, ...reachUp }, ease(f.t / 0.5)), back: 1, square: 1 }; // up from below the window she is already going away from you, arms first
+  if (f.grab) return blend(q, { ...poses.hang, ...reachUp }, ease((f.t - 0.3) / 0.32)); // she turns to the wall on the way up, arms first
   return q;
 }
 
@@ -252,10 +255,10 @@ export function hangFromHand(resident: Resident, dt: number): Shape {
     pull = clamp((v - resident.gripV) / max(dt, 0.004), -9000, 9000);
   resident.gripV = v;
   // The body is a pendulum, the legs are the next one, the tail is the last.
-  resident.swing += (pull / (150 * size) - resident.spin * 46 - resident.swing * 4.2) * dt;
-  resident.spin = clamp(resident.spin + resident.swing * dt, -1.05, 1.05);
-  resident.lagV += ((resident.spin - resident.lag) * 95 - resident.lagV * 7) * dt;
-  resident.lag += resident.lagV * dt;
+  const [spin, swing] = spring(resident.spin, resident.swing, pull / (6900 * size), 46, 4.2, dt);
+  resident.spin = clamp(spin, -1.05, 1.05);
+  resident.swing = swing;
+  [resident.lag, resident.lagV] = spring(resident.lag, resident.lagV, spin, 95, 7, dt);
   resident.late += (resident.lag - resident.late) * toward(dt, 5);
   const hind = clamp(resident.lag - resident.spin, -0.8, 0.8),
     tail = clamp(resident.late - resident.spin, -1, 1),
@@ -313,7 +316,7 @@ export function vine(resident: Resident, dt: number): Shape {
       on = resident.world.perches
         .filter((el) => kindOf(el) !== "cue" && ledge(el).width > 120 && inView(el))
         .sort((p, q) => abs(level(p) - resident.y - 80) - abs(level(q) - resident.y - 80))[0];
-    star.hit(d * 2.5);
+    star.hit(d * 1.4);
     resident.mode = "air";
     resident.face(d);
     if (on) {
@@ -322,7 +325,8 @@ export function vine(resident: Resident, dt: number): Shape {
         gap = 170 * resident.size;
       let x = resident.x + d * 210 * resident.size;
       if (abs(o.y - level(on)) < 90 * resident.size && abs(o.x - x) < gap) x = o.x - d * gap;
-      leap(resident, on, "hero", clamp(x - l.left, 50, l.width - 50), true, true, 1.35);
+      x = clamp(x - l.left, 50, l.width - 50);
+      leap(resident, on, "hero", clear(on, x, resident.size) ?? x, true, true, 1.35);
       resident.squashV = 2;
     } else rescue(resident);
     return poses.leap;
@@ -345,7 +349,8 @@ export function vine(resident: Resident, dt: number): Shape {
 
 export function land(resident: Resident, el: HTMLElement, along: number, then?: Act) {
   const force = clamp(abs(resident.vy) / 600, 0.4, 3.2) + (resident.zoomies > 0 ? 0.8 : 0),
-    d = sign(resident.vx);
+    d = sign(resident.vx),
+    pounced = resident.flight?.pounce;
   resident.mode = "ground";
   resident.perch = el;
   resident.along = along;
@@ -371,6 +376,7 @@ export function land(resident: Resident, el: HTMLElement, along: number, then?: 
   if (then === "hero" || (!resident.marla && !next && far > 300 && random() < 0.35))
     return resident.pose();
   if (then === "brawl") return fight(resident.world, resident);
+  if (pounced && next) return next(); // both paws on it, and it is under them
   if (then === "big")
     return resident.do("big", 3.6, () =>
       resident.do("shake", 0.9, () => resident.do("sit", 1.8, () => resident.do("groom", 4))),
