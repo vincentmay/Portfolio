@@ -6,14 +6,16 @@ import { gzipSync } from "node:zlib";
 const assets = await readdir("dist/assets");
 for (const [label, pattern, limit] of [
   ["client JavaScript", /^index-.*\.js$/, 120 * 1024],
+  // The drawing code the pages share with the scene. It loads with them.
+  ["shared", /^shared-.*\.js$/, 6 * 1024],
   ["styles", /^index-.*\.css$/, 9.5 * 1024],
   // The homepage scene and the cats load after first paint.
   ["scene", /^scene-.*\.js$/, 12 * 1024],
   ["cats", /^household-.*\.js$/, 114 * 1024],
   // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
   ["flock", /^flock-.*\.js$/, 16 * 1024],
-  // The pencil and the device checks they share; Rollup names the chunk after the second.
-  ["pencil", /^device-.*\.js$/, 3 * 1024],
+  // The pencil and the helpers those three share.
+  ["pencil", /^pencil-.*\.js$/, 3 * 1024],
 ]) {
   const files = assets.filter((name) => pattern.test(name));
   assert.equal(files.length, 1, `Expected one ${label} bundle`);
