@@ -3,7 +3,7 @@ import type { Bones, Leg } from "./bones";
 import type { Cat } from "./cat";
 import { patches } from "./patches";
 import { head } from "./skull";
-import { clamp01, mix } from "../motion";
+import { clamp01, mix } from "../../lib/maths";
 import { hangTie, putOn } from "./outfit";
 import { girth } from "./tail";
 import {
@@ -24,7 +24,7 @@ import {
 const { min, max, PI, sin } = Math;
 
 /** Where each part of her starts and ends in the clay. */
-export type Cuts = {
+type Cuts = {
   body: [number, number];
   near: [number, number];
   far: [number, number];

@@ -1,8 +1,9 @@
 import { words } from "../portfolio";
-import { Words } from "../hill/drawn";
-import { INDIGO, rough } from "../hill/sketch";
+import { Words } from "../drawing/Drawn";
+import { INDIGO } from "../drawing/colours";
+import type { Pt } from "../drawing/pencil";
+import { rough } from "../drawing/sketch";
 
-type Pt = [number, number];
 const t = words.team;
 
 /** Points along a cubic curve. */

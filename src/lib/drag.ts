@@ -1,4 +1,5 @@
-const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+import { clamp } from "./maths";
+
 type Hand = {
   start(): void;
   move?(vx: number, vy: number, e: PointerEvent): void;

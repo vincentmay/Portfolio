@@ -1,46 +1,23 @@
-/** One cat: everything she is, knows and has going on at the moment. How she moves is in `moves/`, what she decides in `mind/`. */
+/** One cat: everything she is, knows and has going on at the moment. What she does with a moment is in `moves/live.ts`, what she decides in `mind.ts`. */
 import { Cat, type Emote } from "./rig/cat";
-import { type Act, base, brisk, GRAB, heights, type Mode, occupied, ringing, thrill } from "./acts";
-import { type Pose, type PoseName, poses, rest, type Shape } from "./rig/poses";
+import { type Act, acts, type Mode } from "./acts/facts";
+import { type Pose, rest, type Shape } from "./rig/poses";
 import type { Household } from "./household";
 import type { Coat } from "./rig/look";
 import { view } from "../lib/view";
 import { drag } from "../lib/drag";
-import { handed, hangFromHand, land, plunge, release, rescue, soar, vine } from "./moves/air";
-import { calm, small } from "./device";
-import { type Dream, dreamOf } from "./dream";
-import { crooked, dip, foothold, holds, kindOf, ledge, level } from "./ledges";
-import { between, clamp, ease, toward, track } from "./motion";
-import { decide, settle } from "./mind/decide";
-import { rush } from "./play/laser";
-import { stride } from "./moves/stride";
-import { bump } from "./play/letters";
-import { hurtle } from "./moves/zoom";
-import { gait } from "./rig/gait";
-import { climbUp, cling, doze, drop, emerge, freeSpot, passBy, peek, place, scramble, stroll } from "./moves/travel";
-import { animate } from "./moves/animate";
-import { choosePerch, perchAhead } from "./mind/places";
+import { handed, release } from "./moves/air";
+import { small } from "../lib/device";
+import type { Dream } from "./effects/dream";
+import { dip, ledge } from "./page/ledges";
+import { between } from "../lib/maths";
+import { decide } from "./mind";
+import { live } from "./moves/live";
+import { scramble } from "./moves/travel";
 
 const { sign, min, hypot, sin, max, random, abs } = Math;
 
-/** A feint is an emerge for its first second: to the reader, they are the same way in. */
-const family = (way: string) => (way === "feint" ? "emerge" : way);
-
-/** The reader saw her turn up this way: the next one does it differently. */
-function arrived(world: Household, way: string) {
-  world.appeared = { at: performance.now(), kinds: [family(way), world.appeared.kinds[0] ?? ""] };
-}
-
-/** A way to turn up that neither of the last two arrivals the reader saw used, if there is one. */
-function fresh<K extends string>(world: Household, can: Record<K, boolean>, pending = "") {
-  const all = (Object.keys(can) as K[]).filter((k) => can[k]),
-    seen = [...world.appeared.kinds, family(pending)],
-    unused = all.filter((k) => !seen.includes(family(k))),
-    from = unused.length ? unused : all.filter((k) => family(k) !== seen[0] && family(k) !== seen[2]);
-  return from[Math.floor(random() * from.length)] ?? all[0];
-}
-
-export type Name = "Marla" | "Manuka";
+type Name = "Marla" | "Manuka";
 
 export const BOX = 340,
   OX = 170,
@@ -111,10 +88,10 @@ export class Resident {
   /** The letter she is working on. */
   target?: HTMLElement;
   diving = false;
-  private dashed = 0;
+  dashed = 0;
   purred = 0;
   ghosted = 0;
-  private fizz = 0;
+  fizz = 0;
   goal?: number;
   phase = 0;
   pace = 0;
@@ -166,7 +143,7 @@ export class Resident {
   blink = 2;
   shut = 0;
   slow = 0;
-  private gone = 0;
+  gone = 0;
   dpr = 1;
   frame = 1;
   high = 0;
@@ -212,7 +189,7 @@ export class Resident {
     coat: Coat,
     public size: number,
   ) {
-    this.cat = new Cat(coat, world.theme);
+    this.cat = new Cat(coat);
     this.canvas.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;will-change:transform`;
     this.handle.style.cssText = `position:absolute;left:0;top:0;border-radius:40%;pointer-events:auto;cursor:grab;touch-action:pan-y;will-change:transform;-webkit-tap-highlight-color:transparent;user-select:none`;
     this.handle.title = name;
@@ -279,6 +256,10 @@ export class Resident {
   get marla() {
     return this.name === "Marla";
   }
+  /** Everything that is true of what she is doing. */
+  get facts() {
+    return acts[this.act];
+  }
   get asleep() {
     return this.act === "sleep" || this.act === "drape" || this.act === "nap";
   }
@@ -291,7 +272,7 @@ export class Resident {
       this.goal !== undefined ||
       this.sink > 0 ||
       this.fond > 0 ||
-      occupied.has(this.act)
+      this.facts.busy
     );
   }
   get other() {
@@ -316,7 +297,7 @@ export class Resident {
     this.cat.emote = { kind, age: 0 };
   }
   /** No two of them alike: how fast she does it this time, the dice for it, and how she happens to hold herself. */
-  private tempo = 1;
+  tempo = 1;
   luck = 0;
   step = 0;
   gait = 1;
@@ -359,7 +340,8 @@ export class Resident {
     this.clock = 0;
     this.until = seconds;
     this.after = after;
-    this.energy = max(this.energy, thrill[act] ?? 0);
+    this.energy = max(this.energy, acts[act].thrill ?? 0);
+    this.world.wake();
     this.world.changed?.(this);
   }
   note(what: string) {
@@ -405,319 +387,9 @@ export class Resident {
     );
   }
 
+  /** One moment of her life. */
   update(dt: number) {
-    const { world } = this;
-    this.treads = false;
-    this.keen -= dt;
-    this.came -= dt;
-    this.tick = dt;
-    this.step =
-      dt *
-      this.tempo *
-      (this.act === "big" ? 1 : 1 + 0.13 * sin(this.cat.time * 1.1 + this.luck * 9));
-    this.clock += this.step;
-    this.landed += dt;
-    this.energy *= Math.exp(-dt / (this.act === "groom" || this.act === "loaf" ? 11 : 20));
-    this.cat.time += dt * (this.asleep ? 0.5 : 1);
-    if (this.cat.emote) {
-      this.cat.emote.age += dt;
-      if (this.cat.emote.age > (this.asleep ? 3 : 1.7)) this.cat.emote = undefined;
-    }
-    this.zoomies -= dt;
-    this.chatter -= dt;
-    this.eye -= dt;
-    this.dizzy -= dt;
-    this.clap -= dt;
-    this.aghast -= dt;
-    this.struck -= dt;
-    this.bite -= dt;
-    this.spook -= dt;
-    if ((this.act === "sleep" || this.act === "nap") && this.mode === "ground") {
-      if (!this.dreamt && !this.waits && this.visible && this.clock > 2.2 && this.cat.pose.open < 0.2) {
-        this.dreamt = true;
-        this.dream = dreamOf(this);
-      }
-    } else {
-      this.dreamt = false;
-      this.dream?.wake();
-    }
-    if (this.dream && !this.dream.update(dt)) this.dream = undefined;
-    if (this.act === "sleep" && !this.dream && this.cat.pose.open < 0.2 && (this.fizz -= dt) < 0) {
-      this.fizz = between(3.4, 5);
-      this.zed = world.fx.snooze(
-        this.x + (this.cat.pose.headX + 20) * this.cat.facing * this.size,
-        this.y - 52 * this.size,
-        this.size,
-      );
-    }
-    if (this.act !== "sleep") {
-      this.zed?.remove(); // nobody says that awake
-      this.zed = undefined;
-    }
-    if (this.watch) {
-      this.watch.t -= dt;
-      if (this.watch.t < 0) this.watch = undefined;
-    }
-    if (this.act === "buzzed" && ringing(this.clock) && (this.fizz -= dt) < 0) {
-      this.fizz = between(0.2, 0.3);
-      world.fx.bzz(this.x - this.cat.facing * 4 * this.size, this.y - 26 * this.size, this.size);
-    }
-    if (
-      this.zoomies > 0 &&
-      this.act === "run" &&
-      this.goal !== undefined &&
-      this.perch &&
-      world.hunt?.c !== this
-    )
-      rush(world, this, this.x - this.vx * dt);
-    if (
-      this.zoomies > 0 &&
-      this.act === "run" &&
-      this.goal !== undefined &&
-      (this.dashed -= dt) < 0
-    ) {
-      this.dashed = 0.06;
-      world.fx.dash(
-        this.x - this.cat.facing * 34 * this.size,
-        this.y - 34 * this.size,
-        this.cat.facing,
-        this.size,
-      );
-    }
-    const drawn = (): Shape =>
-      poses[this.act in base ? base[this.act as keyof typeof base] : (this.act as PoseName)];
-    let target = drawn(),
-      rate = 11,
-      lean = 0;
-    if (this.mode === "ground" && this.perch) {
-      const l = ledge(this.perch);
-      const w = this.waits,
-        s = this.y - view.y,
-        there = (s > 70 && s < view.h - 130 * this.size) || (this.visible && world.scrolled > 0.8);
-      if (w && this.act !== w.act) this.waits = undefined;
-      else if (w && there) {
-        this.waits = undefined;
-        if (w.way) arrived(world, w.way);
-        if (w.then) {
-          this.after = w.then;
-          this.until = 0;
-        }
-      } else if (w) this.clock = min(this.clock, w.hold); // the reader has to be there to see her arrive, or has stopped where she can
-      if (!this.perch.isConnected || !l.width) rescue(this);
-      else {
-        if (this.goal !== undefined && passBy(this)) return;
-        if (this.goal !== undefined) {
-          target = stride(this, this.cat.pose.lie > 0.08 || this.cat.pose.tuck > 0.4 ? 0 : dt);
-          rate = this.brake
-            ? 15
-            : this.act === "run"
-              ? min(70, 12 + this.clock * 110)
-              : min(36, 8 + this.clock * 40);
-        }
-        if (abs(this.glide) > 20) {
-          this.along += this.glide * dt;
-          this.glide *= Math.exp(-dt * 6);
-          if (abs(this.glide) > 160 * this.size && (this.slid -= dt) < 0) {
-            this.slid = 0.07;
-            world.fx.puff(
-              this.x + sign(this.glide) * 16 * this.size,
-              this.y,
-              this.size * 0.7,
-              -sign(this.glide),
-            );
-          }
-        } else this.glide = 0;
-        if (this.act === "emerge") {
-          const t = this.clock;
-          this.sink = track(
-            t,
-            0,
-            1,
-            0.26,
-            0.46,
-            0.4,
-            0.51,
-            1.08,
-            0.51,
-            1.22,
-            0.66,
-            1.48,
-            0.29,
-            1.64,
-            0.36,
-            1.86,
-            0,
-          );
-          if (this.feint && t > 0.8) {
-            this.sink = max(this.sink, ease((t - 0.8) / 0.25));
-            if (t > 1.1) {
-              this.feint = false;
-              this.clock = -between(0.7, 1.3);
-            }
-          } // nobody there. back down. wait. and then properly
-          if (t > 1.86 && t - this.step <= 1.86) {
-            this.squashV = -5;
-            bump(world, this.perch, this.x, 0.5, 0, this);
-          } // a look, a run-up, two elbows, a leg, and over
-        } else this.sink = this.act === "duck" ? ease(this.clock / 0.42) : 0;
-        if (this.bolt) {
-          hurtle(this, dt, l.left);
-          target = {
-            ...gait(this.phase, 1),
-            blur: 2,
-            sx: 1.15, // no more than this, or her head is a seal's
-            sy: 0.93,
-            headX: 40,
-            headY: -49,
-            earL: 1,
-            earR: 1,
-            tail: 3.1,
-            curl: -0.1,
-            hook: 0,
-            wave: 0.7,
-            lock: 1,
-          };
-          rate = 60;
-        } else if (!this.low && !this.loose)
-          this.along += clamp(
-            clamp(this.along, 12, max(12, l.width - 12)) - this.along,
-            -1100 * dt,
-            1100 * dt,
-          );
-        const was = this.x;
-        this.x = l.left + this.along;
-        this.vx = (this.x - was) / max(dt, 0.001);
-        this.y = l.y + this.low + dip(this.perch, clamp(this.along, 0, l.width));
-        if (!this.bolt) this.follow(dt);
-      }
-      if (this.clock > this.until && this.mode === "ground") {
-        const next = this.after;
-        this.after = undefined;
-        if (next) next();
-        else if (calm.matches) this.do("loaf", 1e9);
-        else decide(world, this);
-        target = drawn();
-        rate = 11;
-        this.treads = false;
-      } // what comes next starts now, not with one more picture of what is over
-    } else if (this.mode === "air" && this.flight) {
-      const f = this.flight,
-        l = ledge(f.to);
-      if (!f.low && !holds(f.to, f.along, this.size))
-        f.along = foothold(f.to, f.along, this.size) ?? f.along; // no letter there: the next one along
-      f.t += dt / f.time;
-      const aim = l.left + f.along,
-        before = f.t - dt / f.time;
-      if (before > 0 && f.aim !== undefined && abs(aim - f.aim) > 3) {
-        if (before < 0.75) f.x = (this.x - aim * before) / (1 - before);
-        else
-          Object.assign(f, { x: this.x, y: this.y, lift: 26 * this.size, time: 0.3, t: dt / 0.3 });
-      }
-      f.aim = aim; // the letter she was aiming for fell over: from here on she flies somewhere else, with a small hop if need be
-      if (before < 0 && f.t >= 0) this.squashV = f.then === "big" ? 7 : 2 + min(4, f.far / 90);
-      const s = clamp(f.t, 0, 1);
-      const y =
-          f.y +
-          (l.y + (f.low ?? 0) + dip(f.to, clamp(f.along, 0, l.width)) - f.y) * s -
-          4 * f.lift * s * (1 - s),
-        x = f.x + (l.left + f.along - f.x) * s,
-        big = f.then === "big";
-      this.vx = (x - this.x) / max(dt, 0.001);
-      this.vy = (y - this.y) / max(dt, 0.001);
-      this.x = x;
-      this.y = y;
-      target = soar(this, f);
-      if (f.grab === 1) this.spin = 0;
-      rate = f.t < 0 ? (this.marla ? 22 : 30) : 20;
-      if (this.clap > 0)
-        target = {
-          ...target,
-          fnX: 26,
-          fnY: -66,
-          ffX: 29,
-          ffY: -63,
-          wrist: -0.5,
-          pupil: 1,
-          open: 1,
-        };
-      /* CLAP */ if (!big && f.grab !== 1)
-        lean = (f.grab ? 1 - ease((f.t - 0.3) / 0.32) : 1) *
-          (f.t < 0
-            ? -0.12
-            : clamp(
-                Math.atan2(this.vy, max(abs(this.vx), 230 * this.size)) * 0.6,
-                -0.72,
-                f.pounce ? 0.62 : 0.46,
-              )) * this.cat.facing; // nose along the curve
-      if (this.prize && !this.cat.carrying && s > 0.5) {
-        world.toy.mode = "mouth";
-        this.cat.carrying = true;
-        world.slam(this, 160);
-      }
-      if (s >= 1 && !f.short) {
-        land(this, f.to, f.along, f.then);
-        this.low = f.low ?? 0;
-      } else if (s >= 1) {
-        // not quite
-        this.mode = "ground";
-        this.perch = f.to;
-        this.along = f.along;
-        this.flight = undefined;
-        if (f.grab) {
-          for (const k of heights) this.cat.pose[k] += GRAB;
-          this.y -= f.low ?? 0;
-          this.was.y = this.y;
-          this.frame = 1;
-        }
-        bump(world, f.to, this.x, 0.5, 0, this); // the very same picture, measured from the edge
-        const next = this.errand ?? (() => this.do("front", 1.6));
-        this.errand = undefined;
-        climbUp(this, next);
-      }
-    } else if (this.mode === "held") target = hangFromHand(this, dt);
-    else if (this.mode === "swing") target = vine(this, dt);
-    else if (this.mode === "drop") {
-      plunge(this, dt);
-      const k = this.clock * 21,
-        w = this.marla ? 4 : 7;
-      target = {
-        ...poses.fall,
-        fnX: 27 + sin(k) * w,
-        ffX: 34 - sin(k) * w,
-        fnY: -5 + Math.cos(k) * w,
-        ffY: -9 - Math.cos(k) * w,
-        hnY: -20 + sin(k + 1) * w,
-        hfY: -15 - sin(k + 1) * w,
-        wide: 0.5,
-      };
-      rate = 18;
-      if (!this.diving) lean = 0.16 * this.cat.facing;
-    } // running on nothing
-    else this.follow(dt);
-    // On a slope she leans with it, from the feet, so both paws and the tail stay on the branch
-    const on = this.mode === "ground" && this.perch && !this.sink ? this.perch : undefined,
-      slope = on ? Math.atan2(dip(on, this.along + 8) - dip(on, this.along - 8), 16) : 0;
-    const sitting = [
-      "sit",
-      "front",
-      "loaf",
-      "groom",
-      "wash",
-      "peer",
-      "insist",
-      "bat",
-      "yawn",
-      "knead",
-      "tail",
-      "hero",
-      "push",
-    ].includes(this.act)
-      ? 0.45
-      : 0.9; // sitting, she keeps her head level
-    this.cat.tilt +=
-      (clamp(slope * sitting, -0.42, 0.42) - this.cat.tilt) *
-      toward(dt, on && !crooked.has(on) && !this.moving ? 5 : 14);
-    animate(this, target, rate, dt, lean);
+    live(this, dt);
   }
   /** Landed. Did you see that? */
   pose() {
@@ -728,114 +400,6 @@ export class Resident {
       this.do("front", 2.2);
     });
   }
-  /** Keep up with the reader: be on the next ledge before they are, or climb up where they stopped. */
-  private follow(dt: number) {
-    if (this.fetching) return;
-    if (this.visible) {
-      this.gone = 0;
-      return;
-    }
-    this.gone += dt;
-    if (this.gone < (this.marla ? 0.25 : 0.4)) return;
-    const { world } = this,
-      { toy } = world;
-    if (calm.matches) {
-      const to = choosePerch(world, this, this.other.perch, true);
-      if (to) {
-        place(this, to);
-        this.along = freeSpot(this, to, ledge(to).width * (this.marla ? 0.4 : 0.68));
-        this.do("loaf", 1e9);
-      }
-      return;
-    }
-    const bring = () => {
-      if (
-        this.marla &&
-        !this.cat.carrying &&
-        toy.reachable &&
-        !toy.visible &&
-        (toy.mode === "away" || random() < 0.35)
-      ) {
-        toy.mode = "mouth";
-        this.cat.carrying = true;
-      }
-    }; // she went back for him
-    if (world.scrolled < 1.3) {
-      const s = this.y - view.y;
-      if (
-        this.mode !== "away" &&
-        (world.heading > 0 ? s > view.h && s < view.h * 2.1 : s < 0 && s > -view.h * 1.1)
-      )
-        return; // already waiting there
-      const to = perchAhead(world, this);
-      if (!to) return;
-      bring();
-      const width = ledge(to).width / this.size,
-        kind = kindOf(to),
-        down = world.heading > 0,
-        free = !this.cat.carrying,
-        hides = kind !== "text" || width <= 160,
-        roomy = ["project", "ground"].includes(kind),
-        can = {
-          cling: down && free && width > 160 && ["project", "text"].includes(kind),
-          drop: !down,
-          emerge: hides,
-          feint: hides,
-          doze: free && roomy,
-          stroll: roomy && width > 360 && this.other.perch !== to,
-          settle: true,
-        }, // from below scrolling down, from above scrolling up: always from where the reader is going
-        way = fresh(world, can, this.other.waits?.way);
-      if (way === "cling") cling(this, to);
-      else if (way === "drop") drop(this, to);
-      else if (way === "doze") doze(this, to);
-      else if (way === "stroll") stroll(this, to);
-      else if (way === "settle") {
-        place(this, to);
-        settle(this);
-      } else {
-        emerge(this, to);
-        this.feint = way === "feint";
-        this.waits = { act: "emerge", hold: 0 };
-      }
-      if (this.waits) this.waits.way = way; // it only counts once somebody sees it
-      else arrived(world, way);
-      return;
-    }
-    if (this.gone < (this.marla ? 1 : 1.8)) return;
-    if (performance.now() - world.appeared.at < between(900, 1600)) return; // never both at once
-    const to = choosePerch(world, this, undefined, true);
-    if (!to) return;
-    bring();
-    this.gone = 0;
-    const tree = world.tree(),
-      l = ledge(to);
-    const hides = kindOf(to) !== "branch" && kindOf(to) !== "text"; // letters have gaps: nobody can hide behind them
-    const can = {
-      peek:
-        !!tree &&
-        kindOf(to) === "ground" &&
-        abs(level(to) - tree.y) < 80 &&
-        tree.x > l.left + 200 &&
-        tree.x < l.left + l.width - 200 &&
-        abs(this.other.x - tree.x) > 230 * this.size,
-      climb: ["project", "text"].includes(kindOf(to)) && l.width > 160 * this.size,
-      emerge: hides,
-      feint: hides,
-      drop: level(to) - view.y < view.h * (small ? 0.3 : 0.5), // not all the way down the window
-      bound: true,
-    };
-    const way = fresh(world, can, this.other.waits?.way);
-    arrived(world, way);
-    if (way === "peek") peek(this, to, this.other.x > tree!.x ? -1 : 1);
-    else if (way === "climb") scramble(this, to);
-    else if (way === "drop" || way === "bound") drop(this, to, way === "bound");
-    else {
-      emerge(this, to);
-      this.feint = way === "feint";
-    }
-  }
-
   /** Out of the water, whose surface is at `surface`, onto her ledge just above it: paws on the edge, a lot of kicking, and over. */
   haulOut(surface: number, then?: () => void) {
     if (!this.perch) return;
@@ -858,7 +422,7 @@ export class Resident {
       this.petting > 0 ||
       abs(this.squash) > 0.004 ||
       this.since < 1.4 ||
-      brisk.has(this.act)
+      this.facts.brisk
       ? 15
       : 30;
   }

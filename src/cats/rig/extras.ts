@@ -1,7 +1,7 @@
 /** A fight in a cloud, and the little signs over her head. */
 import type { Cat } from "./cat";
-import { box, Pencil, poly, type Pt } from "./pencil";
-import { fish, FISH } from "../fishy";
+import { box, Pencil, poly, type Pt } from "../../drawing/pencil";
+import { fish, FISH } from "./fishy";
 import { rest } from "./poses";
 
 const { min, sin, abs, PI, cos } = Math;

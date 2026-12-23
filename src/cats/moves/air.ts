@@ -1,17 +1,17 @@
 /** Off the ground: leaping, falling, swinging on the star, and hanging from your hand. */
 import type { Resident } from "../resident";
-import { between, blend, clamp, ease, mix, spring, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../../lib/maths";
 import { view } from "../../lib/view";
-import { clear, dip, holds, inView, kindOf, ledge, level } from "../ledges";
+import { clear, dip, holds, inView, kindOf, ledge, level } from "../page/ledges";
 import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
-import { refuge } from "../mind/places";
-import { poses, type Shape } from "../rig/poses";
-import { type Act, GRAB, reachUp } from "../acts";
+import { refuge } from "../page/places";
+import { blendPoses, GRAB, poses, reachUp, type Shape } from "../rig/poses";
+import type { Act } from "../acts/facts";
 import { GRIP, RIDE } from "../rig/gait";
 import { bump } from "../play/letters";
 import { fight } from "../play/together";
-import { decide } from "../mind/decide";
+import { decide } from "../mind";
 
 const { min, hypot, max, random, sign, sin, abs } = Math;
 
@@ -171,9 +171,9 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
     down = ease((0.2 - left) / 0.13),
     l = ledge(f.to),
     gap = clamp((l.y + (f.low ?? 0) + dip(f.to, f.along) - resident.y) / resident.size, 0, 13);
-  const q = blend(
-    blend(
-      blend(poses.tucked, poses.leap, clamp(0.45 + f.far / 420, 0, 1)),
+  const q = blendPoses(
+    blendPoses(
+      blendPoses(poses.tucked, poses.leap, clamp(0.45 + f.far / 420, 0, 1)),
       poses.tucked,
       top * (f.pounce ? 1 : resident.marla ? 0.5 : 0.75),
     ),
@@ -189,8 +189,8 @@ export function soar(resident: Resident, f: NonNullable<Resident["flight"]>): Sh
   q.ffY = mix(q.ffY, gap - 4, down);
   resident.cat.level = f.t < 0.4 ? max(0, resident.cat.level - resident.tick * 9) : down;
   if (f.grab === 2)
-    return { ...blend(q, { ...poses.hang, ...reachUp }, ease(f.t / 0.5)), back: 1, square: 1 }; // up from below the window she is already going away from you, arms first
-  if (f.grab) return blend(q, { ...poses.hang, ...reachUp }, ease((f.t - 0.3) / 0.32)); // she turns to the wall on the way up, arms first
+    return { ...blendPoses(q, { ...poses.hang, ...reachUp }, ease(f.t / 0.5)), back: 1, square: 1 }; // up from below the window she is already going away from you, arms first
+  if (f.grab) return blendPoses(q, { ...poses.hang, ...reachUp }, ease((f.t - 0.3) / 0.32)); // she turns to the wall on the way up, arms first
   return q;
 }
 
@@ -298,7 +298,7 @@ export function vine(resident: Resident, dt: number): Shape {
   const a = star.angle;
   if (u < 1)
     return {
-      ...blend(poses.launch, poses.swing, ease((u - 0.35) / 0.5)),
+      ...blendPoses(poses.launch, poses.swing, ease((u - 0.35) / 0.5)),
       fnX: 34 - 12 * k,
       fnY: -72 + 22 * k,
       ffX: 37 - 15 * k,

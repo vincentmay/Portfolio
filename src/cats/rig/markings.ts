@@ -5,7 +5,7 @@
  * it is the angle to her left and up. Her fur is then painted hair by hair: every hair asks here
  * what colour it is, so an edge between two colours is as ragged as real fur.
  */
-import { clamp01 } from "../motion";
+import { clamp01 } from "../../lib/maths";
 import type { Ink } from "./look";
 
 const { hypot, abs, floor, max, min, sin, cos, atan2, PI } = Math;
@@ -35,7 +35,7 @@ const hash = (x: number, y: number, z: number) => {
   return v - floor(v);
 };
 /** Soft noise from -1 to 1. */
-export function noise(x: number, y: number, z = 0) {
+function noise(x: number, y: number, z = 0) {
   const [i, j, k] = [floor(x), floor(y), floor(z)],
     s = (v: number) => v * v * (3 - 2 * v),
     [u, v, w] = [s(x - i), s(y - j), s(z - k)],

@@ -1,5 +1,6 @@
 /** Colours, and how the two of them are built. */
-import type { Pt } from "./pencil";
+import { INDIGO, INK, PAPER } from "../../drawing/colours";
+import type { Pt } from "../../drawing/pencil";
 
 export type Coat = "calico" | "tabby";
 
@@ -8,12 +9,8 @@ export type Theme = { paper: string; lead: string; ginger: string; blush: string
 /** What comes out of her eyes, very rarely. */
 export const LASER = "#e2563c";
 
-export const theme: Theme = {
-  paper: "#f1eee6",
-  lead: "#26211d",
-  ginger: "#dc9a5f",
-  blush: "#e59a8c",
-};
+/** What they are drawn with: the same three colours as the page, and a blush. */
+export const theme: Theme = { paper: PAPER, lead: INK, ginger: INDIGO, blush: "#e59a8c" };
 
 /** Their real colours, taken from photos and calmed down a little. */
 export type Ink = Record<

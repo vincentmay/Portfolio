@@ -7,7 +7,8 @@
 import { ready, Household } from "../src/cats/household";
 import * as cats from "../src/cats/debug";
 import type { Resident } from "../src/cats/resident";
-import type { Act } from "../src/cats/acts";
+import type { Act } from "../src/cats/acts/facts";
+import { PAPER } from "../src/drawing/colours";
 import { look } from "../src/lib/view";
 
 type Play = (home: Household, cat: Resident, done: () => void, picture: Picture) => void;
@@ -412,7 +413,7 @@ class Picture {
     c.beginPath();
     c.rect(0, 0, w, h);
     c.clip();
-    c.fillStyle = "#e7e5dc";
+    c.fillStyle = PAPER;
     c.fillRect(0, 0, w, h);
     c.scale(k, k);
     c.fillStyle = "#b9b4a4";

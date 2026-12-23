@@ -1,14 +1,14 @@
 /** What the two of them do with each other. */
 import type { Household } from "../household";
-import { calm } from "../device";
-import { ledge } from "../ledges";
+import { calm } from "../../lib/device";
+import { ledge } from "../page/ledges";
 import { goTo, leap, walk } from "../moves/travel";
 import { view } from "../../lib/view";
-import { between, clamp } from "../motion";
+import { between, clamp } from "../../lib/maths";
 import type { Resident } from "../resident";
 import { knock, putDown, takeFishy } from "./fishy";
-import { nearestPerch } from "../mind/places";
-import { decide } from "../mind/decide";
+import { nearestPerch } from "../page/places";
+import { decide } from "../mind";
 import { fright } from "../moves/zoom";
 import { chase, zoomies } from "./chase";
 
@@ -62,7 +62,7 @@ export function startDuel(home: Household): boolean {
     },
     on,
   );
-  if (go) home.calmFor(between(30, 44));
+  if (go) home.plans.calmFor(between(30, 44));
   return go;
 }
 
@@ -219,11 +219,11 @@ export function duet(home: Household) {
     knock: fishy ? 3 : 0,
     gift: fishy ? 3 : 0,
   } as Record<string, number>;
-  all[home.last] = 0;
+  all[home.lastDuet] = 0;
   let roll = random() * Object.values(all).reduce((a, b) => a + b);
   const pick = Object.keys(all).find((k) => (roll -= all[k]) < 0) ?? "boop";
   const done = playTogether(home, pick);
-  if (done) home.last = pick;
+  if (done) home.lastDuet = pick;
   return done;
 }
 

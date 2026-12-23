@@ -57,7 +57,25 @@ const tools = () => ({
   },
 });
 
+/**
+ * What more than one bundle needs, under names of its own, so that moving a file never renames a bundle:
+ * scripts/performance-check.mjs looks for them. The rest is split where the code says `import()`.
+ */
+const shared = [
+  // the pages and the scene: this one is there from the start
+  ["shared", /\/src\/(cats\/mount|drawing\/(alphabet|colours|paper|sketch)|lib\/random)\.ts$|vite\/preload-helper/],
+  // the scene, the birds and the cats, after first paint
+  ["pencil", /\/src\/(drawing\/pencil|lib\/(device|drag|maths|pace|slopes|view))\.ts$/],
+];
+
 export default defineConfig({
   plugins: [review(), tools()],
+  build: {
+    rollupOptions: {
+      output: { manualChunks: (id) => shared.find(([, files]) => files.test(id))?.[0] },
+      // the router marks its files for server components, which this site does not have
+      onwarn: (warning, warn) => warning.code === "MODULE_LEVEL_DIRECTIVE" || warn(warning),
+    },
+  },
   server: { watch: { ignored: ["**/public/demos/**", "**/.preview/**"] } },
 });

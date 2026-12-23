@@ -4,6 +4,7 @@
  * seen past the edge of the real one: it is there where a limb stands clear of her and runs out by
  * itself where the limb grows into her. One small WebGL canvas for all cats, copied onto theirs.
  */
+import { channels } from "../../drawing/colours";
 import type { hand } from "./look";
 import { SHEET } from "./patches";
 import { type Clay, STRIDE, type V3 } from "./solid";
@@ -43,11 +44,10 @@ float d=S.a*(1.-smoothstep(.2,.34,l));
 float a=C.a*(C.a<.9?smoothstep(.1,.75,sin(g.y*.36)):min(1.,.9+.1*sin(g.y)*K.w));
 a*=mix(1.,smoothstep(0.,1.,g.z),S.a);o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 
-export type RGB = [number, number, number];
+type RGB = [number, number, number];
 
 /** #rrggbb as three numbers from 0 to 1. */
-export const rgb = (hex: string): RGB =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
+export const rgb = (hex: string) => channels(hex).map((v) => v / 255) as RGB;
 
 /** Some corners of the clay, one after another. */
 export type Cut = readonly [from: number, to: number];
@@ -212,10 +212,9 @@ class Stage {
       h = Math.min(ctx.canvas.height, Math.ceil(y1 + edge)) - y0;
     if (w < 1 || h < 1) return;
     const { canvas, at } = this;
-    if (canvas.width < w || canvas.height < h) {
-      canvas.width = Math.max(canvas.width, w);
-      canvas.height = Math.max(canvas.height, h);
-    }
+    // a new size is new memory on the graphics card, and the page waits for it: it grows in steps, not with every hair
+    if (canvas.width < w) canvas.width = roomy(w);
+    if (canvas.height < h) canvas.height = roomy(h);
     const bottom = canvas.height - h;
     gl.viewport(0, bottom, w, h);
     gl.scissor(0, bottom, w, h);
@@ -283,6 +282,8 @@ class Stage {
     ctx.restore();
   }
 }
+
+const roomy = (pixels: number) => Math.ceil(pixels / 64) * 64;
 
 /** What the stencil knows about a place: whether she may be drawn there, and whether there is fur. */
 const FREE = 2,

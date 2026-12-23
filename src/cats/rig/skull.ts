@@ -5,9 +5,9 @@
  */
 import type { Cat } from "./cat";
 import { patches } from "./patches";
-import type { Pt } from "./pencil";
+import type { Pt } from "../../drawing/pencil";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
-import { clamp01, mix, rad } from "../motion";
+import { clamp01, mix, rad } from "../../lib/maths";
 
 const { sin, cos, PI, acos, hypot, exp, max, min, abs, floor } = Math;
 
@@ -16,7 +16,7 @@ const RIM = 1.66,
   EDGE = 0.985;
 
 /** A direction out of her head: right on the paper, up, and out of her face. Where that is on the patch for her face, or for the back of her head. */
-export function onDisc([x, y, z]: V3, back: boolean): Pt {
+function onDisc([x, y, z]: V3, back: boolean): Pt {
   const a = acos(max(-1, min(1, back ? -z : z))),
     l = hypot(x, y) || 1,
     r = (a / RIM) * 0.5 * EDGE;

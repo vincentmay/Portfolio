@@ -8,9 +8,9 @@
  */
 import { hackles } from "./hackles";
 import { type Pose, poses, rest, type Shape } from "./poses";
-import { Pencil, type Pt } from "./pencil";
+import { Pencil, type Pt } from "../../drawing/pencil";
 import { builds, type Coat, hand, inks, theme, type Theme } from "./look";
-import { clamp01, ease, mix } from "../motion";
+import { clamp01, ease, mix, wrapAngle } from "../../lib/maths";
 import { GRIP, RIDE } from "./gait";
 import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
@@ -20,7 +20,7 @@ import type { Strand } from "./outfit";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
 import { blend, Clay, type V3 } from "./solid";
-import { FISH, soft } from "../fishy";
+import { FISH, soft } from "./fishy";
 import { plush } from "./plush";
 import { drawBubble, paw, wheels } from "./extras";
 import { drawFace, drawTongue } from "./head";
@@ -92,6 +92,7 @@ export class Cat {
   tie?: Strand;
   constructor(
     readonly coat: Coat,
+    /** Impact frames draw her in other colours. */
     public look: Theme = theme,
   ) {}
   set(shape: Shape) {
@@ -480,8 +481,8 @@ export class Cat {
       ahead = turned + 0.42 * bend,
       want = Math.atan2(cos(ahead), sin(ahead)),
       from = p.yaw * dir,
-      looks = from + Math.atan2(sin(want - from), cos(want - from)) * ease(bend * 2.2);
-    p.yaw = Math.atan2(sin(looks), cos(looks)) * dir;
+      looks = from + wrapAngle(want - from) * ease(bend * 2.2);
+    p.yaw = wrapAngle(looks) * dir;
     this.round = true;
     bones.head = warp([p.headX, p.headY, dir * bend * 5]);
     return { warp, tail, above, down: -bend * 12 * sin(above) };

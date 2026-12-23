@@ -4,8 +4,8 @@
  * squeezed, and hangs down on either side of whatever holds him. His own units are hundredths of
  * him, as in fishy.ts.
  */
-import { BLUE, FISH, GOLD, GREEN, soft } from "../fishy";
-import type { Pt } from "./pencil";
+import { BLUE, FISH, GOLD, GREEN, soft } from "./fishy";
+import type { Pt } from "../../drawing/pencil";
 import { felt } from "./patches";
 import { add, type Clay, cross, type Patch, sub, unit, type V3 } from "./solid";
 
@@ -65,7 +65,7 @@ const BODY: Patch = [felt[0], felt[1], felt[2] * 0.8, felt[3]];
 /** Along it is from the middle outwards, across it is all the way round. */
 const cell = (is: Is): Patch => [felt[0] + felt[2] * (0.81 + is * 0.05), felt[1], felt[2] * 0.03, felt[3]];
 
-export type Felt = {
+type Felt = {
   at: V3;
   /** Towards his nose, and up out of his back. */
   along: V3;

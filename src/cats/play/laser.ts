@@ -1,25 +1,40 @@
 /** Manuka missed the fly. Her eyes start to glow. */
 import type { Household } from "../household";
+import type { Fx } from "../effects/fx";
 import type { Resident } from "../resident";
-import { calm } from "../device";
+import { calm } from "../../lib/device";
 import { view } from "../../lib/view";
-import { crook, full, glyphs, hitGlyph, reshape, topple } from "./letters";
-import { between, ease } from "../motion";
+import { crook, full, glyphs, hitGlyph, reshape, restore, topple } from "./letters";
+import { between, ease } from "../../lib/maths";
 import { fright } from "../moves/zoom";
-import { footing } from "../mind/decide";
-import { kindOf, ledge, spot } from "../ledges";
-import { clawMarks } from "./star";
+import { footing } from "../mind";
+import { kindOf, ledge, spot } from "../page/ledges";
 
 const { random, max, min, abs, sign, sin, hypot } = Math;
 
 /** Something a laser can knock over, where it is in the document. */
-export type Target = {
+type Target = {
   l: number;
   t: number;
   r: number;
   b: number;
   hit: (d: number) => void;
   done?: boolean;
+};
+
+/** A laser, once in a while, when the fly got away once too often. `cats.fireLaser(home, cat)` in the dev console. */
+export type Zap = {
+  c: Resident;
+  t: number;
+  glare: number;
+  firing: boolean;
+  /** How much of it is coming out, 0 to 1. */
+  power: number;
+  beams?: ReturnType<Fx["beams"]>;
+  tick: number;
+  boomed: boolean;
+  hit: Set<object>;
+  things: Target[];
 };
 
 /** She missed. She stands very still. Something starts to glow. */
@@ -34,7 +49,7 @@ export function fireLaser(home: Household, c: Resident): boolean {
   home.hunt = undefined;
   home.hunted = 30;
   home.zapped = performance.now() + 150000;
-  home.calmFor(30);
+  home.plans.calmFor(30);
   c.goal = c.errand = c.target = undefined;
   c.zoomies = 0;
   c.chatter = 0;
@@ -183,7 +198,7 @@ function finish(home: Household) {
 }
 
 /** Lights off. Did you see that. */
-export function unzap(home: Household, done: boolean) {
+function unzap(home: Household, done: boolean) {
   const z = home.zap;
   if (!z) return;
   home.zap = undefined;
@@ -233,7 +248,7 @@ export function crosses(
 }
 
 /** Everything in the window that a beam could take with it, measured once. */
-export function targets(home: Household, c: Resident): Target[] {
+function targets(home: Household, c: Resident): Target[] {
   const out: Target[] = [],
     add = (el: Element, hit: (d: number) => void) => {
       const r = el.getBoundingClientRect();
@@ -261,7 +276,7 @@ export function targets(home: Household, c: Resident): Target[] {
         r = el.getBoundingClientRect(),
         x = r.left + view.x + r.width / 2,
         y = oy + ((fy - oy) / (fx - ox || 1)) * (x - ox);
-      clawMarks(home, x, y, Math.atan2(fy - oy, fx - ox), c.size * 0.9);
+      home.fx.scratch(x, y, Math.atan2(fy - oy, fx - ox), c.size * 0.9);
       for (const wait of [0, 260, 700]) home.fx.wisp(x + between(-7, 7), y, c.size, wait);
     });
   for (const el of home.perches)
@@ -278,7 +293,7 @@ export function wipe(home: Household, c: Resident, from: number, to: number) {
     d = sign(to - from) || c.cat.facing;
   if (abs(to - from) < 0.5) return;
   if (kindOf(on) === "text") {
-    const gs = [...glyphs(home, on)];
+    const gs = [...glyphs(on)];
     let gone = gs.filter((g) => g.dataset.down).length;
     for (const g of gs) {
       if (g.dataset.down || gone > 2) continue; // three letters at most: the word stays readable
@@ -346,7 +361,7 @@ export function rush(home: Household, c: Resident, from: number) {
     t.fall(t.x, t.y - 8, d * 620, -420);
   }
   if (kindOf(on) === "text")
-    for (const g of glyphs(home, on)) {
+    for (const g of glyphs(on)) {
       if (g.dataset.down) continue;
       const { x } = spot(g);
       if (x > lo && x < hi) hitGlyph(home, g, 0.7, d);
@@ -360,7 +375,6 @@ export function signposts(home: Household) {
 /** Knocked clean off. It comes back on its own, from above, a little later. */
 export function sweepAway(home: Household, g: HTMLElement, d: number) {
   if (full(g)) return;
-  const word = g.closest<HTMLElement>(".word")!;
   g.dataset.down = "gone";
   const off = g.animate(
     [
@@ -377,32 +391,13 @@ export function sweepAway(home: Household, g: HTMLElement, d: number) {
     ],
     { duration: 950, easing: "cubic-bezier(.3,.1,.7,1)", fill: "forwards" },
   );
-  const back = () => {
-    if (home.restore.get(g) !== back || g.dataset.down !== "gone") return;
-    home.restore.delete(g);
-    delete g.dataset.down;
-    off.cancel();
-    g.animate(
-      [
-        { transform: "translateY(-120px)", opacity: 0 },
-        { transform: "translateY(5px)", opacity: 1, offset: 0.6 },
-        { transform: "translateY(-3px)", offset: 0.8 },
-        { transform: "none" },
-      ],
-      { duration: 650, easing: "ease-in" },
-    );
-    reshape(home, word);
-  };
-  home.restore.set(g, back);
-  reshape(home, word);
-  setTimeout(back, between(4000, 6000));
+  dropBack(home, g, off, 4000, 6000);
 }
 
 /** Not knocked over. Gone. A bit of ash. */
-export function burn(home: Household, g: HTMLElement, d: number) {
+function burn(home: Household, g: HTMLElement, d: number) {
   if (full(g)) return;
-  const word = g.closest<HTMLElement>(".word")!,
-    r = g.getBoundingClientRect();
+  const r = g.getBoundingClientRect();
   g.dataset.down = "gone";
   home.fx.ash(r.left + view.x + r.width / 2, r.top + view.y + r.height / 2, r.width, r.height, d);
   const off = g.animate(
@@ -423,9 +418,15 @@ export function burn(home: Household, g: HTMLElement, d: number) {
     ],
     { duration: 620, easing: "ease-in", fill: "forwards" },
   );
+  dropBack(home, g, off, 6000, 9000);
+}
+
+/** It is gone, for a while between `least` and `most`, and then it drops back into its place. */
+function dropBack(home: Household, g: HTMLElement, off: Animation, least: number, most: number) {
+  const word = g.closest<HTMLElement>(".word")!;
   const back = () => {
-    if (home.restore.get(g) !== back || g.dataset.down !== "gone") return;
-    home.restore.delete(g);
+    if (restore.get(g) !== back || g.dataset.down !== "gone") return;
+    restore.delete(g);
     delete g.dataset.down;
     off.cancel();
     g.animate(
@@ -439,7 +440,7 @@ export function burn(home: Household, g: HTMLElement, d: number) {
     );
     reshape(home, word);
   };
-  home.restore.set(g, back);
+  restore.set(g, back);
   reshape(home, word);
-  setTimeout(back, between(6000, 9000));
+  setTimeout(back, between(least, most));
 }

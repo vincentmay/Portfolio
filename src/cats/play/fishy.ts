@@ -1,17 +1,26 @@
 /** Games with Fishy. */
 import type { Household } from "../household";
-import { calm } from "../device";
+import { calm } from "../../lib/device";
 import { pounce, startDuel } from "./together";
 import { view } from "../../lib/view";
-import { choosePerch, nearestPerch } from "../mind/places";
+import { choosePerch, nearestPerch } from "../page/places";
 import { goTo, leap, walk } from "../moves/travel";
-import { ledge } from "../ledges";
-import { between, clamp, ease, toward } from "../motion";
+import { ledge } from "../page/ledges";
+import { between, clamp, ease, toward } from "../../lib/maths";
 import type { Resident } from "../resident";
-import type { Act } from "../acts";
-import { decide } from "../mind/decide";
+import type { Act } from "../acts/facts";
+import { decide } from "../mind";
 
 const { sign, abs, min, max, random } = Math;
+
+/** Fishy on his way to the edge: by whom, which way, from where, and how far with every push. */
+export type Shunt = {
+  c: Resident;
+  d: number;
+  from: number;
+  step: number;
+  beat(t: number): { u: number; last: boolean; moved: number; look: number };
+};
 
 /** You threw him. Marla has been training for this her whole life. */
 export function fetch(home: Household) {
@@ -241,7 +250,7 @@ export function playFishy(home: Household, kind?: string): boolean {
   return true;
 }
 
-export function fishyGame(home: Household, kind: string): boolean {
+function fishyGame(home: Household, kind: string): boolean {
   const { marla: m, toy } = home,
     on = toy.perch,
     s = m.size;
@@ -336,7 +345,7 @@ export function fishyGame(home: Household, kind: string): boolean {
 }
 
 /** Over to him: sometimes at a stroll, sometimes through the air. */
-export function reachFor(
+function reachFor(
   home: Household,
   c: Resident,
   then: () => void,

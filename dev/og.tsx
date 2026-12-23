@@ -12,11 +12,13 @@
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { work } from "../src/portfolio";
-import { Art, Words } from "../src/hill/drawn";
-import { frame, INDIGO } from "../src/hill/sketch";
-import { logo } from "../src/hill/logo";
-import { paperGrain } from "../src/hill/grain";
+import { Art, Words } from "../src/drawing/Drawn";
+import { INDIGO } from "../src/drawing/colours";
+import { frame } from "../src/drawing/sketch";
+import { logo } from "../src/drawing/logo";
+import { paperGrain } from "../src/drawing/paper";
 import "../src/styles.css";
+import "../src/pages/paper.css";
 import "../src/pages/case.css";
 
 const project = work.find((p) => p.id === new URLSearchParams(location.search).get("p")) ?? work[0];

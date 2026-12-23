@@ -1,16 +1,15 @@
 /** Putting her on the page. */
 import { BOX, OX, OY, type Resident } from "../resident";
 import { view } from "../../lib/view";
-import { calm, small } from "../device";
-import { brisk, still } from "../acts";
-import { kindOf, ledge, under } from "../ledges";
+import { calm, small } from "../../lib/device";
+import { kindOf, ledge, under } from "../page/ledges";
 import { drawBrawl } from "../rig/extras";
 import { stage } from "../rig/stage";
 
 const { abs, max, min } = Math;
 
 /** Whatever the landscape covers is gone, down to the last twig. Between two lines, or everywhere. */
-export function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
+function carve(resident: Resident, c: CanvasRenderingContext2D, from = -1e5, to = 1e5) {
   const land = resident.world.options.scenery?.canvas;
   if (!land) return;
   const { dpr, size } = resident,
@@ -78,7 +77,7 @@ export function drawResident(resident: Resident, dt: number) {
           ? 24
           : 30
         : loose ||
-            brisk.has(resident.act) ||
+            resident.facts.brisk ||
             cat.pose.purr > 0.5 ||
             abs(resident.squash) > 0.015 ||
             resident.since < 1.4 ||
@@ -86,7 +85,7 @@ export function drawResident(resident: Resident, dt: number) {
           ? small
             ? 30
             : 40
-          : still.has(resident.act)
+          : resident.facts.still
             ? 10
             : small
               ? 12

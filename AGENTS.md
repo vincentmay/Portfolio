@@ -70,6 +70,10 @@ Before calling a change done, say which of these applied:
 
 ## Code and docs
 
+- The README says where everything lives. Each thing exists once, in the folder of its subject, and
+  imports go one way: `lib`, `drawing`, then `hill` and `cats`, then `pages`, then `app`.
+- The numbers behind the cats (poses, acts, springs, odds) were tuned by eye over many rounds. Change
+  one only to change how a cat looks or behaves, never to tidy up.
 - The site and accessible labels are English. Copy avoids em dashes.
 - Public images are WebP with responsive sizes; capture intermediates stay in ignored `.preview/`.
 - Rewrite docs when a decision changes; never append a second account of it.

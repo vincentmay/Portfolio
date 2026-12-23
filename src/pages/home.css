@@ -1,53 +1,7 @@
-/* The homepage. Everything lives inside .hill, so the other pages keep their own look. */
-html:has(.hill) {
-  background: #e7e5dc;
-  scroll-padding-top: 24px;
-}
-.hill {
-  --bone: #e7e5dc;
-  --ink: #14120f;
-  --indigo: #6f72dc;
-  /* The same pencil pressed harder, for words small enough to need it. */
-  --violet: #4f52c4;
-  --dim: #625d52;
-  --side: clamp(20px, 6vw, 96px);
-  color-scheme: light;
-  position: relative;
-  background: var(--bone);
-  color: var(--ink);
-  font:
-    500 17px/1.6 Manrope, "Manrope Fallback",
-    sans-serif;
-  overflow-x: clip;
-}
-.hill a {
-  color: inherit;
-  text-decoration: none;
-}
-.hill p,
-.hill h1,
-.hill h2,
-.hill figure {
-  margin: 0;
-}
-.hill :focus-visible {
-  outline: 3px solid var(--indigo);
-  outline-offset: 5px;
-}
-.hill main:focus {
-  outline: none;
-}
-.hill .skip {
-  z-index: 90;
-}
-.hill .art {
-  display: contents;
-}
+/* The homepage. Everything lives inside .hill, so the other pages keep their own look. The paper
+   and everything drawn alike on every page is in paper.css. */
 .hill .grain {
-  position: absolute;
-  inset: 0;
   z-index: 3;
-  pointer-events: none;
 }
 .hill .ledge {
   position: absolute;
@@ -64,63 +18,12 @@ html:has(.hill) {
   display: none;
 }
 
-/* Drawn words, lines and boxes. */
+/* Letters that sway on the line they stand on, and drawings that are never quite still. */
 .hill .lettering {
-  display: block;
-  width: 100%;
   height: auto;
-  overflow: visible;
 }
-.hill .words {
-  display: flex;
-}
-.hill .words > span {
-  flex: none;
-}
-.hill .frame,
-.hill .patch {
-  position: absolute;
-  overflow: visible;
-  pointer-events: none;
-}
-.hill .frame {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.hill .frame path {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.hill .patch {
-  color: var(--indigo);
-}
-.hill .under {
-  position: absolute;
-  left: -2%;
-  bottom: -0.42em;
-  width: 104%;
-  height: 0.5em;
-  overflow: visible;
-  pointer-events: none;
-}
-.hill .under path {
-  fill: none;
-  stroke: var(--indigo);
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-@keyframes draw {
-  from {
-    clip-path: inset(-50% 100% -50% 0);
-  }
-  to {
-    clip-path: inset(-50% 0 -50% 0);
-  }
+.hill .glyph {
+  transform-origin: 50% 100%;
 }
 .boil > g {
   opacity: 0;
@@ -148,7 +51,7 @@ html:has(.hill) {
 .hill .top {
   --tall: max(100svh, 380px);
   --foot: clamp(18px, 3.2vh, 34px);
-  /* From the grass to the name, as scene.ts has it. */
+  /* From the grass to the name, as hill/land.ts has it. */
   --rise: calc(var(--tall) * 0.115);
   --crest: max(54px, var(--tall) * 0.115);
   /* The name's width, the lines under it, and how far the hill has gone down at the sign. */
@@ -160,7 +63,7 @@ html:has(.hill) {
   position: relative;
   height: var(--tall);
 }
-/* Until scene.ts has drawn the hill, a plain one stands in its place: the same sky, the same curve,
+/* Until hill/land.ts has drawn the hill, a plain one stands in its place: the same sky, the same curve,
    so that the name on it can be read from the first moment, and without JavaScript too. */
 .hill:not([data-drawn]) .top::before {
   content: "";
@@ -201,36 +104,11 @@ html:has(.hill) {
   position: absolute;
   z-index: 45;
   inset: 0 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
   padding: 26px clamp(20px, 3.4vw, 52px);
-  font-weight: 600;
-  font-size: 15.5px;
 }
 /* The violet ring is too faint on the evening sky. */
 .hill :is(.bar, .top) :focus-visible {
   outline-color: var(--ink);
-}
-.hill .bar nav {
-  display: flex;
-  gap: 26px;
-}
-.hill .bar nav a {
-  padding: 4px 0;
-  background: linear-gradient(var(--indigo), var(--indigo)) 0 100% / 0 3px no-repeat;
-  transition: background-size 0.3s;
-}
-.hill .bar nav a:hover {
-  background-size: 100% 3px;
-}
-.hill .mark {
-  width: 52px;
-  flex: none;
-}
-.hill .mark svg {
-  display: block;
-  width: 100%;
 }
 .hill .name {
   position: absolute;
@@ -258,7 +136,7 @@ html:has(.hill) {
 .hill .sign {
   position: absolute;
   width: 176px;
-  /* About where scene.ts puts it. */
+  /* About where hill/land.ts puts it. */
   left: calc(50% + min(31vw, 430px));
   top: calc(
     100% - var(--wide) * 0.123 - var(--gap) - var(--lines) * 1.5 * var(--tag) - var(--crest) +
@@ -447,8 +325,6 @@ html:has(.hill) {
   width: fit-content;
   /* Below the scribble, which hangs out under the picture by a share of its size. */
   margin-top: calc(7.5% + 6px);
-  color: var(--dim);
-  font-size: 14px;
 }
 .hill .say {
   margin-top: 18px;
@@ -458,26 +334,9 @@ html:has(.hill) {
   flex-wrap: wrap;
   gap: 0 34px;
 }
-.hill .shot {
-  display: block;
-  position: relative;
-  padding: clamp(8px, 1vw, 14px);
-  background: var(--bone);
-}
 .hill .shot .patch {
   left: 3.5%;
   top: 6%;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  opacity: 0.85;
-}
-.hill .shot::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--bone);
-  z-index: -1;
 }
 .hill .shot > span:not(.art) {
   display: block;
@@ -722,11 +581,11 @@ html:has(.hill) {
 }
 .hill .field {
   position: relative;
-  /* 150px deeper for the pond; scene.ts lifts the hill by the same amount */
+  /* 150px deeper for the pond; hill/field.ts lifts the hill by the same amount */
   height: clamp(550px, calc(52svh + 150px), 690px);
   margin: -6vh calc(var(--side) * -1) 0;
 }
-/* The second hill, plain, until scene.ts has drawn it. */
+/* The second hill, plain, until hill/field.ts has drawn it. */
 .hill:not([data-drawn]) .soil::before {
   content: "";
   position: absolute;
@@ -823,15 +682,6 @@ html:has(.hill) {
   font-weight: 600;
   font-size: 15.5px;
 }
-.hill footer span {
-  margin-right: auto;
-}
-.hill footer a:hover {
-  text-decoration: underline;
-  text-decoration-color: var(--indigo);
-  text-decoration-thickness: 3px;
-  text-underline-offset: 5px;
-}
 
 @media (min-width: 1200px) {
   .hill .work {
@@ -873,13 +723,10 @@ html:has(.hill) {
   .hill .bar nav {
     gap: 16px;
   }
-  .hill .mark {
-    width: 42px;
-  }
   .hill .top {
     --wide: 86vw;
     --dip: 0.63;
-    /* Flatter than on a wide screen, so that the name stays inside the hill (scene.ts). */
+    /* Flatter than on a wide screen, so that the name stays inside the hill (hill/land.ts). */
     --rise: calc(var(--tall) * 0.08);
   }
   .hill .sign {
@@ -952,7 +799,7 @@ html:has(.hill) {
     width: 100% !important;
   }
   .hill .field {
-    height: 644px; /* 84px deeper for the pond, as in scene.ts */
+    height: 644px; /* 84px deeper for the pond, as in hill/field.ts */
   }
 }
 @media (max-width: 480px) {
@@ -1019,34 +866,4 @@ html:has(.hill) {
   .hill .about .me figure {
     justify-self: end;
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .boil > g {
-    animation: none;
-  }
-  .post,
-  .post .letter {
-    transition: none !important;
-  }
-  .hill .under {
-    animation: none !important;
-    transition: none;
-  }
-}
-/* One drawing per letter. */
-.hill .word {
-  position: relative;
-  display: block;
-}
-.hill .glyph {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  transform-origin: 50% 100%;
-}
-.hill .glyph svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
 }

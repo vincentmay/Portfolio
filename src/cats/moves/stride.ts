@@ -1,7 +1,7 @@
 /** Walking and running, step by step. */
 import type { Resident } from "../resident";
 import { poses, type Shape } from "../rig/poses";
-import { clamp, ease, mix, toward } from "../motion";
+import { clamp, ease, mix, toward } from "../../lib/maths";
 import { gait, strideOf } from "../rig/gait";
 
 const { abs, min, max, sign, cos, PI, sin } = Math;
@@ -196,7 +196,7 @@ export function stride(resident: Resident, dt: number): Shape {
 }
 
 /** A paw on the ground stays exactly where it is until it is its turn. Mistakes are put right in the air. */
-export function tread(
+function tread(
   resident: Resident,
   g: ReturnType<typeof gait>,
   moved: number,

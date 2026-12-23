@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { Art } from "../hill/drawn";
-import { exitArrow } from "../hill/sketch";
+import { Art } from "../drawing/Drawn";
+import { exitArrow } from "../drawing/sketch";
 
 /** A link that leaves the site: always in a new tab, always with the arrow that says so. */
 export const Out = ({

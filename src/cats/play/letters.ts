@@ -1,20 +1,57 @@
 /** Letters that get pushed over, and Marla, who puts them back. */
-import { between, clamp, ease, mix, spring, toward } from "../motion";
+import { between, clamp, ease, mix, spring, toward } from "../../lib/maths";
 import type { Household } from "../household";
 import { view } from "../../lib/view";
-import { inkOf, sideAt, tips } from "../ink";
+import { inkOf, sideAt, tips } from "../page/ink";
 import type { Resident } from "../resident";
-import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../ledges";
-import { calm } from "../device";
+import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, under } from "../page/ledges";
+import { calm } from "../../lib/device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
-import type { Act } from "../acts";
+import type { Act } from "../acts/facts";
 import { goTo, leap, walk } from "../moves/travel";
 
 const { random, abs, max, sign, PI, sin, min } = Math;
 
+/** The letter that is being helped along: how far it is over, by whom, and while she does what. */
+export type Teeter = { g: HTMLElement; c: Resident; d: number; a: number; act: Act; k: number };
+
+/** A letter on its way back up: whose back it is on, how far over it still is, and how hard that is. */
+export type Lift = {
+  c: Resident;
+  g: HTMLElement;
+  d: number;
+  a: number;
+  px: number;
+  base: number;
+  h: number;
+  strain: number;
+  under: number;
+  step: number;
+  was: number;
+  /** How far it lay over, and how steep her back is against it. */
+  rest: number;
+  lean: number;
+};
+
+/** The letters of every word, and what has happened to them lately. */
+const rows = new WeakMap<HTMLElement, HTMLElement[]>(),
+  shock = new WeakMap<HTMLElement, { e: number; at: number }>(),
+  falls = new WeakMap<HTMLElement, Animation>(),
+  /** When somebody first landed on a word, and when a letter of it last went over. */
+  met = new WeakMap<HTMLElement, number>(),
+  lastFall = new WeakMap<HTMLElement, number>();
+/** How to put a letter back where it was, for every one that is not. */
+export const restore = new WeakMap<HTMLElement, () => void>();
+
+/** For dev/board.html: nothing has ever happened to this word, and everything may. */
+export const forget = (word: HTMLElement) => {
+  met.set(word, -1e9);
+  lastFall.delete(word);
+};
+
 /** How she gets a letter over the edge, second by second: her paw on it or not, her eyes on you or not, and how many degrees that makes. */
-export const SHOVE = 4.9;
+const SHOVE = 4.9;
 
 export const shove = (at: number) => {
   const t = at * 1.4, // the same three pushes, without the wait
@@ -30,14 +67,14 @@ export const shove = (at: number) => {
   };
 };
 
-export function glyphs(home: Household, el: HTMLElement) {
-  let g = home.letters.get(el);
-  if (!g) home.letters.set(el, (g = [...el.querySelectorAll<HTMLElement>(".glyph")]));
+export function glyphs(el: HTMLElement) {
+  let g = rows.get(el);
+  if (!g) rows.set(el, (g = [...el.querySelectorAll<HTMLElement>(".glyph")]));
   return g;
 }
 
-export function glyphAt(home: Household, el: HTMLElement, x: number) {
-  return glyphs(home, el).find((q) => {
+export function glyphAt(el: HTMLElement, x: number) {
+  return glyphs(el).find((q) => {
     const r = q.getBoundingClientRect();
     return x - view.x >= r.left && x - view.x <= r.right;
   });
@@ -62,9 +99,9 @@ export function knead(c: Resident, seconds: number, after?: () => void) {
 }
 
 /** A paw presses into a letter, and the letter gives. */
-export function dough(home: Household, c: Resident, x: number, k: number) {
+export function dough(c: Resident, x: number, k: number) {
   if (!c.perch || kindOf(c.perch) !== "text") return;
-  const g = glyphAt(home, c.perch, x);
+  const g = glyphAt(c.perch, x);
   if (!g || g.dataset.down) return;
   g.style.transformOrigin = "50% 100%";
   g.animate(
@@ -83,20 +120,19 @@ export function bump(home: Household, el: HTMLElement, x: number, k = 1, d = 0, 
   if (calm.matches) return;
   if (kindOf(el) === "project" && k > 2.2) return crook(home, el, d || (random() < 0.5 ? -1 : 1));
   if (kindOf(el) !== "text") return;
-  if (!home.met.has(el)) home.met.set(el, performance.now());
-  if (!rested(home, el)) k = min(k, 1.2);
-  const g = glyphAt(home, el, x);
+  if (!met.has(el)) met.set(el, performance.now());
+  if (!rested(el)) k = min(k, 1.2);
+  const g = glyphAt(el, x);
   if (g) hitGlyph(home, g, k, d || (random() < 0.5 ? -1 : 1), by);
 }
 
 /** A letter of this word may go over: it has been read for a while, and the last one is a while back. */
-export function rested(home: Household, word: HTMLElement) {
+export function rested(word: HTMLElement) {
   const now = performance.now(),
-    first = home.met.get(word) ?? home.met.set(word, now).get(word)!;
-  return now - first > 20000 && now - (home.fell.get(word) ?? -1e9) > 60000;
+    first = met.get(word) ?? met.set(word, now).get(word)!;
+  return now - first > 20000 && now - (lastFall.get(word) ?? -1e9) > 60000;
 }
 
-/** A knock on a letter. Small ones rock it. A big one, or a few small ones in a row, and over it goes. */
 /** Three letters down in one heading is a gag. More, from both cats at once, and it cannot be read. */
 export function full(g: HTMLElement) {
   const h = g.closest("h1,h2,h3") ?? g.parentElement!;
@@ -106,6 +142,7 @@ export function full(g: HTMLElement) {
   );
 }
 
+/** A knock on a letter. Small ones rock it. A big one, or a few small ones in a row, and over it goes. */
 export function hitGlyph(
   home: Household,
   g: HTMLElement,
@@ -115,13 +152,13 @@ export function hitGlyph(
 ): boolean {
   if (calm.matches || g.dataset.down || full(g)) return false;
   const now = performance.now(),
-    was = home.shock.get(g),
+    was = shock.get(g),
     word = g.closest<HTMLElement>(".word")!,
     e = min(
       (was ? was.e * Math.exp(-(now - was.at) / 3500) : 0) + force,
-      rested(home, word) ? 99 : 3,
+      rested(word) ? 99 : 3,
     ); // a heading is for reading first, and one gag a minute is plenty
-  home.shock.set(g, { e, at: now });
+  shock.set(g, { e, at: now });
   if (e < 3.2) {
     const a = clamp(2 + force * 3 + e * 2.4, 2, 15) * d;
     g.animate(
@@ -136,9 +173,9 @@ export function hitGlyph(
     );
     return false;
   }
-  home.shock.delete(g);
-  home.fell.set(word, now);
-  const gs = glyphs(home, word),
+  shock.delete(g);
+  lastFall.set(word, now);
+  const gs = glyphs(word),
     i = gs.indexOf(g),
     end = d > 0 ? i === gs.length - 1 : i === 0;
   if (end && roomBeside(home, word, d)) tipOver(home, g, d);
@@ -232,11 +269,11 @@ export function fell(
     duration,
     fill: "forwards",
   });
-  home.falls.set(g, fall);
+  falls.set(g, fall);
   const up = () => {
     g.removeEventListener("pointerdown", up);
-    if (home.restore.get(g) !== up || !g.dataset.down) return;
-    home.restore.delete(g);
+    if (restore.get(g) !== up || !g.dataset.down) return;
+    restore.delete(g);
     delete g.dataset.down;
     delete g.dataset.flat;
     reshape(home, word);
@@ -251,7 +288,7 @@ export function fell(
     fall.cancel();
   };
   g.addEventListener("pointerdown", up);
-  home.restore.set(g, up);
+  restore.set(g, up);
   reshape(home, word);
   setTimeout(up, between(5000, 8000)); // long enough to see, short enough not to look broken
   return fall;
@@ -309,8 +346,8 @@ const perchDrop = (g: HTMLElement) =>
 export function pushLetter(home: Household, c: Resident): boolean {
   const word = c.perch;
   if (!word || kindOf(word) !== "text" || home.teeter) return false;
-  const gs = glyphs(home, word).filter((g) => !g.dataset.down);
-  if (gs.length < 3 || full(gs[0]) || !rested(home, word)) return false;
+  const gs = glyphs(word).filter((g) => !g.dataset.down);
+  if (gs.length < 3 || full(gs[0]) || !rested(word)) return false;
   const sides = [1, -1].filter((d) => roomBeside(home, word, d)),
     d = sides.length ? sides[Math.floor(random() * sides.length)] : random() < 0.5 ? 1 : -1,
     i = d > 0 ? gs.length - 1 : 0,
@@ -370,17 +407,17 @@ export function pushLetter(home: Household, c: Resident): boolean {
 }
 
 /** That was the last push. */
-export function letGoOver(home: Household, by?: Resident) {
+function letGoOver(home: Household, by?: Resident) {
   const q = home.teeter;
   if (!q) return;
   home.teeter = undefined;
   const { g, d } = q,
     word = g.closest<HTMLElement>(".word")!,
-    gs = glyphs(home, word),
+    gs = glyphs(word),
     i = gs.indexOf(g);
   g.style.rotate = "";
   if (g.dataset.down) return;
-  home.fell.set(word, performance.now());
+  lastFall.set(word, performance.now());
   if (!gs[i + d] && roomBeside(home, word, d)) tipOver(home, g, d, d * q.a);
   else leanOn(home, g, d, gs[i + d], d * q.a);
   const r = g.getBoundingClientRect();
@@ -563,11 +600,11 @@ export function putBack(home: Household, c: Resident) {
     x = at.px + d * (at.h + 20 * s);
   if (x < view.x + 20 || x > view.x + view.w - 20) return false;
   // it waits for her
-  const up = home.restore.get(g);
-  home.restore.delete(g);
+  const up = restore.get(g);
+  restore.delete(g);
   setTimeout(() => {
-    if (!up || !g.dataset.flat || home.lift?.g === g || home.restore.has(g)) return; // it fell over again since, and gets up by itself
-    home.restore.set(g, up);
+    if (!up || !g.dataset.flat || home.lift?.g === g || restore.has(g)) return; // it fell over again since, and gets up by itself
+    restore.set(g, up);
     up();
   }, 16000);
   const down = () => {
@@ -578,7 +615,7 @@ export function putBack(home: Household, c: Resident) {
         c.low = 0;
         return backOnTop(c, word);
       }
-      home.falls.get(g)?.cancel();
+      falls.get(g)?.cancel();
       g.style.rotate = `${d * rest}deg`;
       c.cat.facing = d;
       home.lift = { c, g, d, a: rest, rest, px, base, h, strain: 0, under: 1, step: 0, was: rest, lean: 0 };
@@ -686,7 +723,7 @@ export function stood(home: Household, c: Resident, word: HTMLElement) {
 }
 
 /** Back on top of it. */
-export function backOnTop(c: Resident, word: HTMLElement) {
+function backOnTop(c: Resident, word: HTMLElement) {
   const l = ledge(word);
   leap(c, word, "front", clamp(c.x - l.left, 40 * c.size, l.width - 40 * c.size), true, true, 1);
 }
@@ -695,7 +732,7 @@ export function backOnTop(c: Resident, word: HTMLElement) {
 export function stalk(home: Household, dt: number) {
   const n = home.manuka;
   if (
-    (home.lured2 -= dt) > 0 ||
+    (home.plans.tempted -= dt) > 0 ||
     !home.mouse ||
     home.still > 0.5 ||
     home.hunt ||
@@ -707,7 +744,7 @@ export function stalk(home: Household, dt: number) {
     !n.perch
   )
     return;
-  home.lured2 = 0.5;
+  home.plans.tempted = 0.5;
   const px = home.pointer.x + view.x,
     py = home.pointer.y + view.y,
     l = ledge(n.perch);

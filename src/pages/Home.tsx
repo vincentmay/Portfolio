@@ -2,17 +2,18 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
 import { useDocument } from "../app/page";
-import { work, words as t } from "../portfolio";
-import { logo } from "../hill/logo";
-import { Art, Words } from "../hill/drawn";
-import { frame, INDIGO, letterSign, patch, star, underline } from "../hill/sketch";
-import { CopyMail, EMAIL, useMailLink } from "./Mail";
+import { me, work, words as t } from "../portfolio";
+import { logo } from "../drawing/logo";
+import { Art, Words } from "../drawing/Drawn";
+import { INDIGO, PAPER } from "../drawing/colours";
+import { frame, letterSign, patch, star, underline } from "../drawing/sketch";
+import { count, Footer, GitHub, LinkedIn, Skip } from "./Common";
+import { CopyMail, useMailLink } from "./Mail";
 import { Marked } from "./Marked";
 import { Out } from "./Out";
 import { Team } from "./Team";
+import "./paper.css";
 import "./home.css";
-
-const BONE = "#e7e5dc";
 
 /**
  * The homepage is one sheet of paper. It starts on a hill with a tree, a pencil line grows
@@ -33,9 +34,7 @@ export function Home() {
 
   return (
     <div className="hill" ref={root}>
-      <a className="skip" href="#main">
-        {t.skip}
-      </a>
+      <Skip />
       <header className="bar">
         <a className="mark" href="#top" aria-label="Vincent May, to the top">
           <Art svg={logo(INDIGO)} />
@@ -66,7 +65,7 @@ export function Home() {
               <path d="M112 74L109 188L127 189L124 72Z" fill="currentColor" />
               <path
                 d="M8 22L206 12L242 46L209 82L10 78L5 50Z"
-                fill={BONE}
+                fill={PAPER}
                 stroke="currentColor"
                 strokeWidth="5"
                 strokeLinejoin="round"
@@ -111,7 +110,7 @@ export function Home() {
                     <Words text={project.name} seed={20 + i * 20} />
                   </h2>
                   <p className="kind">
-                    <b>{String(i + 1).padStart(2, "0")}</b> {project.kind}
+                    <b>{count(i + 1)}</b> {project.kind}
                   </p>
                 </header>
                 <Marked
@@ -186,22 +185,18 @@ export function Home() {
           </h2>
           <p>{t.contactBody}</p>
           <p className="write">
-            <a href={`mailto:${EMAIL}`}>{EMAIL}</a> <CopyMail />
+            <a href={`mailto:${me.email}`}>{me.email}</a> <CopyMail />
             <span>
               or find me on{" "}
-              <Out me href="https://www.linkedin.com/in/vincent-may/">
-                LinkedIn
-              </Out>{" "}
+              <LinkedIn />{" "}
               and{" "}
-              <Out me href="https://github.com/vincentmay">
-                GitHub
-              </Out>
+              <GitHub />
             </span>
           </p>
           <div className="field">
             <canvas id="field" aria-hidden="true" />
-            <a className="post" id="post" href={`mailto:${EMAIL}`} onClick={onMail}>
-              <Art svg={letterSign(BONE)} />
+            <a className="post" id="post" href={`mailto:${me.email}`} onClick={onMail}>
+              <Art svg={letterSign(PAPER)} />
               <span>
                 {mail === "done" ? "Address copied" : mail ? "Address below" : "Write to me"}
               </span>
@@ -210,10 +205,10 @@ export function Home() {
             <i className="ledge" id="jetty" data-perch="" data-kind="ground" data-lure="300" data-walk="" />
             <i className="ledge" id="ask" data-perch="" data-cue="#post .letter" data-wait="5" />
             <div className="soil">
-              <a className="mail" href={`mailto:${EMAIL}`} aria-label={EMAIL}>
+              <a className="mail" href={`mailto:${me.email}`} aria-label={me.email}>
                 <Words
-                  text={EMAIL.replace("@", "@ ")}
-                  say={EMAIL}
+                  text={me.email.replace("@", "@ ")}
+                  say={me.email}
                   seed={52}
                   gap={20}
                   look="ink"
@@ -222,19 +217,7 @@ export function Home() {
                 <Art svg={underline(47)} />
               </a>
               <footer>
-                <span>© {new Date().getFullYear()} Vincent May</span>
-                <Out me href="https://github.com/vincentmay">
-                  GitHub
-                </Out>
-                <Out me href="https://www.linkedin.com/in/vincent-may/">
-                  LinkedIn
-                </Out>
-                <Link to="/legal-notice">
-                  {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
-                </Link>
-                <Link to="/privacy">
-                  {t.privacy[0]} / <span lang="de">{t.privacy[1]}</span>
-                </Link>
+                <Footer />
               </footer>
             </div>
           </div>

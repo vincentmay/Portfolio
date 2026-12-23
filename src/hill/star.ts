@@ -4,7 +4,8 @@
  * follows it, so it sags, trails behind a swing and goes slack when the star is thrown up.
  */
 import { drag } from "../lib/drag";
-import { star } from "./sketch";
+import { INK, PAPER } from "../drawing/colours";
+import { star } from "../drawing/sketch";
 
 const { cos, sin, hypot, max, min, asin, exp, sign, abs, atan2 } = Math;
 /** Points on the rope, and how much longer the rope is than the way from branch to star. */
@@ -13,6 +14,7 @@ const LINKS = 14,
 
 export class Star {
   readonly el = document.createElement("button");
+  readonly size = 30;
   /** Somebody has it in their hand. */
   held = false;
   /** Called when it is let go, with how hard it was thrown. */
@@ -39,10 +41,8 @@ export class Star {
   private oy = new Float32Array(LINKS + 1);
 
   constructor(
-    color: string,
     private readonly calm: boolean,
     signal: AbortSignal,
-    readonly size = 30,
   ) {
     const { el } = this;
     el.type = "button";
@@ -55,8 +55,8 @@ export class Star {
     }
     // Drawn like everything else: paper inside, two loose pencil edges and a fainter second pass, the twist hatched across, a knot at each end.
     const knot = (cy: number, rx: number, ry: number) =>
-      `<path d="${loop(rx, ry)}" transform="translate(0 ${cy})" fill="var(--bone, #e7e5dc)" stroke="${color}" stroke-width="1.6" stroke-linejoin="round"/><path d="${loop(rx * 0.92, ry * 0.95, 1.3)}" transform="translate(.6 ${cy - 0.4})" fill="none" stroke="${color}" stroke-width=".9" opacity=".5"/>`;
-    el.innerHTML = `<svg aria-hidden="true"><path class="rope" fill="none" stroke="var(--bone, #e7e5dc)" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path class="edge" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path class="ghost" fill="none" stroke="${color}" stroke-width=".9" stroke-linecap="round" opacity=".45"/><path class="twist" fill="none" stroke="${color}" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>${knot(0, 5.4, 3.6)}<g>${knot(-(this.size - 7), 3.8, 3.4)}<g class="shape">${star("vine", 8, 4.6)}</g></g></svg>`;
+      `<path d="${loop(rx, ry)}" transform="translate(0 ${cy})" fill="${PAPER}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="${loop(rx * 0.92, ry * 0.95, 1.3)}" transform="translate(.6 ${cy - 0.4})" fill="none" stroke="${INK}" stroke-width=".9" opacity=".5"/>`;
+    el.innerHTML = `<svg aria-hidden="true"><path class="rope" fill="none" stroke="${PAPER}" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path class="edge" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path class="ghost" fill="none" stroke="${INK}" stroke-width=".9" stroke-linecap="round" opacity=".45"/><path class="twist" fill="none" stroke="${INK}" stroke-width="1.05" stroke-linecap="round" opacity=".85"/>${knot(0, 5.4, 3.6)}<g>${knot(-(this.size - 7), 3.8, 3.4)}<g class="shape">${star("vine", 8, 4.6)}</g></g></svg>`;
     this.rope = el.querySelector(".rope")!;
     this.core = el.querySelector(".edge")!;
     this.ghost = el.querySelector(".ghost")!;

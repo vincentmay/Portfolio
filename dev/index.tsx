@@ -8,12 +8,13 @@ import { Cat } from "../src/cats/rig/cat";
 import { gait } from "../src/cats/rig/gait";
 import { ready } from "../src/cats/household";
 import type { Shape } from "../src/cats/rig/poses";
-import { Art, Words } from "../src/hill/drawn";
-import { paperGrain } from "../src/hill/grain";
-import { frame } from "../src/hill/sketch";
+import { Art, Words } from "../src/drawing/Drawn";
+import { paperGrain } from "../src/drawing/paper";
+import { frame } from "../src/drawing/sketch";
 import { work } from "../src/portfolio";
 import { all, heading } from "./poses";
 import "../src/styles.css";
+import "../src/pages/paper.css";
 import "../src/pages/case.css";
 import "./index.css";
 

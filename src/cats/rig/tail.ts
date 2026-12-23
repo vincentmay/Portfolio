@@ -1,14 +1,14 @@
 /** Her tail: where it wants to be, and how it gets there. */
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
-import type { Pt } from "./pencil";
-import { clamp01, ease, mix } from "../motion";
+import type { Pt } from "../../drawing/pencil";
+import { clamp01, ease, mix } from "../../lib/maths";
 import { add, blend, far, sub, unit, type V3 } from "./solid";
 
 const { max, hypot, PI, atan2, min, sin, abs, cos } = Math;
 
 /** Where her tail would like to be: where it starts, and the direction of every bit of it. */
-export function wish(cat: Cat) {
+function wish(cat: Cat) {
   const p = cat.pose,
     { build } = cat,
     n = 22,
@@ -56,7 +56,7 @@ const turnedTo = (cat: Cat) =>
   Math.acos(max(-1, min(1, cat.turn))) * (cat.away ? -1 : 1) * (1 - clamp01(cat.pose.square));
 
 /** Where it is joined on: one place on her pelvis, whatever the tail is doing. It only goes where her hips go, and they tip back when she sits. */
-export function tailRoot(cat: Cat): Pt {
+function tailRoot(cat: Cat): Pt {
   const p = cat.pose,
     sq = clamp01(cat.posed),
     l = hypot(...cat.spine) || 1,

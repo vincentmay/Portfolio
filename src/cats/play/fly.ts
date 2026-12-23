@@ -2,16 +2,43 @@
 import type { Household } from "../household";
 import { fright } from "../moves/zoom";
 import type { Resident } from "../resident";
-import type { Mark } from "../fx";
-import { between, clamp } from "../motion";
+import type { Mark } from "../effects/fly";
+import { between, clamp } from "../../lib/maths";
 import { view } from "../../lib/view";
-import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../ledges";
+import { course, dip, inView, kindOf, ledge, ledges, level, runAlong } from "../page/ledges";
 import { bump, reshape } from "./letters";
 import { fireLaser, wipe } from "./laser";
 import { leap, race } from "../moves/travel";
-import { footing } from "../mind/decide";
+import { footing } from "../mind";
 
 const { hypot, random, max, abs, sign, min, sin } = Math;
+
+/** Who is after what, and how it is going. */
+export type Hunt = {
+  c: Resident;
+  t: number;
+  last: number;
+  prey: "fly" | "hand";
+  aim: number;
+  to?: number;
+  run: number;
+  going: boolean;
+  tries: number;
+  hops: number;
+  pin?: boolean;
+};
+
+export type Catch = { c: Resident; how: "eat" | "clap"; t: number };
+
+/** The fly, as far as the cats are concerned. */
+export class Flies {
+  /** Seconds until the next one, and until everybody looks where it is again. */
+  next = between(12, 20);
+  beat = 0;
+  readonly marks = new Map<Resident, Mark>();
+  /** Seconds until it is given up for lost, if whoever has it gets called away in the middle of it. */
+  lostFor = 0;
+}
 
 /** Something went bang nearby. Whoever is asleep there opens an eye, or jumps out of her skin. */
 export function disturb(home: Household, x: number, y: number, loud: boolean) {
@@ -45,7 +72,7 @@ export function rouse(home: Household, c: Resident, sure: boolean) {
 }
 
 export function flyMark(home: Household, c: Resident): Mark {
-  let m = home.marks.get(c);
+  let m = home.flies.marks.get(c);
   if (m) return m;
   m = {
     get x() {
@@ -60,12 +87,12 @@ export function flyMark(home: Household, c: Resident): Mark {
       y: c.y + (c.cat.pose.headY - 27) * c.size,
     }),
   };
-  home.marks.set(c, m);
+  home.flies.marks.set(c, m);
   return m;
 }
 
 /** Who can drop everything for a fly. Manuka can always. Marla, when she is not doing anything. */
-export function huntable(c: Resident) {
+function huntable(c: Resident) {
   return (
     c.mode === "ground" &&
     !!c.perch &&
@@ -73,21 +100,7 @@ export function huntable(c: Resident) {
     !c.cat.carrying &&
     !c.asleep &&
     !c.fetching &&
-    ![
-      "hang",
-      "brawl",
-      "emerge",
-      "peek",
-      "duck",
-      "hug",
-      "cupped",
-      "chomp",
-      "buzzed",
-      "held",
-      "big",
-      "laser",
-      "heave",
-    ].includes(c.act) &&
+    !c.facts.rapt &&
     !c.low &&
     (!c.marla || !c.busy || c.act === "crouch")
   );
@@ -99,18 +112,18 @@ export function buzz(home: Household, dt: number) {
   if (import.meta.env.DEV && home.debug && !f.alive) return;
   if (!f.alive) {
     if (f.mode === "leave" || f.mode === "held" || f.mode === "stun") return;
-    if ((home.flyIn -= dt) > 0) return;
+    if ((home.flies.next -= dt) > 0) return;
     const near = home.cats.filter((c) => c.visible && c.mode === "ground" && !c.sink);
     if (!near.length || home.impact.running) {
-      home.flyIn = 6;
+      home.flies.next = 6;
       return;
     }
-    home.flyIn = between(40, 75);
+    home.flies.next = between(40, 75);
     f.start(flyMark(home, near[Math.floor(random() * near.length)]));
     return;
   }
-  if ((home.flyBeat -= dt) > 0) return;
-  home.flyBeat = 0.2;
+  if ((home.flies.beat -= dt) > 0) return;
+  home.flies.beat = 0.2;
   let best: Resident | undefined,
     bd = 1e9;
   for (const c of home.cats) {
@@ -151,7 +164,7 @@ export function buzz(home: Household, dt: number) {
       f.mode === "buzz" &&
       d < 150 &&
       random() < 0.05 &&
-      ["loaf", "sit", "sleep", "front", "drape", "nap"].includes(c.act) &&
+      c.facts.rests &&
       !c.moving
     ) {
       f.land(me);
@@ -264,7 +277,7 @@ export function hunting(home: Household, dt: number) {
     }
     return;
   }
-  if (home.fly.mode === "held" && (home.lostFor -= dt) < 0) home.fly.vanish();
+  if (home.fly.mode === "held" && (home.flies.lostFor -= dt) < 0) home.fly.vanish();
   const h = home.hunt;
   if (!h) return;
   const { c } = h,
@@ -467,7 +480,7 @@ export function feast(home: Household, c: Resident, seated = false) {
   c.zoomies = 0;
   if (c.mode !== "ground") return;
   home.hunt = undefined;
-  ashore(home, c); // the run is over: the word is only as wide as its letters again
+  ashore(home); // the run is over: the word is only as wide as its letters again
   if (
     home.caught &&
     !seated &&
@@ -480,7 +493,7 @@ export function feast(home: Household, c: Resident, seated = false) {
     s = c.size,
     how = home.caught?.how;
   home.caught = undefined;
-  home.lostFor = 10;
+  home.flies.lostFor = 10;
   c.goal = c.errand = undefined;
   home.hunted = between(10, 16);
   c.zoomies = 0;
@@ -526,7 +539,7 @@ export function feast(home: Household, c: Resident, seated = false) {
   }
 }
 
-export function endHunt(
+function endHunt(
   home: Household,
   got: boolean,
   c = home.hunt?.c,
@@ -541,7 +554,7 @@ export function endHunt(
   }
   if (!c) return;
   if (footing(home, c)) return; // nothing under her: that first
-  ashore(home, c);
+  ashore(home);
   if (c.loose || c.mode === "drop") return; // the run is over, and so is the word she ran along
   if (
     !got &&
@@ -569,10 +582,9 @@ export function endHunt(
 }
 
 /** The run is over: a word is only as wide again as the letters that are left of it. */
-export function ashore(home: Household, c: Resident) {
+function ashore(home: Household) {
   if (!course || (home.hunt && home.hunt.c.perch === course)) return;
   const on = course;
   runAlong();
   reshape(home, on);
-  if (c.perch !== on) return;
 }

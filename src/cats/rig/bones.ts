@@ -8,7 +8,7 @@
  * towards you.
  */
 import type { Cat } from "./cat";
-import { clamp01, mix } from "../motion";
+import { clamp01, mix } from "../../lib/maths";
 import { onFace } from "./skull";
 import { add, blend, cross, dot, far, mul, type Ring, square, sub, unit, type V3 } from "./solid";
 
