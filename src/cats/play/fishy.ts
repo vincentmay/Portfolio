@@ -13,6 +13,15 @@ import { decide } from "../mind";
 
 const { sign, abs, min, max, random } = Math;
 
+/** Fishy on his way to the edge: by whom, which way, from where, and how far with every push. */
+export type Shunt = {
+  c: Resident;
+  d: number;
+  from: number;
+  step: number;
+  beat(t: number): { u: number; last: boolean; moved: number; look: number };
+};
+
 /** You threw him. Marla has been training for this her whole life. */
 export function fetch(home: Household) {
   const { marla: m, toy } = home;

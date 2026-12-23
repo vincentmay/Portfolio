@@ -1047,7 +1047,7 @@ export function perform(resident: Resident, q: Pose) {
       q.wave = 0.35;
       if (n !== resident.pulls) {
         resident.pulls = n;
-        dough(world, resident, resident.x + (near ? 21 : 29) * dir * size, near ? 1 : -1);
+        dough(resident, resident.x + (near ? 21 : 29) * dir * size, near ? 1 : -1);
       }
       break;
     }

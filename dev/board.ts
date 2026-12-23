@@ -2,23 +2,28 @@
  * Every animation, numbered, on the real homepage. Play it, slow it down, say what is wrong with it.
  * Development only: open /dev/board.html on the dev server. It is not part of the build.
  */
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { Act } from "../src/cats/acts";
 import type * as Cats from "../src/cats/debug";
+import type { Household } from "../src/cats/household";
+import type { Resident } from "../src/cats/resident";
 
-type Any = any;
+/** Everybody here is on a ledge while she plays something. */
+type Cat = Resident & { perch: HTMLElement };
+/** The page in the frame. The development build puts these on its window. */
+type Site = Window & typeof globalThis & { home?: Household; cats: typeof Cats };
 type Place = "crest" | "bough" | "word" | "shot" | "about" | "end";
 type Entry = {
   name: string;
   note: string;
   who: "both" | "marla" | "manuka" | "pair";
   at: Place;
-  play(h: Any, c: Any): void;
+  play(h: Household, c: Cat): void;
   fishy?: boolean;
   far?: boolean;
 };
 
 const act = (
-  name: string,
+  name: Act,
   seconds: number,
   note: string,
   at: Place = "crest",
@@ -42,10 +47,7 @@ const does = (
   who,
   at,
   play: (h, c) => {
-    if (c.perch) {
-      h.met.set(c.perch, -1e9);
-      h.fell.delete(c.perch);
-    } // on the board the heading has been read long ago
+    if (c.perch) cats().forget(c.perch); // on the board the heading has been read long ago
     if (cats().begin(h, c, what) === false) say(`${name}: no room for it here`);
   },
 });
@@ -72,7 +74,7 @@ const pair = (name: string, kind: string, note: string, fishy = false): Entry =>
 
 /** Make the dice fall a certain way for one decision. */
 const keep = (value: number, f: () => void) => {
-  const w = frame.contentWindow as Any,
+  const w = site(),
     dice = w.Math.random;
   w.Math.random = () => value;
   try {
@@ -83,7 +85,7 @@ const keep = (value: number, f: () => void) => {
 };
 let peeks = 0;
 /** Holds a pose and turns her once round in six seconds: side, you, other side, back. */
-const turntable = (act: string): Entry => ({
+const turntable = (act: Act): Entry => ({
   name: `turn: ${act}`,
   note: "Every view of one pose, for anything drawn in the wrong order",
   who: "both",
@@ -185,7 +187,7 @@ const groups: [string, Entry[]][] = [
           h.hunted = -1;
           h.fly.start(cats().flyMark(h, c), false);
           setTimeout(() => {
-            h.hunt = { c, prey: "fly", until: 1e9, t: 0, run: 0, going: true, tries: 0, hops: 0 };
+            h.hunt = { c, prey: "fly", t: 0, last: c.x, aim: 0, run: 0, going: true, tries: 0, hops: 0 };
             cats().pin(h, c, true);
           }, 400);
         },
@@ -250,7 +252,7 @@ const groups: [string, Entry[]][] = [
         who: "marla",
         at: "word",
         play: (h, c) => {
-          const gs = cats().glyphs(h, c.perch),
+          const gs = cats().glyphs(c.perch),
             g = gs[gs.length - 1];
           if (!g.dataset.down)
             cats().roomBeside(h, c.perch, 1) ? cats().tipOver(h, g, 1) : cats().leanOn(h, g, 1);
@@ -270,7 +272,7 @@ const groups: [string, Entry[]][] = [
       act("loaf", 6, "A loaf"),
       act("sleep", 10, "Curled up, and dreaming"),
       act("drape", 6, "Over the edge, legs hanging", "bough"),
-      act("drape on a picture", 6, "", "shot"),
+      { ...act("drape", 6, "", "shot"), name: "drape on a picture" },
       does("stretch", "stretch", "Front half, then back half"),
       act("yawn", 2.4, ""),
     ],
@@ -419,7 +421,7 @@ const groups: [string, Entry[]][] = [
         at: "shot",
         fishy: true,
         play: (h) => {
-          const on = h.manuka.perch,
+          const on = h.manuka.perch!,
             wide = on.getBoundingClientRect().width;
           h.toy.put(on, 120);
           h.manuka.along = wide * 0.42;
@@ -443,7 +445,7 @@ const groups: [string, Entry[]][] = [
         play: (h) =>
           cats().showTheWay(
             h,
-            h.perches.find((p: HTMLElement) => p.dataset.cue),
+            h.perches.find((p) => p.dataset.cue)!,
           ),
       },
     ],
@@ -474,11 +476,11 @@ const groups: [string, Entry[]][] = [
           }),
       },
       act("shake", 0.9, "Back to reality"),
-      ...[
+      ...([
         ["face", 0.1],
         ["chest", 0.5],
         ["flank", 0.9],
-      ].map(([name, v]): Entry => ({
+      ] as const).map(([name, v]): Entry => ({
         name: `groom: ${name}`,
         note: "",
         who: "both",
@@ -488,11 +490,11 @@ const groups: [string, Entry[]][] = [
           c.variant = v;
         },
       })),
-      ...[
+      ...([
         ["φ", 0.9],
         ["1.83", 0.5],
         ["2.07", 0.1],
-      ].map(([name, v]): Entry => ({
+      ] as const).map(([name, v]): Entry => ({
         name: `loaf: ${name}`,
         note: "Measured. Paws and tail in make the golden ratio",
         who: "both",
@@ -509,7 +511,7 @@ const groups: [string, Entry[]][] = [
         who: "both",
         at: "word",
         play: (h, c) => {
-          const gs = cats().glyphs(h, c.perch),
+          const gs = cats().glyphs(c.perch),
             g = gs[gs.length - 1],
             r = g.getBoundingClientRect();
           c.along = r.left + r.width / 2 - c.perch.getBoundingClientRect().left;
@@ -529,9 +531,9 @@ const groups: [string, Entry[]][] = [
 ];
 groups.push([
   "Turntable",
-  ["stand", "sit", "crouch", "loaf", "sleep", "groom", "peer", "hang", "flop", "stretch", "rear"].map(
-    turntable,
-  ),
+  (
+    ["stand", "sit", "crouch", "loaf", "sleep", "groom", "peer", "hang", "flop", "stretch", "rear"] as const
+  ).map(turntable),
 ]);
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!,
@@ -582,9 +584,10 @@ let rate = 1,
 const say = (text: string) => {
   now.textContent = text;
 };
-const home = (): Any => (frame.contentWindow as Any)?.home;
+const site = () => frame.contentWindow as Site;
+const home = () => site()?.home;
 /** The cats' own functions, from inside the frame, where their state lives. */
-const cats = (): typeof Cats => (frame.contentWindow as Any).cats;
+const cats = () => site().cats;
 const spots: Record<Place, string> = {
   crest: "#crest",
   bough: "#bough",
@@ -627,18 +630,10 @@ async function play(e: Entry, n: number, who: string) {
     q.loose = false;
     q.bolt = undefined;
   }
-  h.lift = h.shunt = h.tag = h.tease = h.caught = undefined;
-  for (const g of d.querySelectorAll<HTMLElement>(".glyph[data-down]")) h.restore.get(g)?.();
-  h.hunt = undefined;
-  h.zap?.beam?.remove();
-  h.zap = undefined;
-  h.teeter = undefined;
-  h.fly.vanish();
-  h.toy.mode = "away";
-  h.toy.perch = undefined;
+  cats().stopPlaying(h);
   let done = 0;
   h.debug = {
-    rest(q: Any) {
+    rest(q) {
       q.do(q === c ? "front" : "sit", 1e9);
       if (q === c && !done) {
         done = 1;
@@ -668,7 +663,7 @@ async function play(e: Entry, n: number, who: string) {
   await new Promise((f) => setTimeout(f, 320));
   if (current?.n !== n) return;
   say(`${n} ${e.name}`);
-  e.play(h, c);
+  e.play(h, c as Cat);
 }
 
 let n = 0;
@@ -723,7 +718,7 @@ const start = () => {
     c.fetching = false;
     if (c.perch) cats().decide(h, c);
   }
-  if (h.toy.mode === "away") h.toy.put(frame.contentDocument!.querySelector("#crest"), 300);
+  if (h.toy.mode === "away") h.toy.put(frame.contentDocument!.querySelector<HTMLElement>("#crest")!, 300);
 };
 const toggle = (id: string, f: (on: boolean) => void) => {
   const b = $(id);
@@ -773,7 +768,7 @@ setInterval(() => {
   for (const a of frame.contentDocument!.getAnimations())
     if (a.playbackRate !== (rate || 0.0001)) a.playbackRate = rate || 0.0001;
   if (live)
-    say([h.manuka, h.marla].map((c: Any) => `${c.marla ? "Marla" : "Nuki"}: ${c.act}`).join("   "));
+    say([h.manuka, h.marla].map((c) => `${c.marla ? "Marla" : "Nuki"}: ${c.act}`).join("   "));
 }, 60);
 
 // ------------------------------------------------------------------ watch, and say stop
@@ -789,7 +784,7 @@ let frozen: Shot[] | undefined,
   resume = 1;
 const snap = () => {
   const h = home(),
-    w = frame.contentWindow as Any;
+    w = site();
   if (!h || frozen || !rate) return;
   const cats = [h.manuka, h.marla],
     shot: Shot = {
@@ -797,7 +792,7 @@ const snap = () => {
       img: document.createElement("canvas"),
       what: cats
         .map(
-          (c: Any) =>
+          (c) =>
             `${c.marla ? "Marla" : "Nuki"} ${c.mode === "ground" ? c.act : `${c.act}/${c.mode}`}`,
         )
         .join(", "),
@@ -808,7 +803,7 @@ const snap = () => {
     S = 1.15;
   x.fillStyle = "#e7e5dc";
   x.fillRect(0, 0, W * 2, H);
-  cats.forEach((c: Any, i) => {
+  cats.forEach((c, i) => {
     // only what is near her, drawn from the page itself
     if (c.mode === "away") return;
     x.save();
@@ -823,9 +818,9 @@ const snap = () => {
       const r = c.perch.getBoundingClientRect();
       if (r.height < 900) x.strokeRect(r.left + w.scrollX, r.top + w.scrollY, r.width, r.height);
     }
-    const land = w.document.querySelector("#land"),
+    const land = w.document.querySelector<HTMLCanvasElement>("#land"),
       r = land?.getBoundingClientRect();
-    if (r && r.bottom > 0)
+    if (land && r && r.bottom > 0)
       x.drawImage(land, r.left + w.scrollX, r.top + w.scrollY, r.width, r.height);
     for (const cv of w.document.querySelectorAll("canvas")) {
       if (cv.parentElement !== h.layer || cv.style.visibility === "hidden") continue;

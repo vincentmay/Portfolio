@@ -26,23 +26,22 @@ import { stage } from "./rig/stage";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./effects/impact";
-import { Fly, Fx, type Mark } from "./effects/fx";
+import { Fly, Fx } from "./effects/fx";
 import { catScale, look, view } from "../lib/view";
 import type { Star } from "../hill/star";
 import { between, clamp } from "../lib/maths";
 import { calm } from "../lib/device";
-import { decide, direct, settle, startle } from "./mind";
+import { decide, direct, Plans, settle, startle } from "./mind";
 import { inkOf } from "./page/ink";
 import { inView, kindOf, ledge, ledges, remeasure } from "./page/ledges";
 import { admire } from "./play/star";
 import { peek, place } from "./moves/travel";
 import { drawResident } from "./moves/draw";
-import { shunting } from "./play/fishy";
-import { lifting, swaying, teetering } from "./play/letters";
-import { tagging, teasing } from "./play/chase";
-import { buzz, disturb, hunting } from "./play/fly";
-import { type Target, zapping } from "./play/laser";
-import type { Act } from "./acts";
+import { type Shunt, shunting } from "./play/fishy";
+import { type Lift, lifting, swaying, type Teeter, teetering } from "./play/letters";
+import { type Tag, tagging, type Tease, teasing } from "./play/chase";
+import { buzz, type Catch, disturb, Flies, type Hunt, hunting } from "./play/fly";
+import { type Zap, zapping } from "./play/laser";
 
 const { hypot, max, abs, min, sign, random } = Math;
 
@@ -83,12 +82,11 @@ export class Household {
   readonly fly: Fly;
   /** When the last one turned up, and the last two ways they did it, so the next one does it differently. */
   appeared = { at: 0, kinds: [] as string[] };
+  /** The pointer is a mouse, not a finger. */
   mouse = false;
-  readonly restore = new WeakMap<HTMLElement, () => void>();
   pointer = { x: view.w / 2, y: view.h / 2 };
-  /** Seconds since the pointer moved, since anything happened, and since the page was scrolled, and in which direction. */
+  /** Seconds since the pointer moved and since the page was scrolled, and in which direction. */
   still = 99;
-  idle = 0;
   scrolled = 99;
   heading = 1;
   /** The star on its thread, if this page has one within reach. */
@@ -98,13 +96,37 @@ export class Household {
   debug?: { rest(cat: Resident): void };
   /** Called whenever a cat starts doing something else. */
   changed?: (cat: Resident) => void;
+  /** How fast the pointer is, in pixels a millisecond. */
   speed = 0;
-  wary = 0;
-  together = between(22, 30);
-  spark = between(9, 14);
-  waited = new Map<HTMLElement, number>();
+  /** What they have in mind, and what only happens now and then. */
+  readonly plans = new Plans();
+
+  /** The call to action she is showing the way to. */
+  cue?: HTMLElement;
+  /** Signs and posts standing about, that a cat in a hurry takes with her. */
+  signs?: HTMLElement[];
+
+  // What the games keep from one picture to the next. Each type, and what it means, is in the file of its game.
+  /** Somebody threw Fishy and Marla has not got round to him yet. */
   wanted = false;
-  last = "";
+  /** The games with Fishy that are still to come. */
+  bag: string[] = [];
+  shunt?: Shunt;
+  /** What they last did together, and when they last fought over him. */
+  lastDuet = "";
+  lastDuel = -1e9;
+  tease?: Tease;
+  tag?: Tag;
+  teeter?: Teeter;
+  lift?: Lift;
+  readonly flies = new Flies();
+  hunt?: Hunt;
+  /** Seconds until anybody feels like hunting again. */
+  hunted = 3;
+  caught?: Catch;
+  zap?: Zap;
+  /** When she could lose her temper again. */
+  zapped = 0;
 
   constructor(readonly options: Options) {
     this.theme = { ...theme, ...options.theme };
@@ -137,7 +159,7 @@ export class Household {
           moved = e.timeStamp;
           this.pointer.x = e.clientX;
           this.pointer.y = e.clientY;
-          this.still = this.idle = 0;
+          this.still = 0;
           this.mouse = e.pointerType === "mouse";
           if (this.mouse) startle(this);
         },
@@ -147,7 +169,7 @@ export class Household {
       "scroll",
       () => {
         look();
-        this.idle = this.scrolled = 0;
+        this.scrolled = 0;
         if (abs(view.y - top) > 3) {
           this.heading = view.y > top ? 1 : -1;
           top = view.y;
@@ -155,18 +177,7 @@ export class Household {
       },
       { passive: true, signal },
     );
-    addEventListener(
-      "keydown",
-      () => {
-        this.idle = 0;
-      },
-      { signal },
-    );
-    addEventListener(
-      "resize",
-      () => this.refit(),
-      { signal },
-    );
+    addEventListener("resize", () => this.refit(), { signal });
     for (const el of this.perches) {
       if (kindOf(el) === "project")
         el.addEventListener(
@@ -178,13 +189,13 @@ export class Household {
           { signal },
         );
       if (!el.dataset.cue) continue;
-      this.waited.set(el, 0);
+      this.plans.waited.set(el, 0);
       const part = document.querySelector(el.dataset.cue)!;
       (part.closest("a, button") ?? part).addEventListener(
         "click",
         () => {
           // finally
-          this.waited.set(el, -90);
+          this.plans.waited.set(el, -90);
           const m = this.manuka;
           if (!m.visible || m.mode !== "ground") return;
           this.slam(m, 170);
@@ -230,9 +241,8 @@ export class Household {
         return this.impact.update(dt);
       } // time stands still
       this.still += dt;
-      this.idle += dt;
       this.scrolled += dt;
-      this.wary -= dt;
+      this.plans.wary -= dt;
       this.star?.update(dt);
       const g = unread.pop();
       if (g) inkOf(g);
@@ -285,7 +295,6 @@ export class Household {
     const before = ledges,
       now = performance.now();
     remeasure();
-    this.rects = new WeakMap();
     const size = this.scale,
       tree = this.tree(),
       /** How much longer a ledge got. Only what was measured just now says how long it was. */
@@ -367,28 +376,6 @@ export class Household {
     this.impact.hit(x, y, cast, reach * s);
   }
 
-  // ---------------------------------------------------------------- showing the way
-  rects = new WeakMap<HTMLElement, { at: number; r: DOMRect; y: number }>();
-  cue?: HTMLElement;
-  dangled = false;
-  lured = 0;
-  asked = 0;
-  /** Most of the time they are cats on a hill. Something big happens, and then nothing does for a while. */
-  calmFor(seconds: number) {
-    this.spark = max(this.spark, seconds);
-    this.together = max(this.together, seconds * 0.8);
-  }
-
-  // ---------------------------------------------------------------- Fishy
-  lastDuel = -1e9;
-  /** Fishy on his way to the edge: by whom, which way, from where, and how far with every push. */
-  shunt?: {
-    c: Resident;
-    d: number;
-    from: number;
-    step: number;
-    beat(t: number): { u: number; last: boolean; moved: number; look: number };
-  };
   /** Manuka purrs. Whatever is near her joins in. */
   rumble(c: Resident) {
     if (calm.matches || !c.perch) return;
@@ -457,82 +444,4 @@ export class Household {
         }, 260);
       }
   }
-  /** Whose tail it is, and who has seen it. */
-  tease?: { m: Resident; n: Resident; next: number; n0: number };
-
-  /** Who runs, who runs after her, and for how much longer. */
-  tag?: { a: Resident; b: Resident; t: number; laps: number; back: boolean; /** She is jumping over the other one, and then on to there. */ over?: number };
-
-  // ---------------------------------------------------------------- letters, and other things that fall over
-  readonly letters = new WeakMap<HTMLElement, HTMLElement[]>();
-  shock = new WeakMap<HTMLElement, { e: number; at: number }>();
-  /** When somebody first landed on a word, and when a letter of it last went over. */
-  met = new WeakMap<HTMLElement, number>();
-  fell = new WeakMap<HTMLElement, number>();
-  readonly falls = new WeakMap<HTMLElement, Animation>();
-  /** The letter that is being helped along: how far it is over, by whom, and while she does what. */
-  teeter?: { g: HTMLElement; c: Resident; d: number; a: number; act: Act; k: number };
-
-  // ---------------------------------------------------------------- the fly
-  flyIn = between(12, 20);
-  flyBeat = 0;
-  readonly marks = new Map<Resident, Mark>();
-
-  // ---------------------------------------------------------------- the hunt
-  hunt?: {
-    c: Resident;
-    t: number;
-    last: number;
-    prey: "fly" | "hand";
-    aim: number;
-    to?: number;
-    run: number;
-    going: boolean;
-    tries: number;
-    hops: number;
-    pin?: boolean;
-  };
-  hunted = 3;
-  lured2 = 0;
-  caught?: { c: Resident; how: "eat" | "clap"; t: number };
-  /** Seconds until the fly is given up for lost, if whoever has it gets called away in the middle of it. */
-  lostFor = 0;
-  // ---------------------------------------------------------------- the eyes
-  /** A laser, once in a while, when the fly got away once too often. `cats.fireLaser(home, cat)` in the dev console. */
-  zap?: {
-    c: Resident;
-    t: number;
-    glare: number;
-    firing: boolean;
-    /** How much of it is coming out, 0 to 1. */
-    power: number;
-    beams?: ReturnType<Fx["beams"]>;
-    tick: number;
-    boomed: boolean;
-    hit: Set<object>;
-    things: Target[];
-  };
-  zapped = 0;
-  /** Signs and posts standing about, that a cat in a hurry takes with her. */
-  signs?: HTMLElement[];
-  /** A letter on its way back up: whose back it is on, how far over it still is, and how hard that is. */
-  lift?: {
-    c: Resident;
-    g: HTMLElement;
-    d: number;
-    a: number;
-    px: number;
-    base: number;
-    h: number;
-    strain: number;
-    under: number;
-    step: number;
-    was: number;
-    /** How far it lay over, and how steep her back is against it. */
-    rest: number;
-    lean: number;
-  };
-
-  // ---------------------------------------------------------------- games with Fishy
-  bag: string[] = [];
 }

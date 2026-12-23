@@ -2,7 +2,7 @@
 import type { Household } from "../household";
 import { view } from "../../lib/view";
 import type { Resident } from "../resident";
-import { kindOf, ledge } from "../page/ledges";
+import { buttonBox, kindOf, ledge } from "../page/ledges";
 import { goTo, walk } from "../moves/travel";
 import { decide } from "../mind";
 import { calm } from "../../lib/device";
@@ -10,23 +10,10 @@ import { clamp } from "../../lib/maths";
 
 const { abs, max } = Math;
 
-/** Where the call to action is in the window. Measured a few times a second, not every frame. */
-export function buttonBox(home: Household, cue: HTMLElement) {
-  const known = home.rects.get(cue),
-    now = performance.now();
-  if (known && now - known.at < 300) {
-    const dy = known.y - view.y;
-    return new DOMRect(known.r.x, known.r.y + dy, known.r.width, known.r.height);
-  }
-  const r = document.querySelector(cue.dataset.cue!)!.getBoundingClientRect();
-  home.rects.set(cue, { at: now, r, y: view.y });
-  return r;
-}
-
 /** The direction from a cue to its call to action. */
-export function aimAt(home: Household, cue: HTMLElement) {
+function aimAt(cue: HTMLElement) {
   const a = cue.getBoundingClientRect(),
-    b = buttonBox(home, cue);
+    b = buttonBox(cue);
   return b.left + b.width / 2 > a.left + a.width / 2 ? 1 : -1;
 }
 
@@ -34,7 +21,7 @@ export function aimAt(home: Household, cue: HTMLElement) {
 export function reach(home: Household, c: Resident) {
   const cue = c.perch?.dataset.cue ? c.perch : home.cue;
   if (!cue) return { x: 40, y: -50 };
-  const b = buttonBox(home, cue),
+  const b = buttonBox(cue),
     d = c.cat.facing;
   return {
     x: ((d > 0 ? b.left + 4 : b.right - 4) + view.x - c.x) * (d / c.size),
@@ -66,7 +53,7 @@ export function showTheWay(home: Household, cue: HTMLElement) {
     abs(a.spot.x - spot.left - spot.width / 2) < 115 * a.size
   ) {
     // Marla is lying exactly there. of course she is
-    home.waited.set(cue, parseFloat(cue.dataset.wait ?? "14") - 3);
+    home.plans.waited.set(cue, parseFloat(cue.dataset.wait ?? "14") - 3);
     if (!a.busy && !a.asleep && a.perch) {
       const w = ledge(a.perch).width,
         d = 190 * a.size * (spot.left + spot.width / 2 > a.x ? -1 : 1);
@@ -75,8 +62,8 @@ export function showTheWay(home: Household, cue: HTMLElement) {
     return;
   }
   const point = (near = false) => {
-    const d = aimAt(home, cue),
-      b = buttonBox(home, cue),
+    const d = aimAt(cue),
+      b = buttonBox(cue),
       on = m.perch && ledge(m.perch),
       // as far away as her arm is long, not with her nose on it
       at = on ? clamp((d > 0 ? b.left : b.right) + view.x - d * 47 * m.size - on.left, 14, max(14, on.width - 14)) : 0;

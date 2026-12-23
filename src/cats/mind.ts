@@ -1,8 +1,8 @@
 /** What to do next. */
 import type { Household } from "./household";
-import { buttonBox, showTheWay } from "./play/cue";
+import { showTheWay } from "./play/cue";
 import { view } from "../lib/view";
-import { clear, holds, inView, type Kind, kindOf, ledge, level } from "./page/ledges";
+import { buttonBox, clear, holds, inView, type Kind, kindOf, ledge, level } from "./page/ledges";
 import { admire, playStar, scratchTree, starPerch } from "./play/star";
 import { fetch, playFishy, putDown } from "./play/fishy";
 import { fallen, knead, pushLetter, putBack, stalk, stumble } from "./play/letters";
@@ -21,14 +21,37 @@ const { min, abs, sign, max, random, hypot } = Math;
 /** The big moments. They share one clock, so they stay special. */
 const lively = new Set("star swing scratch claw sneak tail zoom fishy hide letter spin".split(" "));
 
+/** What they have in mind, and what only happens now and then. */
+export class Plans {
+  /** Seconds until they do something together, and until one of them does something big. */
+  together = between(22, 30);
+  spark = between(9, 14);
+  /** Seconds until quick hands scare her again. */
+  wary = 0;
+  /** Somebody has the star in hand. And when that will be an invitation again. */
+  dangled = false;
+  invited = 0;
+  /** How long each call to action has been in front of the reader, and how often she has shown the way to one. */
+  readonly waited = new Map<HTMLElement, number>();
+  asked = 0;
+  /** Seconds until a slow hand on the page tempts her again. */
+  tempted = 0;
+
+  /** Most of the time they are cats on a hill. Something big happens, and then nothing does for a while. */
+  calmFor(seconds: number) {
+    this.spark = max(this.spark, seconds);
+    this.together = max(this.together, seconds * 0.8);
+  }
+}
+
 export function direct(home: Household, dt: number) {
   if (import.meta.env.DEV && home.debug) return;
-  const { manuka: m, marla: a } = home;
-  home.spark -= dt;
-  for (const [cue, t] of home.waited) {
-    const r = buttonBox(home, cue),
+  const { manuka: m, marla: a, plans } = home;
+  plans.spark -= dt;
+  for (const [cue, t] of plans.waited) {
+    const r = buttonBox(cue),
       seen = r.top > 60 && r.bottom < view.h;
-    home.waited.set(cue, seen ? t + dt : min(t, 0));
+    plans.waited.set(cue, seen ? t + dt : min(t, 0));
     if (
       seen &&
       t > parseFloat(cue.dataset.wait ?? "14") &&
@@ -38,25 +61,25 @@ export function direct(home: Household, dt: number) {
       m.visible &&
       home.toy.mode !== "held"
     ) {
-      home.waited.set(cue, -min(120, 30 + 30 * home.asked++));
+      plans.waited.set(cue, -min(120, 30 + 30 * plans.asked++));
       showTheWay(home, cue);
       return;
     }
   }
-  if (home.star?.held && !home.dangled) {
-    home.dangled = true;
+  if (home.star?.held && !plans.dangled) {
+    plans.dangled = true;
     for (const c of home.cats) if (!c.asleep) c.perk = 2;
-  } else if (home.dangled && !home.star?.held) {
+  } else if (plans.dangled && !home.star?.held) {
     // somebody is playing. that is an invitation
-    home.dangled = false;
+    plans.dangled = false;
     if (
       m.mode === "ground" &&
       !m.busy &&
       home.star!.speed > 1 &&
-      performance.now() > home.lured &&
+      performance.now() > plans.invited &&
       playStar(home, m)
     )
-      home.lured = performance.now() + 14000;
+      plans.invited = performance.now() + 14000;
   }
   if (home.wanted && !a.busy) fetch(home);
   stalk(home, dt);
@@ -91,12 +114,12 @@ export function direct(home: Household, dt: number) {
       else walk(c, c.along - away * 200 * c.size);
     }
   }
-  home.together -= dt;
-  if (home.together < 0) {
-    home.together = 4;
+  plans.together -= dt;
+  if (plans.together < 0) {
+    plans.together = 4;
     if (duet(home)) {
-      home.together = between(34, 52);
-      home.spark = max(home.spark, between(16, 24));
+      plans.together = between(34, 52);
+      plans.spark = max(plans.spark, between(16, 24));
     }
   }
 }
@@ -196,7 +219,7 @@ export function appetite(home: Household, c: Resident, what: string) {
   const e = c.energy,
     last = c.recent[0],
     settled = ["loaf", "knead", "drape", "flop", "groom"].includes(last);
-  if (lively.has(what)) return home.spark < 0 && e < 0.5 ? 2 : 0;
+  if (lively.has(what)) return home.plans.spark < 0 && e < 0.5 ? 2 : 0;
   switch (what) {
     case "sleep":
       return e < 0.16 && settled ? 1.6 : 0;
@@ -509,7 +532,7 @@ export function decide(home: Household, cat: Resident) {
     const pick = Object.keys(menu).find((k) => (roll -= menu[k]) < 0) ?? "sit";
     if (begin(home, cat, pick)) {
       cat.note(pick);
-      if (lively.has(pick)) home.calmFor(between(15, 26));
+      if (lively.has(pick)) home.plans.calmFor(between(15, 26));
       return;
     }
     menu[pick] = 0;
@@ -524,7 +547,7 @@ export function startle(home: Household) {
     home.speed < 2.2 ||
     calm.matches ||
     c.busy ||
-    home.wary > 0 ||
+    home.plans.wary > 0 ||
     c.perch?.dataset.cue ||
     home.toy.mode === "held"
   )
@@ -533,7 +556,7 @@ export function startle(home: Household) {
     hypot(home.pointer.x + view.x - c.x, home.pointer.y + view.y - c.y + 45 * c.size) <
     100 * c.size
   ) {
-    home.wary = 14;
+    home.plans.wary = 14;
     const to = choosePerch(home, c, c.perch);
     if (to) leap(c, to);
   }

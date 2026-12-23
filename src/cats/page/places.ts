@@ -4,7 +4,7 @@ import type { Resident } from "../resident";
 import { clear, inView, kindOf, ledge, level } from "./ledges";
 import { view } from "../../lib/view";
 import { clamp } from "../../lib/maths";
-import { glyphs } from "../play/letters";
+import { glyphs, restore } from "../play/letters";
 
 const { abs, random, hypot, max } = Math;
 
@@ -137,7 +137,7 @@ export function refuge(home: Household, x: number, y: number) {
   if (there) return there;
   for (const el of home.perches)
     if (kindOf(el) === "text" && inView(el))
-      for (const g of glyphs(home, el)) if (g.dataset.down) home.restore.get(g)?.();
+      for (const g of glyphs(el)) if (g.dataset.down) restore.get(g)?.();
   return nearestPerch(home, x, y) ?? closestPerch(home, y);
 }
 

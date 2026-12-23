@@ -149,11 +149,26 @@ export function foothold(el: HTMLElement, along: number, size: number) {
 }
 
 export let spots = new WeakMap<HTMLElement, { x: number; y: number; at: number }>();
+let boxes = new WeakMap<HTMLElement, { r: DOMRect; y: number; at: number }>();
 
 /** The window changed size: everything measured before is somewhere else now. */
 export function remeasure() {
   ledges = new WeakMap();
   spots = new WeakMap();
+  boxes = new WeakMap();
+}
+
+/** Where the call to action beside a cue is in the window. Measured a few times a second, not every frame. */
+export function buttonBox(cue: HTMLElement) {
+  const known = boxes.get(cue),
+    now = performance.now();
+  if (known && now - known.at < 300) {
+    const dy = known.y - view.y;
+    return new DOMRect(known.r.x, known.r.y + dy, known.r.width, known.r.height);
+  }
+  const r = document.querySelector(cue.dataset.cue!)!.getBoundingClientRect();
+  boxes.set(cue, { at: now, r, y: view.y });
+  return r;
 }
 
 /** Where a letter or a sign stands: its middle and its foot, in the document. Good for half a second, unless somebody knocks it over. */

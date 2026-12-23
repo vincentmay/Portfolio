@@ -12,6 +12,20 @@ import { crook, glyphAt, glyphs, hitGlyph, topple } from "./letters";
 
 const { hypot, sin, sign, min, max, abs, random } = Math;
 
+/** Whose tail it is, and who has seen it. */
+export type Tease = { m: Resident; n: Resident; next: number; n0: number };
+
+/** Who runs, who runs after her, and for how much longer. */
+export type Tag = {
+  a: Resident;
+  b: Resident;
+  t: number;
+  laps: number;
+  back: boolean;
+  /** She is jumping over the other one, and then on to there. */
+  over?: number;
+};
+
 export function teasing(home: Household, dt: number) {
   const q = home.tease;
   if (!q) return;
@@ -303,9 +317,9 @@ export function skid(home: Household, c: Resident) {
   if (kindOf(on) !== "text") return;
   const l = ledge(on),
     d = c.along > l.width / 2 ? 1 : -1,
-    gs = glyphs(home, on).filter((g) => !g.dataset.down),
+    gs = glyphs(on).filter((g) => !g.dataset.down),
     g = gs[d > 0 ? gs.length - 1 : 0],
-    under = glyphAt(home, on, c.x); // brakes, hard, right at the end of the word
+    under = glyphAt(on, c.x); // brakes, hard, right at the end of the word
   if (g && abs(c.along - (d > 0 ? l.width : 0)) < 70 * c.size)
     hitGlyph(home, g, c.zoomies > 0 ? between(1.6, 3.2) : 1.2, d, c);
   else if (under) hitGlyph(home, under, 1.2, d);

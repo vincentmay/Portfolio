@@ -62,7 +62,7 @@ export function startDuel(home: Household): boolean {
     },
     on,
   );
-  if (go) home.calmFor(between(30, 44));
+  if (go) home.plans.calmFor(between(30, 44));
   return go;
 }
 
@@ -219,11 +219,11 @@ export function duet(home: Household) {
     knock: fishy ? 3 : 0,
     gift: fishy ? 3 : 0,
   } as Record<string, number>;
-  all[home.last] = 0;
+  all[home.lastDuet] = 0;
   let roll = random() * Object.values(all).reduce((a, b) => a + b);
   const pick = Object.keys(all).find((k) => (roll -= all[k]) < 0) ?? "boop";
   const done = playTogether(home, pick);
-  if (done) home.last = pick;
+  if (done) home.lastDuet = pick;
   return done;
 }
 
