@@ -1,12 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import assert from "node:assert/strict";
-const projectNames = {
-  lemma: "Lemma",
-  kiming: "Kiming",
-  povline: "POVLINE",
-  blockwright: "Blockwright",
-};
-const ids = Object.keys(projectNames);
+import { work } from "../src/portfolio.ts";
+const ids = work.map((project) => project.id);
 const paths = ["/", "/legal-notice", "/privacy", ...ids.map((id) => `/work/${id}`)];
 const searchTitles = new Set();
 const searchDescriptions = new Set();
@@ -16,18 +11,19 @@ for (const path of paths) {
   assert.match(html, /<h1[^>]*>/, `${path}: prerendered heading`);
   assert.match(html, /<main[^>]*>/, `${path}: main landmark`);
   assert.equal([...html.matchAll(/<main\b/g)].length, 1, `${path}: one page body`);
-  const id = ids.find((id) => path.endsWith(`/work/${id}`));
-  if (id) {
+  const project = work.find(({ id }) => path === `/work/${id}`),
+    id = project?.id;
+  if (project) {
     // Drawn titles are pictures; the heading carries the project name as text for everyone else.
     assert.match(
       html,
-      new RegExp(`<h1[^>]*><span class="sr">${projectNames[id]} </span>`),
+      new RegExp(`<h1[^>]*><span class="sr">${project.name} </span>`),
       `${path}: correct project heading`,
     );
     assert.match(html, /<img[^>]+alt="[^"]{20,}"/, `${path}: described screenshots`);
   }
   if (path === "/") {
-    for (const name of ["Lemma", "Kiming", "POVLINE", "Blockwright"])
+    for (const { name } of work)
       assert.ok(html.includes(name), `${path}: names ${name}`);
     assert.match(
       html,
