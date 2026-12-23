@@ -601,25 +601,25 @@ export const words = {
   work: "Work",
   about: "About",
   contact: "Contact",
-  role: "Product engineer",
+  role: "Full-stack developer",
   /** Under the name on the first screen: who, where and what they build. */
   tag: [
-    "Product engineer in Hattingen, Germany.",
+    "Full-stack developer in Hattingen, Germany.",
     "I design and build whole products: a\u00a0study\u00a0app, an\u00a0esports\u00a0tracker, a\u00a0stream\u00a0viewer, a\u00a0Minecraft\u00a0studio.",
   ],
-  metaTitle: "Vincent May, product engineer and full-stack developer",
+  metaTitle: "Vincent May, full-stack developer",
   metaDescription:
     "Vincent May, a full-stack developer in Hattingen, Germany, builds products end to end. See how Lemma, Kiming, POVLINE and Blockwright were built.",
   /** The drawn statement under the hill, in two lines. */
   hero: ["From first sketch", "to working software"],
   intro:
-    "I’m a full-stack developer, and next I’d like a product engineering role. By day I work at GFOS, a company that makes software for time tracking and manufacturing. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them.",
+    "I’m a full-stack developer. By day I work at GFOS, a company that makes software for time tracking and manufacturing. In my own time I build products end to end, from the first idea to the systems behind it. Here are four of them.",
   cta: "See my work",
   read: "How I built",
   source: "Source code",
   aboutBody: [
     "I’m Vincent. At GFOS I build business software with Java, React and TypeScript. The four projects above are my own.",
-    "The role I’m looking for is product engineering: owning a feature from the problem to the release, working directly with the people who use it, and making it better after launch. I care about interfaces that explain themselves and systems that keep running.",
+    "I like to own a feature from the problem to the release, work directly with the people who use it, and make it better after launch. I care about interfaces that explain themselves and systems that keep running.",
     "Away from the keyboard I look after far too many tropical plants, and two cats who think they work here.",
   ],
   team: {
@@ -641,7 +641,7 @@ export const words = {
       "Results: two arrows racing. The average developer's arrow runs steadily ahead. The team's arrow waits at the desks, then curves up and shoots straight past it.",
   },
   contactBody:
-    "Hiring for a product engineering role, want to build something together, or curious about one of these projects? Write to me.",
+    "Want to build something together, or curious about one of these projects? Write to me.",
   legal: ["Legal notice", "Impressum"],
   privacy: ["Privacy", "Datenschutz"],
   back: "All projects",

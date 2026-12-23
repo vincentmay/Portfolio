@@ -17,7 +17,7 @@ const me = {
   image: `${SITE}${portrait}`,
   jobTitle: "Full-stack developer",
   description:
-    "Product engineer and full-stack developer who designs and builds software products end to end.",
+    "Full-stack developer who designs and builds software products end to end.",
   email: "mailto:contact@vincentmay.com",
   worksFor: { "@type": "Organization", name: "GFOS mbH", url: "https://www.gfos.com" },
   address: { "@type": "PostalAddress", addressLocality: "Hattingen", addressCountry: "DE" },
