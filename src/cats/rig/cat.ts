@@ -92,6 +92,7 @@ export class Cat {
   tie?: Strand;
   constructor(
     readonly coat: Coat,
+    /** Impact frames draw her in other colours. */
     public look: Theme = theme,
   ) {}
   set(shape: Shape) {

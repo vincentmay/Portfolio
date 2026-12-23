@@ -4,7 +4,8 @@
  * the whole of her bends: into a turn, and in a wave that grows towards the tail while she swims.
  */
 import type { Pencil, Pt } from "../../drawing/pencil";
-import { cut, eye, ink, PAPER, ring, stroke } from "./doodle";
+import { PAPER } from "../../drawing/colours";
+import { cut, eye, ink, ring, stroke } from "./doodle";
 
 const { cos, max, sin } = Math;
 

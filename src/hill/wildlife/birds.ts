@@ -5,7 +5,8 @@
  * from you and spread herself to land, and she never has to flip from one drawing to another.
  */
 import type { Pencil, Pt } from "../../drawing/pencil";
-import { eye, ink, PAPER, ring, stroke } from "./doodle";
+import { PAPER } from "../../drawing/colours";
+import { eye, ink, ring, stroke } from "./doodle";
 
 const { abs, cos, hypot, max, min, sin } = Math;
 

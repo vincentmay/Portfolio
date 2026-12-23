@@ -5,14 +5,13 @@ import { useDocument } from "../app/page";
 import { work, words as t } from "../portfolio";
 import { logo } from "../drawing/logo";
 import { Art, Words } from "../drawing/Drawn";
-import { frame, INDIGO, letterSign, patch, star, underline } from "../drawing/sketch";
+import { INDIGO, PAPER } from "../drawing/colours";
+import { frame, letterSign, patch, star, underline } from "../drawing/sketch";
 import { CopyMail, EMAIL, useMailLink } from "./Mail";
 import { Marked } from "./Marked";
 import { Out } from "./Out";
 import { Team } from "./Team";
 import "./home.css";
-
-const BONE = "#e7e5dc";
 
 /**
  * The homepage is one sheet of paper. It starts on a hill with a tree, a pencil line grows
@@ -66,7 +65,7 @@ export function Home() {
               <path d="M112 74L109 188L127 189L124 72Z" fill="currentColor" />
               <path
                 d="M8 22L206 12L242 46L209 82L10 78L5 50Z"
-                fill={BONE}
+                fill={PAPER}
                 stroke="currentColor"
                 strokeWidth="5"
                 strokeLinejoin="round"
@@ -201,7 +200,7 @@ export function Home() {
           <div className="field">
             <canvas id="field" aria-hidden="true" />
             <a className="post" id="post" href={`mailto:${EMAIL}`} onClick={onMail}>
-              <Art svg={letterSign(BONE)} />
+              <Art svg={letterSign(PAPER)} />
               <span>
                 {mail === "done" ? "Address copied" : mail ? "Address below" : "Write to me"}
               </span>

@@ -13,7 +13,8 @@
  * is on screen.
  */
 import { boid, heed, shun, startle, type Boid, type Rules } from "./boids";
-import { LEAD, PAPER, stroke } from "./doodle";
+import { INK, PAPER } from "../../drawing/colours";
+import { stroke } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
 import { any, between, clamp, middle, toward, wrapAngle } from "../../lib/maths";
 import { bank, shore } from "../shore";
@@ -256,12 +257,12 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         py + s.ry * (0.26 + 0.06 * sin(i * 0.31) + (r() < 0.3 ? r() * 0.14 : 0)),
       ]),
       band = [...far.map(([px, py]): Pt => [px, py - 8]), ...hang.reverse()];
-    k.shade(poly(band), box(band), 0.03, 2.6, 1.1, LEAD, 0.5);
+    k.shade(poly(band), box(band), 0.03, 2.6, 1.1, INK, 0.5);
     const close = [
       ...far.map(([px, py]): Pt => [px, py - 8]),
       ...far.map(([px, py]): Pt => [px, py + s.ry * 0.1]).reverse(),
     ];
-    k.shade(poly(close), box(close), -0.04, 2, 1, LEAD, 0.5);
+    k.shade(poly(close), box(close), -0.04, 2, 1, INK, 0.5);
     for (let i = 0; i < 7; i++) {
       const v = -0.88 + i * 0.07 + r() * 0.03,
         [gx, gy] = at((r() - 0.5) * 0.6 * s.rx, v * s.rx),
@@ -287,7 +288,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           [lx - 1, jy + s.ry * 0.42],
         ],
         2.4 * g,
-        LEAD,
+        INK,
         { passes: 1, alpha: 0.35, wobble: 1.2 },
       );
     }
@@ -297,7 +298,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       [jx1 - 6, jy + j.deep * 0.7],
       [jx0, jy + j.deep * 0.7],
     ];
-    k.shade(poly(under), box(under), 0.02, 2.4, 1, LEAD, 0.4);
+    k.shade(poly(under), box(under), 0.02, 2.4, 1, INK, 0.4);
     // the surface: a few level strokes, closer together towards the back
     for (let i = 0; i < 30; i++) {
       const u = (r() * 2 - 1) * 0.85,
@@ -316,7 +317,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       );
     }
     x.restore();
-    k.line(pts, 2.4, LEAD, { closed: true, wobble: 1.1 });
+    k.line(pts, 2.4, INK, { closed: true, wobble: 1.1 });
     // grass from the near bank leans out over the water
     for (let i = 0; i < pts.length; i += 2) {
       const [px, py] = pts[i];
@@ -361,7 +362,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       }
       const path = poly(pts);
       k.fill(path, 1.5);
-      k.shade(path, box(pts), 0.7 + r(), 3.4, 0.9, LEAD, 0.3);
+      k.shade(path, box(pts), 0.7 + r(), 3.4, 0.9, INK, 0.3);
       for (let i = 0; i < 7; i++) {
         const a = notch + 0.7 + (i / 6) * (PI * 2 - 1.4);
         stroke(
@@ -374,7 +375,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           0.45,
         );
       }
-      k.line(pts, 1.6, LEAD, { closed: true, wobble: 0.6 });
+      k.line(pts, 1.6, INK, { closed: true, wobble: 0.6 });
     }
     // Two water lilies: pointed petals in a cup, the ones at the back shaded, dots for a heart
     for (const [u, v, open] of [
@@ -400,10 +401,10 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           petal: Pt[] = [side(-0.5), tip, side(0.5), [fx, fy + P * 0.15]];
         const path = poly(petal);
         k.fill(path, 1);
-        if (behind) k.shade(path, box(petal), 1.2, 2.4, 0.8, LEAD, 0.4);
-        k.line(petal, 1.1, LEAD, { closed: true, passes: 1, wobble: 0.25 });
+        if (behind) k.shade(path, box(petal), 1.2, 2.4, 0.8, INK, 0.4);
+        k.line(petal, 1.1, INK, { closed: true, passes: 1, wobble: 0.25 });
       }
-      x.fillStyle = LEAD;
+      x.fillStyle = INK;
       for (let i = 0; i < 5; i++) {
         x.beginPath();
         x.arc(fx + (r() - 0.5) * P * 0.35, fy - P * 0.15 + (r() - 0.5) * P * 0.15, 0.9, 0, 7);
@@ -445,7 +446,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
           p = new Path2D();
         p.ellipse(hx, hy, 2.4 * g, 7 * g, lean, 0, 7);
         k.fill(p, 2.6);
-        x.fillStyle = LEAD;
+        x.fillStyle = INK;
         x.fill(p);
       } else {
         // a leaf that bends over
@@ -482,8 +483,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     const timber = (p: Pt[], angle: number, alpha: number) => {
       const path = poly(p);
       k.fill(path);
-      k.shade(path, box(p), angle, 2.2, 1, LEAD, alpha);
-      k.line(sharp(p), 1.3, LEAD, { closed: true, wobble: 0.5 });
+      k.shade(path, box(p), angle, 2.2, 1, INK, alpha);
+      k.line(sharp(p), 1.3, INK, { closed: true, wobble: 0.5 });
     };
     const upright = (lx: number, from: number, to: number, alpha: number) =>
       timber(
@@ -507,7 +508,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       ],
       dp = poly(deck);
     k.fill(dp, 2);
-    k.shade(dp, box(deck), 0.08, 6, 0.8, LEAD, 0.22);
+    k.shade(dp, box(deck), 0.08, 6, 0.8, INK, 0.22);
     for (let bx = x0 + 9 * g; bx < x1 - 3; bx += (9 + r() * 3) * g)
       stroke(
         k,
@@ -518,7 +519,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         0.9,
         0.7,
       );
-    k.line(sharp(deck), 1.7, LEAD, { closed: true, wobble: 0.6 });
+    k.line(sharp(deck), 1.7, INK, { closed: true, wobble: 0.6 });
     // its front edge, in shadow
     timber(
       [
@@ -533,7 +534,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // front posts, down into the water, with a ring where they go in
     for (const lx of legs) {
       upright(lx, y0 + face, water, 0.75);
-      x.strokeStyle = LEAD;
+      x.strokeStyle = INK;
       x.lineWidth = 1;
       x.beginPath();
       x.ellipse(lx, water, post * 1.1, post * 0.3, 0, 0.15, PI - 0.15);
@@ -750,7 +751,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
       swimming(pencil, f, max(0.45, 1 - deep * 0.65), 15 - deep * 13);
     }
     c.setTransform(d, 0, 0, d, 0, 0);
-    c.strokeStyle = LEAD;
+    c.strokeStyle = INK;
     c.lineCap = "round";
     c.lineWidth = 1.2;
     for (const { u, v, r, life } of rings) {
@@ -774,7 +775,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     if (seed && seed.up > 0) fluff(seed);
     c.globalAlpha = 1;
     c.fillStyle = PAPER;
-    c.strokeStyle = LEAD;
+    c.strokeStyle = INK;
     c.lineWidth = 1;
     for (const p of drops) {
       c.beginPath();

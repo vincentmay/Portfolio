@@ -212,7 +212,7 @@ export class Resident {
     coat: Coat,
     public size: number,
   ) {
-    this.cat = new Cat(coat, world.theme);
+    this.cat = new Cat(coat);
     this.canvas.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;will-change:transform`;
     this.handle.style.cssText = `position:absolute;left:0;top:0;border-radius:40%;pointer-events:auto;cursor:grab;touch-action:pan-y;will-change:transform;-webkit-tap-highlight-color:transparent;user-select:none`;
     this.handle.title = name;

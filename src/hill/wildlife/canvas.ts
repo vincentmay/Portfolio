@@ -4,7 +4,7 @@
  * A slow device draws less often, so that the page and the cats still get their turn.
  */
 import { Pencil } from "../../drawing/pencil";
-import { PAPER } from "./doodle";
+import { PAPER } from "../../drawing/colours";
 
 const { hypot, max, min } = Math;
 

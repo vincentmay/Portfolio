@@ -1,6 +1,7 @@
 import { words } from "../portfolio";
 import { Words } from "../drawing/Drawn";
-import { INDIGO, rough } from "../drawing/sketch";
+import { INDIGO } from "../drawing/colours";
+import { rough } from "../drawing/sketch";
 
 type Pt = [number, number];
 const t = words.team;

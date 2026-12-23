@@ -6,6 +6,7 @@ import type { Act } from "../src/cats/acts/facts";
 import type * as Cats from "../src/cats/debug";
 import type { Household } from "../src/cats/household";
 import type { Resident } from "../src/cats/resident";
+import { INK, PAPER } from "../src/drawing/colours";
 
 /** Everybody here is on a ledge while she plays something. */
 type Cat = Resident & { perch: HTMLElement };
@@ -801,7 +802,7 @@ const snap = () => {
   shot.img.height = H;
   const x = shot.img.getContext("2d")!,
     S = 1.15;
-  x.fillStyle = "#e7e5dc";
+  x.fillStyle = PAPER;
   x.fillRect(0, 0, W * 2, H);
   cats.forEach((c, i) => {
     // only what is near her, drawn from the page itself
@@ -913,7 +914,7 @@ const report = async (note: string) => {
     const a = (i % cols) * W * 2,
       b = Math.floor(i / cols) * (H + 16);
     x.drawImage(s.img, a, b + 16);
-    x.fillStyle = String(i) === picked ? "#b23a2c" : "#14120f";
+    x.fillStyle = String(i) === picked ? "#b23a2c" : INK;
     x.fillText(`${i + 1}  ${((s.t - end) / 1000).toFixed(1)}s  ${s.what}`, a + 4, b + 12);
     if (String(i) === picked) {
       x.strokeStyle = "#b23a2c";

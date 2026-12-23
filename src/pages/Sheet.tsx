@@ -1,9 +1,10 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { bringCats } from "../cats/mount";
 import { words as t } from "../portfolio";
 import { logo } from "../drawing/logo";
 import { Art, Words } from "../drawing/Drawn";
-import { INDIGO } from "../drawing/sketch";
+import { INDIGO } from "../drawing/colours";
 import { paperGrain } from "../drawing/paper";
 import { seeded } from "../lib/random";
 import { EMAIL } from "./Mail";
@@ -48,18 +49,7 @@ export function Sheet({
     // Marla and Manuka come along to the case studies. Marla brings Fishy.
     if (!cats) return;
     const visit = new AbortController();
-    void import("../cats/household").then(async ({ Household, ready }) => {
-      if (!(await ready(visit.signal)) || !root.current) return;
-      const home = new Household({
-        host: root.current,
-        signal: visit.signal,
-        theme: { paper: "#e7e5dc", lead: "#14120f", ginger: INDIGO },
-      });
-      home.start(null, null);
-      visit.signal.addEventListener("abort", () => home.leave());
-      if (import.meta.env.DEV)
-        void import("../cats/debug").then((cats) => Object.assign(window, { home, cats }));
-    });
+    void bringCats({ host: root.current!, signal: visit.signal }).then((home) => home?.start(null, null));
     return () => visit.abort();
   }, [cats]);
   return (

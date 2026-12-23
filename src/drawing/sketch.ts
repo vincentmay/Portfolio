@@ -3,13 +3,13 @@
  * overshoot. They come out the same every time, so the server and the browser agree.
  */
 import { lettering } from "./alphabet";
+import { INDIGO } from "./colours";
 import { seeded } from "../lib/random";
 import type { Logo } from "./toolLogos";
 
 type Pt = [number, number];
 const { cos, sin, hypot, max, min } = Math;
 const f = (v: number) => v.toFixed(1);
-export const INDIGO = "#6f72dc";
 
 /** Colouring in: one long stroke, back and forth over a box, without lifting the pencil. `bleed` is how far it misses the edge. */
 export function scrawl(w: number, h: number, { gap = 8, angle = -0.9, seed = 1, bleed = 0 } = {}) {

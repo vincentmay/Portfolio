@@ -21,7 +21,7 @@
  *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
  */
 import { Cat } from "./rig/cat";
-import { theme, type Theme } from "./rig/look";
+import { theme } from "./rig/look";
 import { stage } from "./rig/stage";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
@@ -50,7 +50,6 @@ export type Options = {
   /** Everything they add goes in here and disappears with `signal`. */ host: HTMLElement;
   signal: AbortSignal;
   size?: number;
-  theme?: Partial<Theme>;
   /** Where in the document cats need a light edge. */ halo?: (y: number) => boolean;
   /** The drawn landscape, and the tree in it that one can hide behind. */ scenery?: {
     canvas: HTMLCanvasElement;
@@ -69,7 +68,6 @@ export async function ready(signal: AbortSignal) {
 }
 
 export class Household {
-  readonly theme: Theme;
   readonly marla: Resident;
   readonly manuka: Resident;
   readonly cats: Resident[];
@@ -130,7 +128,6 @@ export class Household {
   zapped = 0;
 
   constructor(readonly options: Options) {
-    this.theme = { ...theme, ...options.theme };
     this.layer.setAttribute("aria-hidden", "true");
     this.layer.className = "cats"; // hidden while the page changes, so no cat is caught in two places
     this.layer.style.cssText =
@@ -143,11 +140,11 @@ export class Household {
     this.manuka = new Resident(this, "Manuka", "calico", size);
     this.cats = [this.marla, this.manuka];
     this.toy = new Toy(this, size);
-    this.impact = new Impact(options.host, this.theme);
+    this.impact = new Impact(options.host, theme);
     const { signal } = options;
     for (const c of [this.toy, ...this.cats]) this.layer.append(c.canvas, c.handle);
-    this.fx = new Fx(this.layer, this.theme);
-    this.fly = new Fly(this.layer, this.theme, signal, () => (this.impact.running ? 0 : this.rate));
+    this.fx = new Fx(this.layer, theme);
+    this.fly = new Fly(this.layer, theme, signal, () => (this.impact.running ? 0 : this.rate));
     let moved = 0,
       top = view.y;
     for (const type of ["pointermove", "pointerdown"] as const)
