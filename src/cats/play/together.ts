@@ -238,7 +238,7 @@ export function playTogether(home: Household, kind: string): boolean {
   switch (kind) {
     case "boop":
       n.do("sit", 9);
-      return visit(home, 86, false, (s) => {
+      return visit(home, 108, false, (s) => {
         // foreheads together, and then a long rub
         meet(s);
         m.fond = n.fond = 4.2;
