@@ -594,6 +594,13 @@ const kiming: CaseStudy = {
 };
 
 /** The projects, in this order everywhere. */
+/** How to reach me and where else I am. Legal.tsx has the address once more, in the approved text. */
+export const me = {
+  email: "contact@vincentmay.com",
+  github: "https://github.com/vincentmay",
+  linkedin: "https://www.linkedin.com/in/vincent-may/",
+};
+
 export const work: CaseStudy[] = [lemma, kiming, povline, blockwright];
 
 export const words = {

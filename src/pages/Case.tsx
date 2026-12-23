@@ -1,11 +1,12 @@
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useDocument } from "../app/page";
-import { work, words as t, type CaseStudy } from "../portfolio";
+import { me, work, words as t, type CaseStudy } from "../portfolio";
 import { Art, Words } from "../drawing/Drawn";
 import { brand, exitArrow, frame, patch, underline } from "../drawing/sketch";
 import { logoFor } from "../drawing/toolLogos";
-import { CopyMail, EMAIL } from "./Mail";
+import { count } from "./Common";
+import { CopyMail } from "./Mail";
 import { Marked } from "./Marked";
 import { Out } from "./Out";
 import { Sheet, Title } from "./Sheet";
@@ -42,9 +43,8 @@ export function Case() {
 function Study({ project }: { project: CaseStudy }) {
   useDocument();
   const at = work.indexOf(project),
-    count = work.length,
-    prev = work[(at - 1 + count) % count],
-    next = work[(at + 1) % count],
+    prev = work.at(at - 1)!,
+    next = work[(at + 1) % work.length],
     s = project.name.length * 7,
     go = useNavigate();
   // Left and right arrow keys turn the pages, but only at the top and at the end, where the links
@@ -92,7 +92,7 @@ function Study({ project }: { project: CaseStudy }) {
             <kbd aria-hidden="true">←</kbd> <span className="name">{prev.name}</span>
           </Link>
           <span className="count">
-            {String(at + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
+            {count(at + 1)} / {count(work.length)}
           </span>
           <Link
             to="/work/$project"
@@ -226,7 +226,7 @@ function Study({ project }: { project: CaseStudy }) {
       <section className="invite" aria-label={t.contact}>
         <p>{t.invite}</p>
         <p className="write">
-          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <a href={`mailto:${me.email}`}>{me.email}</a>
           <CopyMail />
           {links.map((link) => (
             <Out key={link.href} href={link.href}>
@@ -247,7 +247,7 @@ function Study({ project }: { project: CaseStudy }) {
           <Art svg={underline(s + 60)} />
         </Link>
         <p className="kind">
-          <b>{at + 1 < count ? t.next : t.first}</b> {next.kind}
+          <b>{at + 1 < work.length ? t.next : t.first}</b> {next.kind}
         </p>
         <div className="also">
           <Link to="/work/$project" params={{ project: prev.id }}>
@@ -261,7 +261,7 @@ function Study({ project }: { project: CaseStudy }) {
                   params={{ project: p.id }}
                   aria-current={p === project ? "page" : undefined}
                 >
-                  <b>{String(i + 1).padStart(2, "0")}</b> {p.name}
+                  <b>{count(i + 1)}</b> {p.name}
                 </Link>
               </li>
             ))}
@@ -287,7 +287,7 @@ export function Missing() {
           {work.map((p, i) => (
             <li key={p.id}>
               <Link to="/work/$project" params={{ project: p.id }}>
-                <b aria-hidden="true">{String(i + 1).padStart(2, "0")}</b> {p.name}
+                <b aria-hidden="true">{count(i + 1)}</b> {p.name}
                 <span>{p.kind.split(" · ")[0]}</span>
               </Link>
             </li>

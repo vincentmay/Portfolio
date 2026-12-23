@@ -1,14 +1,13 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { bringCats } from "../cats/mount";
-import { words as t } from "../portfolio";
+import { me, words as t } from "../portfolio";
 import { logo } from "../drawing/logo";
 import { Art, Words } from "../drawing/Drawn";
 import { INDIGO } from "../drawing/colours";
 import { paperGrain } from "../drawing/paper";
 import { seeded } from "../lib/random";
-import { EMAIL } from "./Mail";
-import { Out } from "./Out";
+import { Footer, Skip } from "./Common";
 import "./case.css";
 
 /** Fine paper grain, the same as on the homepage. */
@@ -54,9 +53,7 @@ export function Sheet({
   }, [cats]);
   return (
     <div className="case" ref={root}>
-      <a className="skip" href="#main">
-        {t.skip}
-      </a>
+      <Skip />
       <header className="bar">
         <Link className="who" to="/">
           <span className="mark">
@@ -90,20 +87,9 @@ export function Sheet({
       <footer className="foot">
         <Art svg={ground(5)} />
         <div>
-          <span>© {new Date().getFullYear()} Vincent May</span>
-          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
-          <Out me href="https://github.com/vincentmay">
-            GitHub
-          </Out>
-          <Out me href="https://www.linkedin.com/in/vincent-may/">
-            LinkedIn
-          </Out>
-          <Link to="/legal-notice">
-            {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
-          </Link>
-          <Link to="/privacy">
-            {t.privacy[0]} / <span lang="de">{t.privacy[1]}</span>
-          </Link>
+          <Footer>
+            <a href={`mailto:${me.email}`}>{me.email}</a>
+          </Footer>
         </div>
       </footer>
       <div className="grain" ref={grain} aria-hidden="true" />

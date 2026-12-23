@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-
-export const EMAIL = "contact@vincentmay.com";
+import { me } from "../portfolio";
 
 /** Copies the address, and says for a moment how that went. Refused, it marks the address on the page and says so until the next try. */
 function useCopy() {
@@ -10,7 +9,7 @@ function useCopy() {
   const copy = async () => {
     let done = true;
     try {
-      await navigator.clipboard.writeText(EMAIL);
+      await navigator.clipboard.writeText(me.email);
     } catch {
       done = false; // not allowed here: the address stands on the page, as text
     }

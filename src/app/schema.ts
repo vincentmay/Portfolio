@@ -3,7 +3,7 @@
  * is. Prerendering only (scripts/prerender.mjs), so none of it ships to the browser.
  */
 import portrait from "../assets/vincent-may-about-cutout-v3.webp";
-import { work } from "../portfolio";
+import { me as contact, work } from "../portfolio";
 import { SITE, headFor, type Head } from "./head";
 
 const person = { "@id": `${SITE}/#person` };
@@ -18,7 +18,7 @@ const me = {
   jobTitle: "Full-stack developer",
   description:
     "Full-stack developer who designs and builds software products end to end.",
-  email: "mailto:contact@vincentmay.com",
+  email: `mailto:${contact.email}`,
   worksFor: { "@type": "Organization", name: "GFOS mbH", url: "https://www.gfos.com" },
   address: { "@type": "PostalAddress", addressLocality: "Hattingen", addressCountry: "DE" },
   knowsAbout: [
@@ -29,7 +29,7 @@ const me = {
     "Java",
     "Coding agents",
   ],
-  sameAs: ["https://github.com/vincentmay", "https://www.linkedin.com/in/vincent-may/"],
+  sameAs: [contact.github, contact.linkedin],
 };
 
 const site = {
