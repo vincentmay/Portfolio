@@ -89,13 +89,15 @@ export class Household {
   still = 99;
   scrolled = 99;
   heading = 1;
-  /** Seconds since you did anything at all here, or one of them did anything quick. */
+  /** Seconds since anything happened, or one of them did something quick. */
   private idle = 0;
   /** The star on its thread, if this page has one within reach. */
   star?: Star;
   /** For dev/board.html: how fast time runs, and somebody else who decides what comes next. */
   rate = 1;
   debug?: { rest(cat: Resident): void };
+  /** Something happens: they see it with the next picture, however long they meant to rest. */
+  wake = () => {};
   /** Called whenever a cat starts doing something else. */
   changed?: (cat: Resident) => void;
   /** How fast the pointer is, in pixels a millisecond. */
@@ -285,14 +287,13 @@ export class Household {
         swaying(this, dt);
       }
     };
-    // whatever you do, they notice at once
-    const wake = () => {
+    this.wake = () => {
       this.idle = 0;
       next();
     };
+    this.wake();
     for (const type of ["pointermove", "pointerdown", "pointerup", "click", "scroll", "resize"])
-      addEventListener(type, wake, { passive: true, signal: this.options.signal });
-    next();
+      addEventListener(type, this.wake, { passive: true, signal: this.options.signal });
     return this;
   }
   /** How big they are drawn: in step with the hill, which grows with the window. */

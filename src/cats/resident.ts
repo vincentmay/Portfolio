@@ -341,6 +341,7 @@ export class Resident {
     this.until = seconds;
     this.after = after;
     this.energy = max(this.energy, acts[act].thrill ?? 0);
+    this.world.wake();
     this.world.changed?.(this);
   }
   note(what: string) {
