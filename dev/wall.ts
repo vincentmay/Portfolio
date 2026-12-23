@@ -7,7 +7,7 @@
 import { ready, Household } from "../src/cats/household";
 import * as cats from "../src/cats/debug";
 import type { Resident } from "../src/cats/resident";
-import type { Act } from "../src/cats/acts";
+import type { Act } from "../src/cats/acts/facts";
 import { look } from "../src/lib/view";
 
 type Play = (home: Household, cat: Resident, done: () => void, picture: Picture) => void;

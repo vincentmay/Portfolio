@@ -11,7 +11,7 @@ import { choosePerch, isTaken, nearestPerch, perchAhead } from "./page/places";
 import { duet } from "./play/together";
 import { between, clamp } from "../lib/maths";
 import type { Resident } from "./resident";
-import type { Act } from "./acts";
+import type { Act } from "./acts/facts";
 import { climb } from "./moves/air";
 import { zoom } from "./moves/zoom";
 import { calm } from "../lib/device";

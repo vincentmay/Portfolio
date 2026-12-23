@@ -1,6 +1,6 @@
 /** What the cats can do, and everything that is true of each act. One line per act, and nowhere else. */
-import type { Mood } from "./moods";
-import type { PoseName } from "./rig/poses";
+import type { Mood } from "../moods";
+import type { PoseName } from "../rig/poses";
 
 export type Mode = "away" | "ground" | "air" | "held" | "drop" | "swing";
 

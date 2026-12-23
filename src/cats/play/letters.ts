@@ -8,7 +8,7 @@ import { course, crooked, foothold, holds, kindOf, ledge, ledges, runAlong, unde
 import { calm } from "../../lib/device";
 import { chaseAfter, disturb, rouse } from "./fly";
 import { fright } from "../moves/zoom";
-import type { Act } from "../acts";
+import type { Act } from "../acts/facts";
 import { goTo, leap, walk } from "../moves/travel";
 
 const { random, abs, max, sign, PI, sin, min } = Math;

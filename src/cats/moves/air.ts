@@ -7,7 +7,7 @@ import { leap, remember } from "./travel";
 import { grabFishy, playPatter, putDown, retrieve } from "../play/fishy";
 import { refuge } from "../page/places";
 import { blendPoses, GRAB, poses, reachUp, type Shape } from "../rig/poses";
-import type { Act } from "../acts";
+import type { Act } from "../acts/facts";
 import { GRIP, RIDE } from "../rig/gait";
 import { bump } from "../play/letters";
 import { fight } from "../play/together";

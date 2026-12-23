@@ -2,7 +2,7 @@
  * Every animation, numbered, on the real homepage. Play it, slow it down, say what is wrong with it.
  * Development only: open /dev/board.html on the dev server. It is not part of the build.
  */
-import type { Act } from "../src/cats/acts";
+import type { Act } from "../src/cats/acts/facts";
 import type * as Cats from "../src/cats/debug";
 import type { Household } from "../src/cats/household";
 import type { Resident } from "../src/cats/resident";

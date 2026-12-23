@@ -8,7 +8,7 @@ import { goTo, leap, walk } from "../moves/travel";
 import { ledge } from "../page/ledges";
 import { between, clamp, ease, toward } from "../../lib/maths";
 import type { Resident } from "../resident";
-import type { Act } from "../acts";
+import type { Act } from "../acts/facts";
 import { decide } from "../mind";
 
 const { sign, abs, min, max, random } = Math;

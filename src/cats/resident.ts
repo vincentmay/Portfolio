@@ -1,6 +1,6 @@
 /** One cat: everything she is, knows and has going on at the moment. How she moves is in `moves/`, what she decides in `mind/`. */
 import { Cat, type Emote } from "./rig/cat";
-import { type Act, acts, type Mode, ringing } from "./acts";
+import { type Act, acts, type Mode, ringing } from "./acts/facts";
 import { GRAB, heights, type Pose, type PoseName, poses, rest, type Shape } from "./rig/poses";
 import type { Household } from "./household";
 import type { Coat } from "./rig/look";

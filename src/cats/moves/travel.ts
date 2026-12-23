@@ -2,7 +2,7 @@
 import type { Resident } from "../resident";
 import { between, clamp } from "../../lib/maths";
 import { clear, dip, foothold, holds, kindOf, ledge } from "../page/ledges";
-import type { Act } from "../acts";
+import type { Act } from "../acts/facts";
 import { GRAB, type Pose, poses, reachUp, rest } from "../rig/poses";
 import { view } from "../../lib/view";
 import { small } from "../../lib/device";
