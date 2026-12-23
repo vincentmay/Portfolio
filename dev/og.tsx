@@ -36,7 +36,7 @@ function Card() {
         <p style={{ fontSize: 19, lineHeight: 1.35, fontWeight: 650 }}>
           Vincent May
           <br />
-          <span style={{ color: "var(--dim)", fontWeight: 500 }}>Product engineer</span>
+          <span style={{ color: "var(--dim)", fontWeight: 500 }}>Full-stack developer</span>
         </p>
       </div>
       <div style={{ position: "absolute", left: 64, top: 190, width: 440 }}>

@@ -6,9 +6,9 @@ import { Art, Words } from "../hill/drawn";
 import { INDIGO } from "../hill/sketch";
 import { paperGrain } from "../hill/grain";
 import { seeded } from "../lib/random";
+import { EMAIL } from "./Mail";
+import { Out } from "./Out";
 import "./case.css";
-
-const email = "contact@vincentmay.com";
 
 /** Fine paper grain, the same as on the homepage. */
 function useGrain() {
@@ -29,17 +29,15 @@ function ground(seed: number) {
 }
 
 /**
- * A sheet of the same paper as the homepage, with the mark, a way back to the work and a footer
- * on a small hill. The case studies, the legal pages and the missing page all use it.
+ * A sheet of the same paper as the homepage, with who made it, the same three links and a
+ * footer on a small hill. The case studies, the legal pages and the missing page all use it.
  */
 export function Sheet({
   children,
-  back = "work",
   cats = false,
   pager,
 }: {
   children: ReactNode;
-  back?: string;
   cats?: boolean;
   /** Previous and next, for the case studies. */
   pager?: ReactNode;
@@ -70,18 +68,25 @@ export function Sheet({
         {t.skip}
       </a>
       <header className="bar">
-        <Link className="mark" to="/" aria-label="Vincent May, home">
-          <Art svg={logo(INDIGO)} />
+        <Link className="who" to="/">
+          <span className="mark">
+            <Art svg={logo(INDIGO)} />
+          </span>
+          <span>
+            <b>Vincent May</b>
+            <span className="role">
+              <span className="sr">, </span>
+              {t.role}
+            </span>
+          </span>
+          <span className="sr">, home</span>
         </Link>
         <nav aria-label="Main">
-          <Link
-            to="/"
-            hash={back}
-            hashScrollIntoView={
-              back.startsWith("work-") ? { block: "center", behavior: "instant" } : true
-            }
-          >
-            {t.back}
+          <Link to="/" hash="work">
+            {t.work}
+          </Link>
+          <Link to="/" hash="about">
+            {t.about}
           </Link>
           <Link to="/" hash="contact">
             {t.contact}
@@ -96,13 +101,13 @@ export function Sheet({
         <Art svg={ground(5)} />
         <div>
           <span>© {new Date().getFullYear()} Vincent May</span>
-          <a href={`mailto:${email}`}>{email}</a>
-          <a href="https://github.com/vincentmay" target="_blank" rel="me noreferrer">
+          <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
+          <Out me href="https://github.com/vincentmay">
             GitHub
-          </a>
-          <a href="https://www.linkedin.com/in/vincent-may/" target="_blank" rel="me noreferrer">
+          </Out>
+          <Out me href="https://www.linkedin.com/in/vincent-may/">
             LinkedIn
-          </a>
+          </Out>
           <Link to="/legal-notice">
             {t.legal[0]} / <span lang="de">{t.legal[1]}</span>
           </Link>

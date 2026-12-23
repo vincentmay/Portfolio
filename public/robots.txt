@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-# The GFOS Code walkthrough is a demo for people, not a page for search results.
-Disallow: /demos/
 
 Sitemap: https://vincentmay.com/sitemap.xml

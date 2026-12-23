@@ -16,7 +16,7 @@ const vite = await createServer({
 });
 try {
   const { router } = await vite.ssrLoadModule("/src/app/router.tsx");
-  const { work, showcase } = await vite.ssrLoadModule("/src/portfolio.ts");
+  const { work } = await vite.ssrLoadModule("/src/portfolio.ts");
   const { headFor, SITE } = await vite.ssrLoadModule("/src/app/head.ts");
   const { headTags } = await vite.ssrLoadModule("/src/app/schema.ts");
   const template = (await readFile("dist/index.html", "utf8")).replace(
@@ -64,7 +64,7 @@ try {
   // The pages search engines should list, each with the pictures on it.
   const pictures = (path) =>
     path === "/"
-      ? showcase
+      ? work
       : work
           .filter((p) => path === `/work/${p.id}`)
           .flatMap((p) => [p, ...(p.features ?? []), ...(p.examples ?? [])]);
@@ -85,7 +85,7 @@ ${paths
 `,
   );
   console.log(
-    `Prerendered ${paths.length} pages, Cloudflare 404 fallback, and sitemap. /en redirects live in public/_redirects.`,
+    `Prerendered ${paths.length} pages, Cloudflare 404 fallback, and sitemap.`,
   );
 } finally {
   await vite.close();

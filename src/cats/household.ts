@@ -27,7 +27,7 @@ import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./impact";
 import { Fly, Fx, type Mark } from "./fx";
-import { look, view } from "../lib/view";
+import { catScale, look, view } from "../lib/view";
 import type { Star } from "../hill/star";
 import { between, clamp } from "./motion";
 import { calm } from "./device";
@@ -273,7 +273,7 @@ export class Household {
   }
   /** How big they are drawn: in step with the hill, which grows with the window. */
   private get scale() {
-    return (this.options.size ?? 1) * clamp(view.w / 1300, 0.74, 1.12);
+    return (this.options.size ?? 1) * catScale();
   }
   /**
    * The window changed size, and the page with it. Everybody stays where she was on her ledge,

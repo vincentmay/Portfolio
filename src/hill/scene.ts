@@ -9,7 +9,7 @@ import { seeded } from "../lib/random";
 import { slopes } from "./slopes";
 import { INDIGO, rough, scrawl } from "./sketch";
 import { Star } from "./star";
-import { view } from "../lib/view";
+import { catScale, view } from "../lib/view";
 import type { Sky, Water } from "./flock";
 import { bank } from "./shore";
 
@@ -190,8 +190,14 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     c.fillStyle = dusk;
     c.fillRect(0, 0, w, h);
     const moon = moonAt(w, h),
+      k = radius / 290,
       clear = (x: number, y: number) =>
-        Math.hypot(x - moon.x, y - moon.y) > moon.R * 2.2 && !(y < 110 && (x < 340 || x > w - 360));
+        Math.hypot(x - moon.x, y - moon.y) > moon.R * 2.2 && !(y < 110 && (x < 340 || x > w - 360)),
+      /** Behind the tree only a sliver of a star would show, and one hangs from the bough already. */
+      hidden = (x: number, y: number, big: boolean) =>
+        (Math.abs(x - cx) < 36 * k + 14 && y > low - 190 * k) ||
+        (Math.abs(x - cx - 108 * k) < 38 && y > low - 200 * k) ||
+        (big && Math.hypot(x - cx, y - low + radius * 0.8) < radius * 0.75);
     c.lineCap = c.lineJoin = "round";
     c.strokeStyle = INK;
     for (let i = 0, n = Math.round(w / 9); i < n; i++) {
@@ -199,7 +205,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         y = 64 + r() ** 1.5 * (low - 120),
         kind = r();
       if (!clear(x, y)) continue;
-      c.globalAlpha = 0.3 + r() * 0.45;
+      const seen = hidden(x, y, kind >= 0.95) ? 0 : 1; // drawn all the same: the others keep their places
+      c.globalAlpha = (0.3 + r() * 0.45) * seen;
       if (kind < 0.72) {
         c.fillStyle = INK;
         c.beginPath();
@@ -240,7 +247,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
             [-0.2, -0.2],
             [0, -1.4],
           ].map(([a, b]) => [x + a * s, y + b * s]);
-        c.globalAlpha = 1;
+        c.globalAlpha = seen;
         c.fillStyle = INDIGO;
         c.beginPath();
         pts.forEach(([a, b], k) => (k ? c.lineTo(a, b) : c.moveTo(a, b)));
@@ -312,7 +319,8 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     below = 0,
     hook = { x: 0, y: 0 };
   const dome = (x: number) =>
-    ground + ((x - cx) / (W * 0.5)) ** 2 * H * 0.115 + Math.sin(x * 0.013) * 3;
+    // As steep as --rise in home.css says.
+    ground + ((x - cx) / (W * 0.5)) ** 2 * H * (W > 820 ? 0.115 : 0.08) + Math.sin(x * 0.013) * 3;
   /** Starlings and fish arrive in their own bundle; until then the sky and the water wait here. */
   type Flock = typeof import("./flock");
   let heaven: Sky | undefined,
@@ -349,8 +357,15 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     sky(c, w, h, ground, seeded(77));
     const grass = seeded(21),
       k = radius / 290;
+    const post =
+        w <= 350 ? w - 54 : w <= 420 ? w - 64 : w <= 820 ? w - Math.min(96, Math.max(78, w / 8)) : cx + Math.min(w * 0.31, 430),
+      board = w <= 820 || h <= 480 ? 64 : 88; // half the signpost's width: no tall weed grows through it
     meadow(c, w, h + 12, dome, grass, (x) =>
-      Math.abs(x - cx) < 90 ? 0 : Math.abs(x - cx) < radius * 0.8 ? 1 : 2,
+      Math.abs(x - cx) < 90
+        ? 0
+        : Math.abs(x - cx) < radius * 0.8 || Math.abs(x - post) < board + 24
+          ? 1
+          : 2,
     );
     // Tree: five hand-placed boughs, then they branch on their own. Every screen gets the tree a
     // 390 x 844 phone drew when the tree still shared its dice with the grass, which rolls more of
@@ -492,7 +507,6 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       });
     };
     along("#bough", low.slice(1, 5), 16 * k);
-    const post = small ? w - 64 : cx + Math.min(w * 0.31, 430);
     Object.assign($("#go").style, { left: `${post}px`, top: `${dome(post) + 8}px` });
     const moon = moonAt(w, h);
     heaven = {
@@ -507,20 +521,23 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         [cx, ground - radius * 0.85, radius * 0.64],
         [cx - 90 * k, ground - 120 * k, 150 * k],
         [moon.x, moon.y, moon.R * 1.8],
+        [post, dome(post) - 50, board],
+        [60, 44, 80], // the logo
       ],
     };
     topAt = $(".top").getBoundingClientRect().top + scrollY;
     birds?.fit(heaven);
+    root.dataset.drawn = ""; // the plain hill in home.css has done its job
   }
 
   // ------------------------------------------------------------------ the star on its thread
   /** It hangs just high enough for a cat on her hind legs. Both of them know about it. */
   const star = new Star(INK, calm, signal, 30);
   const hang = () =>
-    star.hang($(".top"), hook.x, hook.y, Math.max(26, dome(hook.x) - 100 * unit() - hook.y - 25));
+    star.hang($(".top"), hook.x, hook.y, Math.max(H < 480 ? 4 : 26, dome(hook.x) - 100 * unit() - hook.y - 25));
   /** As big as the cats are at this width. */
   function unit() {
-    return Math.min(1.12, Math.max(0.74, innerWidth / 1300));
+    return catScale();
   }
 
   // ------------------------------------------------------------------ the second hill, with the mailbox
@@ -613,7 +630,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         if (y < 0) py = Math.max(py, knoll(px + u * rx) + 18 - y * ry);
         else near = Math.max(near, y * ry);
       }
-      if (py + near < soil - 10 || ry < 20) break;
+      if (py + near < soil - 28 || ry < 20) break;
       ry -= 2;
     }
     const deep = Math.max(10, ry * 0.3),
@@ -735,9 +752,10 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
       const b = doc(el),
         side =
           el.dataset.root === "left" ? b.l : el.dataset.root === "right" ? b.r : (b.l + b.r) / 2,
-        far = side === b.l ? b.r : b.l;
+        far = side === b.l ? b.r : b.l,
+        portrait = el.dataset.root === "top";
       // Reach the near corner, then run along the top edge: this is what the cats walk on.
-      const across = b.t - (phone && from[1] > seedAt.y + 60 ? 74 : 0); // on a phone the words are in between: stay beside them and cross just above the picture
+      const across = b.t - (phone && from[1] > seedAt.y + 60 ? (portrait ? 34 : 74) : 0); // on a phone the words are in between: stay beside them and cross just above the picture
       if (across < b.t) {
         const down = walk(
           from,
@@ -752,22 +770,29 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
         ).pts;
         from = [down[down.length - 2], down[down.length - 1]];
       }
+      // A portrait: down into the hair from above, so that the line never ends on the face.
+      const hair = b.l + b.w * 0.53;
       walk(
         from,
-        across < b.t
+        portrait
           ? [
-              [(from[0] + side) / 2, b.t - 34],
-              [side, b.t - 4],
+              [hair, b.t - (phone ? 30 : 90)],
+              [hair, b.t + b.h * 0.12],
             ]
-          : [
-              [(from[0] + side) / 2, (from[1] + b.t) / 2],
-              [side, b.t - 4],
-            ],
+          : across < b.t
+            ? [
+                [(from[0] + side) / 2, b.t - 34],
+                [side, b.t - 4],
+              ]
+            : [
+                [(from[0] + side) / 2, (from[1] + b.t) / 2],
+                [side, b.t - 4],
+              ],
         phone ? 2.6 : 3.2,
         true,
         phone ? 0.015 : 0.05,
       );
-      if (el.dataset.root !== "top") {
+      if (!portrait) {
         walk(
           [side, b.t - 2],
           [
@@ -799,18 +824,18 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     }
     const last = doc($(".end p")),
       beside = Math.min(W - (phone ? 9 : 16), Math.max(W * 0.86, last.r + 24)), // past the words, not through them
-      race = $(".team") && doc($(".team")),
-      edge = W - (phone ? 8 : 18); // down the margin past the race, so it does not run through it
+      me = doc($(".about .me")),
+      race = doc($(".team")),
+      edge = W - (phone ? 8 : 18); // down the margin, past the portrait and the race and not through them
     walk(
       from,
       [
+        [from[0], me.t - 150],
         // Every 160px, or it wanders back in over a long race
-        ...(race
-          ? Array.from(
-              { length: Math.ceil((race.b - race.t + 80) / 160) + 1 },
-              (_, i): [number, number] => [edge, Math.min(race.b, race.t - 80 + i * 160)],
-            )
-          : []),
+        ...Array.from(
+          { length: Math.ceil((race.b - me.t + 30) / 160) + 1 },
+          (_, i): [number, number] => [edge, Math.min(race.b, me.t - 30 + i * 160)],
+        ),
         [beside, last.t - (phone ? 190 : 150)],
         [beside, last.t - 20],
         [beside, last.b + 20],

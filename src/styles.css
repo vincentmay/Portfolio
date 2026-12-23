@@ -6,9 +6,29 @@
   font-display: swap;
   src: url("/fonts/manrope-latin.woff2") format("woff2");
 }
+/* Until Manrope has arrived: a font that is there already, stretched to the same width, so that no
+   line breaks differently afterwards. */
+@font-face {
+  font-family: "Manrope Fallback";
+  font-weight: 200 599;
+  src: local("Arial"), local("Roboto"), local("Helvetica Neue");
+  size-adjust: 104.5%;
+  ascent-override: 102.4%;
+  descent-override: 28.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Manrope Fallback";
+  font-weight: 600 800;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Roboto Bold"), local("Helvetica Neue Bold");
+  size-adjust: 99.5%;
+  ascent-override: 107.5%;
+  descent-override: 30.2%;
+  line-gap-override: 0%;
+}
 :root {
   color-scheme: light;
-  font-family: Manrope, Arial, sans-serif;
+  font-family: Manrope, "Manrope Fallback", sans-serif;
   color: #14120f;
   background: #e7e5dc;
   font-synthesis: none;
@@ -20,6 +40,7 @@
 }
 html {
   scroll-behavior: smooth;
+  scroll-padding-bottom: 24px;
   -webkit-text-size-adjust: 100%;
   /* A thin pencil line for a scrollbar, with nothing behind it. */
   scrollbar-width: thin;
@@ -75,6 +96,92 @@ img {
   white-space: nowrap;
   border: 0;
 }
+/* The heading, or the place a link pointed at, takes the focus after a page change (src/main.tsx). */
+:root [tabindex="-1"]:focus {
+  outline: none;
+}
+/* Everything that can be pressed gives a little. */
+:root :is(a, button):active {
+  scale: 0.98;
+  opacity: 0.75;
+}
+:root .shot:active {
+  opacity: 1;
+}
+/* A link that leaves the site (src/pages/Out.tsx). */
+.stay {
+  white-space: nowrap;
+}
+.out {
+  display: inline-block;
+  width: 0.72em;
+  height: 0.72em;
+  margin-left: 0.35em;
+  color: var(--violet);
+}
+.write .out {
+  margin-inline: 4px;
+}
+footer .out {
+  color: inherit;
+  opacity: 0.6;
+}
+.mark {
+  transition: rotate 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+.mark:hover {
+  rotate: -5deg;
+}
+/* The address as text, with a button to copy it (src/pages/Mail.tsx). */
+.write {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  font-weight: 650;
+}
+.write a {
+  text-decoration: underline 2px var(--indigo);
+  text-underline-offset: 5px;
+}
+.write a:hover {
+  text-decoration-thickness: 4px;
+}
+.copy,
+.zoom button {
+  padding: 9px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 6px 9px 5px 8px;
+  background: #f1eee6;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 15.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+/* Room for a finger around the small links, without moving anything. */
+:is(.bar nav, footer, .go, .write, .also, .contents) a,
+a:is(.mark, .who),
+.fig .tap {
+  position: relative;
+}
+:is(.bar nav, footer, .go, .write, .also, .contents) a::before,
+a:is(.mark, .who)::before,
+.case .more::before,
+.fig .tap::before {
+  content: "";
+  position: absolute;
+  inset: -11px -7px;
+}
+/* The words on it change; the place beside it does not. */
+.copy {
+  min-width: 9.2em;
+}
+@media (hover: hover) {
+  :is(.copy, .zoom button):hover {
+    background: #c9caf3;
+  }
+}
 /* Pencil on screenshots (src/pages/Marked.tsx): loops and arrows, with notes beside or under. */
 .marked .board {
   --pad: clamp(8px, 1vw, 14px);
@@ -82,14 +189,34 @@ img {
 }
 .marked .pic {
   display: block;
-  /* Paper a shade darker while the picture loads; the alt text stays for screen readers only. */
+  /* Paper a shade darker, in the picture's shape, while it loads. Its description is for screen
+     readers only, unless the picture never comes. */
   background: #d8d6ce;
+  aspect-ratio: var(--shape);
 }
 .marked .pic img {
   display: block;
   width: 100%;
   height: auto;
   color: transparent;
+}
+.marked .pic.failed {
+  display: grid;
+  place-items: center;
+  padding: 6%;
+  overflow: visible;
+  aspect-ratio: var(--shape);
+}
+.marked .pic.failed img {
+  position: static;
+  width: 100%;
+  color: var(--ink);
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+/* Nothing to circle and nothing to enlarge. */
+.marked:has(.failed) :is(.marks, .peek, .tap) {
+  display: none;
 }
 .marks {
   position: absolute;
@@ -110,12 +237,12 @@ img {
   stroke-dasharray: 1 2;
 }
 .marks .no {
-  fill: var(--indigo);
+  fill: var(--violet);
 }
 .marks text {
   fill: var(--bone);
   font:
-    800 22px Manrope,
+    800 22px Manrope, "Manrope Fallback",
     sans-serif;
   text-anchor: middle;
   dominant-baseline: central;
@@ -129,8 +256,9 @@ img {
   list-style: none;
   counter-reset: note;
   font-weight: 650;
-  font-size: 15px;
+  font-size: 15.5px;
   line-height: 1.45;
+  text-wrap: pretty;
 }
 .notes li {
   counter-increment: note;
@@ -145,15 +273,159 @@ img {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--indigo);
+  background: var(--violet);
   color: var(--bone);
   font-size: 13px;
   font-weight: 800;
 }
-.marks .to {
+.marks .to,
+.notes .peek,
+.fig .tap {
   display: none;
 }
+@media (hover: none) {
+  .fig .tap {
+    display: block;
+    width: fit-content;
+    margin-top: 4px;
+    color: var(--violet);
+    font-weight: 700;
+    text-decoration: underline 2px var(--indigo);
+    text-underline-offset: 4px;
+  }
+}
+@media (min-width: 641px) and (max-width: 1199px) {
+  .notes:has(li:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .notes:has(li:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* A whole desktop screen is too small to read on a phone: it shows one part of the picture there,
+   and on a case study the surroundings of each mark next to its note. */
+@media (max-width: 640px) {
+  .notes {
+    gap: 26px;
+  }
+  .margin :is(.notes, .marks) {
+    display: none;
+  }
+  .part .pic {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--cw) / calc(var(--ch) * var(--tall));
+  }
+  .part .pic img {
+    position: absolute;
+    left: calc(-100% * var(--cx) / var(--cw));
+    top: calc(-100% * var(--cy) / var(--ch));
+    width: calc(100% / var(--cw));
+    max-width: none;
+  }
+  .part .marks {
+    --whole: calc((100% - 2 * var(--pad)) / var(--cw));
+    width: var(--whole);
+    left: calc(var(--pad) - var(--whole) * var(--cx));
+    top: calc(var(--pad) - (100% - 2 * var(--pad)) * var(--cy) / var(--ch));
+    clip-path: inset(
+      calc(100% * var(--cy)) calc(100% * (1 - var(--cx) - var(--cw)))
+        calc(100% * (1 - var(--cy) - var(--ch))) calc(100% * var(--cx))
+    );
+  }
+  .notes li {
+    flex-wrap: wrap;
+  }
+  .notes li > span {
+    flex: 1;
+  }
+  .notes .peek {
+    display: block;
+    flex: 0 0 100%;
+    border: 2px solid var(--ink);
+    border-radius: 4px 7px 5px 6px;
+  }
+}
+/* A picture over the whole window (src/pages/Zoom.tsx). */
+.zoom {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: #e7e5dc;
+  color: var(--ink);
+  overflow: hidden;
+}
+.zoom[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  animation: show 0.18s;
+}
+/* The page stays where it is meanwhile. */
+html:has(.zoom[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.zoom header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px clamp(14px, 2vw, 28px);
+  border-bottom: 2px solid var(--ink);
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.zoom header p {
+  margin: 0 auto 0 0;
+}
+.zoom button {
+  flex: none;
+}
+.zoom .table {
+  display: grid;
+  overflow: auto;
+  overscroll-behavior: contain;
+  cursor: zoom-out;
+}
+.zoom .table:focus-visible {
+  outline: 3px solid var(--indigo);
+  outline-offset: -3px;
+}
+/* Whole, as large as the window lets it be. */
+.zoom img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  cursor: zoom-in;
+}
+.zoom .table:not(.near) {
+  padding: clamp(0px, 1.7vw, 24px);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+/* Near enough to read, and to be moved about. */
+.zoom .near img {
+  width: min(clamp(1200px, 160vw, 2600px), 1.5 * var(--natural));
+  max-width: none;
+  max-height: none;
+  cursor: zoom-out;
+}
 @media (max-width: 820px) {
+  .marks path {
+    stroke-width: 5;
+  }
+  .marks circle {
+    r: 24px;
+  }
+  .marks text {
+    font-size: 28px;
+  }
+}
+@media (max-width: 560px) {
   .marks path {
     stroke-width: 6;
   }
@@ -162,6 +434,13 @@ img {
   }
   .marks text {
     font-size: 38px;
+  }
+  .zoom header {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .zoom header p {
+    flex: 1 0 100%;
   }
 }
 @media (min-width: 1200px) {
@@ -183,13 +462,14 @@ img {
     background: var(--bone);
     box-shadow: 0 0 8px 6px var(--bone);
   }
+  /* The arrows end a twentieth of the picture beside it (Marked.tsx), the words 10px further. */
   .margin .notes .left {
-    right: calc(100% + 48px);
+    right: calc(105% - 1.1 * var(--pad) + 10px);
     justify-content: flex-end;
     text-align: right;
   }
   .margin .notes .right {
-    left: calc(100% + 48px);
+    left: calc(105% - 1.1 * var(--pad) + 10px);
   }
 }
 .marked.later .marks path {
@@ -210,14 +490,6 @@ img {
 @media (max-width: 820px) {
   .marked.now :is(.marks .no, .notes li) {
     animation-delay: calc(0.3s + var(--i) * 0.2s);
-  }
-}
-@media print {
-  .marked.later .marks path {
-    stroke-dashoffset: 0;
-  }
-  .marked.later :is(.marks .no, .notes li) {
-    opacity: 1;
   }
 }
 @keyframes ink {
@@ -266,5 +538,119 @@ img {
   *:after {
     animation: none !important;
     transition: none !important;
+  }
+}
+/* Bright words on the dark hills stay bright when the system picks the colours. */
+@media (forced-colors: active) {
+  .hill :is(.name, .soil, .sign, .post),
+  .case .foot > div {
+    forced-color-adjust: none;
+  }
+}
+/* On paper: the words and the pictures, without the scene. */
+@media print {
+  .skip,
+  .grain,
+  .cats,
+  canvas,
+  #roots,
+  .sign,
+  .post,
+  .star,
+  .copy,
+  .tap,
+  .case .foot,
+  .hill .top::before,
+  .hill .name::before,
+  .hill .soil::before {
+    display: none !important;
+  }
+  .hill .top {
+    height: auto !important;
+    padding: 90px 0 20px;
+  }
+  .hill .name {
+    position: static !important;
+    transform: none !important;
+    margin: auto;
+    color: var(--ink) !important;
+  }
+  .hill .deep {
+    padding-top: 30px !important;
+  }
+  .hill .seed {
+    display: none;
+  }
+  .hill main section {
+    content-visibility: visible !important;
+    padding-block: 30px !important;
+  }
+  .hill .field {
+    height: auto !important;
+    margin-top: 0 !important;
+  }
+  .hill .soil,
+  .case .foot > div {
+    position: static !important;
+    background: none !important;
+    color: var(--ink) !important;
+  }
+  :is(.hill, .case) section {
+    margin-top: 40px !important;
+  }
+  :is(.fig, .note, .why section, .say) {
+    break-inside: avoid;
+  }
+  .fig {
+    padding-top: 10px;
+  }
+  :is(h2, h3, .work header) {
+    break-after: avoid;
+    padding-top: 10px; /* the letters stand out of their line a little */
+  }
+  /* A project fits on one sheet: its picture at two thirds, the rest under it. */
+  :is(.hill .work, .case .feature, .hill .me, .hill .cdd, h2, h3) {
+    break-inside: avoid;
+  }
+  .marked > :first-child,
+  .hill .me figure {
+    max-width: 66%;
+  }
+  .case .feature .marked > :first-child {
+    max-width: 48%;
+  }
+  .case :is(.features, .feature) {
+    gap: 8px !important;
+  }
+  .case .decisions,
+  .case .why {
+    gap: 20px !important;
+  }
+  .case .decisions {
+    break-before: page;
+  }
+  .case .two {
+    width: 50%;
+  }
+  .case .why section {
+    margin-top: 0 !important;
+  }
+  .hill .team > svg,
+  .hill .field,
+  .case :is(.pager, .next, .ctas .more),
+  .bar nav {
+    display: none !important;
+  }
+  .hill * {
+    box-shadow: none !important;
+  }
+  .notes li::before {
+    print-color-adjust: exact;
+  }
+  .marked.later .marks path {
+    stroke-dashoffset: 0;
+  }
+  .marked.later :is(.marks .no, .notes li) {
+    opacity: 1;
   }
 }

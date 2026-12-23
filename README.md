@@ -25,8 +25,7 @@ The build prerenders seven public pages and a static 404 fallback, one file each
 The sitemap lists the indexable pages with their pictures. Complete
 content and legal pages work without JavaScript; the browser hydrates the same
 React components. The site is English-only, with home at `/`, project studies at
-`/work/<project>`, and legal pages linked in each footer. Old `/en` addresses
-redirect (`public/_redirects`).
+`/work/<project>`, and legal pages linked in each footer.
 
 ## Maintenance
 
@@ -34,8 +33,14 @@ redirect (`public/_redirects`).
   or lines placed in percent of the picture, with an optional note. `src/pages/Marked.tsx` draws
   them; on wide homepages the notes sit in the margins with arrows, elsewhere they are a numbered
   list under the picture. Notes describe only what the screenshot shows or the case study says.
+  A phone cannot show a whole desktop screen: there a picture shows the part in `phone`, and on a
+  case study each note brings its own part along. `src/pages/Zoom.tsx` opens the picture, on a phone
+  close up at the mark.
 - Case studies have a previous/next switcher in the bar, the same at the end with an index of
-  all projects, and the left and right arrow keys turn the pages.
+  all projects, and the left and right arrow keys turn the pages in the first window and at the end.
+- Before `scene.ts` has drawn the two hills, `home.css` shows plain ones in the same places, so
+  that the name can be read from the first moment and without JavaScript. Change the shape of the
+  hill in both. Print styles are at the end of `src/styles.css`.
 - Search titles and descriptions: `words` and each project's `seo` fields in
   `src/portfolio.ts`. `src/app/head.ts` turns them into each page's head, which prerendering
   writes and client navigation keeps up to date; `src/app/schema.ts` adds schema.org structured
@@ -98,9 +103,9 @@ These are build budgets, not claims about real-user Core Web Vitals.
 
 ## Screenshot sources
 
-GFOS Code and POVLINE screenshots come from their running applications. GFOS
-captures use fictional tickets, sample repositories, and an isolated test
-toolchain; captions disclose that context. Blockwright images render actual
+Lemma, Kiming and POVLINE screenshots come from the running applications. Lemma's show a
+sample semester, and POVLINE's captions name the month, because it shows live data and keeps
+changing. Blockwright images render actual
 delivered schematics in a portfolio studio with presentation lighting. They
 are not Minecraft gameplay screenshots. No adoption or impact metrics are
 invented; private repositories do not have broken public source links.

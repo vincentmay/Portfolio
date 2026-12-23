@@ -37,6 +37,30 @@ const rendered = router.subscribe("onRendered", () => {
   rendered();
 });
 router.stores.resolvedLocation.set(router.stores.location.get());
+// Without a page load a screen reader hears nothing and Tab goes on from nowhere: the focus moves
+// to the new page's heading, or to the section the link pointed at. Back returns it to the link
+// that was used, which is the same one of all links as before.
+const used = new Map<string, number>();
+let returning = false;
+router.history.subscribe(({ action }) => {
+  returning = action.type !== "PUSH" && action.type !== "REPLACE";
+});
+router.subscribe("onBeforeNavigate", ({ fromLocation }) => {
+  const key = fromLocation?.state.__TSR_key,
+    link = [...document.links].indexOf(document.activeElement as HTMLAnchorElement);
+  if (key && link >= 0) used.set(key, link);
+});
+router.subscribe("onRendered", ({ pathChanged, toLocation }) => {
+  if (!pathChanged) return;
+  const link = returning ? used.get(toLocation.state.__TSR_key ?? "") : undefined,
+    place =
+      (link !== undefined && document.links[link]) ||
+      (toLocation.hash && document.getElementById(toLocation.hash)) ||
+      document.querySelector("h1");
+  if (!place) return;
+  if (link === undefined && !place.hasAttribute("tabindex")) place.tabIndex = -1;
+  place.focus({ preventScroll: true });
+});
 // The router discards the native transition object. Consume its `ready`
 // rejection when the browser skips an animation (rapid navigation, hidden tab).
 // Route updates still run; callback failures are not suppressed.

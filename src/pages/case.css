@@ -1,13 +1,17 @@
 /* Case studies, legal pages and the missing page: the homepage's paper without its scene. Everything lives inside .case. */
 html:has(.case) {
   background: #e7e5dc;
+  scroll-padding-top: 24px;
 }
 .case {
   --bone: #e7e5dc;
   --ink: #14120f;
   --indigo: #6f72dc;
+  /* The same pencil pressed harder, for words small enough to need it. */
+  --violet: #4f52c4;
   --dim: #625d52;
   --side: clamp(20px, 6vw, 96px);
+  --edge: max(var(--side), calc(50% - 570px));
   color-scheme: light;
   position: relative;
   display: flex;
@@ -16,7 +20,7 @@ html:has(.case) {
   background: var(--bone);
   color: var(--ink);
   font:
-    500 17px/1.65 Manrope,
+    500 17px/1.65 Manrope, "Manrope Fallback",
     sans-serif;
   overflow-x: clip;
 }
@@ -45,7 +49,6 @@ html:has(.case) {
 }
 .case main {
   position: relative;
-  z-index: 1;
   flex: 1;
   padding: 0 var(--side);
 }
@@ -118,16 +121,18 @@ html:has(.case) {
 .case .drawn {
   width: min(100%, calc(var(--n) * clamp(44px, 9vw, 88px)));
 }
+/* As large as each other, whatever the word. */
 .case :is(.legal, .plain) .drawn {
-  max-width: 620px;
+  width: min(100%, calc(var(--n) * 44px));
 }
-.case .lead > .kind {
-  margin-top: 16px;
+.case .plain > * {
+  max-width: 620px;
 }
 .case .kind {
   color: var(--dim);
+  text-wrap: balance;
   font-weight: 650;
-  font-size: 15px;
+  font-size: 15.5px;
   letter-spacing: 0.01em;
 }
 
@@ -138,11 +143,36 @@ html:has(.case) {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 26px clamp(20px, 3.4vw, 52px);
+  /* One left edge for the top, the text and the bottom of the page. */
+  padding: 26px var(--edge);
   font-weight: 600;
   font-size: 15.5px;
 }
+.case .who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.3;
+}
+.case .who b {
+  font-weight: 800;
+  text-decoration: underline 3px transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 0.3s;
+}
+.case .who:hover b {
+  text-decoration-color: var(--indigo);
+}
+.case .who:hover .mark {
+  rotate: -5deg;
+}
+.case .who .role {
+  display: block;
+  color: var(--dim);
+  font-size: 14px;
+}
 .case .mark {
+  flex: none;
   width: 52px;
 }
 .case .mark svg {
@@ -171,20 +201,52 @@ html:has(.case) {
   padding-left: 26px;
   border-left: 2px solid var(--ink);
 }
+/* Prev and next, as the keys that turn the page. */
+.case .pager kbd {
+  display: inline-block;
+  margin-inline: 3px;
+  min-width: 25px;
+  padding: 1px 5px 2px;
+  border: 1.5px solid var(--ink);
+  border-bottom-width: 3px;
+  border-radius: 5px 7px 4px 6px;
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+}
 .case .count {
   color: var(--dim);
   font-variant-numeric: tabular-nums;
 }
 
-/* The top of a case study. */
+/* The top of a case study: what it is on the left, the facts on the right, the picture below. */
 .case .lead {
   max-width: 1140px;
-  margin: clamp(28px, 7vh, 80px) auto 0;
+  margin: clamp(20px, 4.5vh, 48px) auto 0;
   display: grid;
-  gap: 24px;
+  gap: 34px clamp(40px, 6vw, 88px);
 }
-.case .lead h1 {
-  margin: 34px 0 0;
+.case :is(.what, .plain) {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+@media (min-width: 1000px) {
+  .case .lead:has(.what) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    row-gap: 18px;
+  }
+  .case .what {
+    grid-row: 1 / 3;
+  }
+  .case .hero {
+    grid-area: 3 / 1 / 4 / -1;
+    margin-top: 38px;
+  }
+  .case .stack {
+    grid-area: 2 / 2;
+  }
 }
 .case .summary {
   max-width: 34em;
@@ -194,12 +256,12 @@ html:has(.case) {
 }
 .case .facts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 22px 48px;
-  margin-top: 18px;
-  padding-top: 26px;
+  gap: 18px;
+  align-content: start;
+}
+.case .facts:not(.stack) {
+  padding-top: 20px;
   border-top: 2px solid var(--ink);
-  max-width: 960px;
 }
 .case .facts dt {
   font-size: 15.5px;
@@ -209,13 +271,10 @@ html:has(.case) {
 .case .facts dd {
   font-size: 15.5px;
 }
-.case .stack {
-  grid-column: 1 / -1;
-}
 .case .stack ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 12px;
+  gap: 8px 10px;
   padding: 4px 0 0;
   list-style: none;
 }
@@ -223,13 +282,13 @@ html:has(.case) {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 3px 13px;
+  gap: 6px;
+  padding: 2px 11px;
   font-size: 14px;
   font-weight: 650;
 }
 .case .stack .frame path {
-  stroke-width: 1.8;
+  stroke-width: 1.2;
 }
 .case .brand {
   flex: none;
@@ -244,8 +303,21 @@ html:has(.case) {
 .case .ctas {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 16px 26px;
-  margin-top: 12px;
+  margin-top: 8px;
+}
+/* On a line of its own on a phone, whatever the font and the length of the names. */
+@media (max-width: 480px) {
+  .case .ctas::after {
+    content: "";
+    order: 1;
+    flex-basis: 100%;
+    margin-top: -16px;
+  }
+  .case .ctas .more {
+    order: 2;
+  }
 }
 .case .cta {
   position: relative;
@@ -288,7 +360,7 @@ html:has(.case) {
   translate: -3px -3px;
 }
 
-/* Screenshots: a scribbled patch behind, a pencil frame on top. */
+/* Screenshots: a scribbled patch behind, a pencil frame on top. Above the grain: they are not paper. */
 .case .fig {
   position: relative;
 }
@@ -296,7 +368,7 @@ html:has(.case) {
 .case .fig figcaption {
   margin-top: clamp(34px, 4.4vw, 58px);
   color: var(--dim);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 .case .legend .notes {
   margin-top: clamp(34px, 4.4vw, 58px);
@@ -309,9 +381,11 @@ html:has(.case) {
   outline-offset: 8px;
 }
 .case .shot {
+  --bone: #e4e2d9; /* the shade the grain gives the paper */
   display: block;
   cursor: zoom-in;
   position: relative;
+  z-index: 6;
   isolation: isolate;
   padding: clamp(8px, 1vw, 14px);
   background: var(--bone);
@@ -331,18 +405,16 @@ html:has(.case) {
   background: var(--bone);
   z-index: -1;
 }
-.case .hero {
-  max-width: 1140px;
-  margin: clamp(56px, 9vh, 104px) auto 0;
+.case .marks {
+  z-index: 7;
 }
-
 .case .features {
   max-width: 1140px;
   margin: clamp(80px, 14vh, 160px) auto 0;
   display: grid;
   gap: clamp(88px, 15vh, 170px);
 }
-/* Each screen full width, its title and words in two columns under it. */
+/* Each screen full width, its title and words in two columns above it. */
 .case .feature {
   display: grid;
   gap: 34px;
@@ -357,13 +429,6 @@ html:has(.case) {
   line-height: 1.2;
   letter-spacing: -0.02em;
   font-weight: 800;
-}
-.case .note h2 b {
-  display: block;
-  margin-bottom: 8px;
-  color: var(--indigo);
-  font-size: 15px;
-  letter-spacing: 0;
 }
 
 .case .builds {
@@ -409,7 +474,7 @@ html:has(.case) {
 .case .flow h3 {
   margin-bottom: 18px;
   color: var(--dim);
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 650;
 }
 .case .flow ol {
@@ -436,7 +501,7 @@ html:has(.case) {
   height: 34px;
   border: 2px solid var(--ink);
   border-radius: 48% 52% 46% 54%;
-  color: var(--indigo);
+  color: var(--violet);
   font-weight: 800;
 }
 .case .why {
@@ -458,7 +523,7 @@ html:has(.case) {
   margin-bottom: 12px;
   padding-top: 18px;
 }
-.case .why h3::before {
+.case :is(.why h3, .legal h2)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -472,12 +537,27 @@ html:has(.case) {
 .case .why p {
   font-size: 16px;
 }
+.case .why .more {
+  margin-top: 14px;
+}
+
+.case .invite {
+  max-width: 1140px;
+  margin: clamp(80px, 13vh, 130px) auto 0;
+  padding-top: 26px;
+  border-top: 2px solid var(--ink);
+}
+.case .invite p:first-child {
+  margin-bottom: 14px;
+  font-size: clamp(18px, 1.6vw, 22px);
+  font-weight: 650;
+}
 
 /* Next. */
 .case .next {
   width: 100%;
   max-width: 1140px;
-  margin: clamp(120px, 22vh, 240px) auto 0;
+  margin: clamp(90px, 15vh, 160px) auto 0;
   display: grid;
   justify-items: start;
   gap: 22px;
@@ -490,7 +570,7 @@ html:has(.case) {
   color: var(--ink);
   font-weight: 800;
 }
-.case .next a {
+.case .next > a {
   position: relative;
   display: block;
   width: min(100%, calc(var(--n, 8) * 74px));
@@ -501,12 +581,6 @@ html:has(.case) {
 }
 .case .next .under path {
   stroke-width: 5;
-}
-.case .next.more {
-  margin-top: clamp(72px, 12vh, 120px);
-}
-.case .next.more .also {
-  margin-top: 0;
 }
 .case .also {
   justify-self: stretch;
@@ -528,7 +602,7 @@ html:has(.case) {
   list-style: none;
 }
 .case .also li b {
-  color: var(--indigo);
+  color: var(--violet);
 }
 .case .also a:is(:hover, [aria-current]) {
   text-decoration: underline 3px var(--indigo);
@@ -538,7 +612,6 @@ html:has(.case) {
 .case .index {
   display: grid;
   gap: 4px;
-  max-width: 34em;
   padding: 0;
   list-style: none;
   border-top: 2px solid var(--ink);
@@ -554,25 +627,36 @@ html:has(.case) {
 }
 .case .index b {
   min-width: 2ch;
-  color: var(--indigo);
+  color: var(--violet);
   font-variant-numeric: tabular-nums;
 }
 .case .index span {
   margin-left: auto;
   color: var(--dim);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 15.5px;
 }
-.case .index a:hover {
-  text-decoration: underline 3px var(--indigo);
-  text-underline-offset: 6px;
+.case .index a {
+  transition:
+    padding 0.25s,
+    background 0.25s;
 }
-/* The only way on from the missing page shows its line from the start. */
+.case .index a:is(:hover, :focus-visible) {
+  padding-inline: 12px;
+  background: rgb(111 114 220 / 0.16);
+}
 .case .plain .more:focus-visible {
   outline-offset: 10px;
 }
-.case .plain .more .under {
+/* Links outside a sentence show their line from the start, and press harder on it for the mouse. */
+.case .more .under {
   clip-path: inset(-50% 0 -50% 0);
+}
+.case .more .under path {
+  transition: stroke-width 0.2s;
+}
+.case .more:is(:hover, :focus-visible) .under path {
+  stroke-width: 6;
 }
 .case a.more {
   position: relative;
@@ -583,8 +667,11 @@ html:has(.case) {
 
 /* Legal pages. */
 .case .legal {
-  max-width: 760px;
+  max-width: 1140px;
   margin: clamp(28px, 7vh, 80px) auto 0;
+}
+.case .legal > * {
+  max-width: 760px;
 }
 .case .legal h1 {
   margin-bottom: 14px;
@@ -593,7 +680,9 @@ html:has(.case) {
   margin-top: 44px;
 }
 .case .legal h2 {
-  font-size: 20px;
+  position: relative;
+  padding-top: 16px;
+  font-size: 19px;
   font-weight: 800;
   margin-bottom: 12px;
 }
@@ -652,12 +741,12 @@ html:has(.case) {
 .case .foot > div {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 28px;
-  padding: 26px var(--side) 30px;
+  gap: 12px 28px;
+  padding: 26px var(--edge) 30px;
   background: var(--ink);
   color: var(--bone);
   font-weight: 600;
-  font-size: 15px;
+  font-size: 15.5px;
 }
 .case .foot span {
   margin-right: auto;
@@ -679,7 +768,6 @@ html:has(.case) {
   .case .bar nav {
     gap: 18px;
   }
-  .case .facts,
   .case .note,
   .case .decisions,
   .case .builds > div {
@@ -688,14 +776,33 @@ html:has(.case) {
   .case .feature {
     gap: 28px;
   }
-  .case .pager {
-    margin-left: 18px;
-    padding-left: 18px;
+  /* Previous and next get a row of their own, wide enough for a thumb. */
+  .case .bar {
+    flex-wrap: wrap;
+    row-gap: 14px;
   }
-  .case .pager .name {
-    display: none;
+  .case .bar .pager {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-block: 2px solid var(--ink);
   }
-  .case .foot span {
+  .case .bar .pager a {
+    padding: 10px 0;
+    white-space: nowrap;
+  }
+  /* Room for the cats that sit on the frame, and for a thumb between the links. */
+  .case .hero {
+    margin-top: 44px;
+  }
+  .case :is(.also ol, .legal .contents) {
+    row-gap: 20px;
+  }
+}
+@media (max-width: 1140px) {
+  .case .foot span:first-child {
     flex-basis: 100%;
   }
 }
@@ -707,8 +814,28 @@ html:has(.case) {
   }
 }
 @media (max-width: 480px) {
-  /* Room for the arrows: contact is in the footer too. */
-  .case .bar:has(.pager) nav:first-of-type a:last-child {
+  .case .index span {
+    flex-basis: 100%;
+    margin-left: calc(2ch + 12px);
+  }
+  .case .who {
+    gap: 9px;
+    font-size: 14px;
+  }
+  .case .who .role {
+    font-size: 12.5px;
+  }
+  .case .bar nav {
+    gap: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .case .who .role {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  .case :is(.who > span:nth-child(2), .count) {
     display: none;
   }
 }
