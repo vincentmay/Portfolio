@@ -5,7 +5,7 @@
  * off her a little, so it bends, sits and rolls over with her and has a hem of its own. What is on
  * the cloth is painted onto a second coat, by the same places on her as her fur.
  */
-import { clamp01, mix } from "../../lib/maths";
+import { clamp01, mix, rad } from "../../lib/maths";
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
 import type { Coat } from "./look";
@@ -15,7 +15,6 @@ import { type Pencil, poly, type Pt } from "../../drawing/pencil";
 import { add, blend, type Clay, cross, dot, far, mul, type Ring, type Skinned, square, sub, unit, type V3 } from "./solid";
 
 const { cos, sin, PI, abs, atan2, exp, max, min, hypot } = Math;
-const rad = PI / 180;
 
 const WOOL = "#383431",
   RIB = "#57514b",
