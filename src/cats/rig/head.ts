@@ -107,7 +107,8 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): 
           : p.open * (1 - p.happy) * build.lid,
       ),
       onDark = calico && side > 0,
-      lid = onDark ? ink.glow : look.lead;
+      lid = onDark ? ink.glow : look.lead,
+      fur = calico && side < 0 ? ink.warm : ink.base;
     if (open > 0.16) {
       const a = build.eye[0] * big,
         b = build.eye[1] * big,
@@ -189,7 +190,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): 
             place(inner, lat + b - low * 1.15),
             place(inner, lat + b + 8),
           ];
-        ctx.fillStyle = calico ? (side > 0 ? ink.base : ink.warm) : ink.base;
+        ctx.fillStyle = fur;
         ctx.fill(poly(w));
         k.line(w.slice(1, 3), 2.4, look.lead, { passes: 1, wobble: 0.12 });
       }
@@ -202,7 +203,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): 
             place(lon + a + 3, lat - b + up * 0.7),
             place(lon + a + 3, lat - b - 5),
           ];
-        ctx.fillStyle = calico ? (side > 0 ? ink.base : ink.warm) : ink.base;
+        ctx.fillStyle = fur;
         ctx.fill(poly(w));
         k.line(w.slice(1, 4), 2, look.lead, { passes: 1, wobble: 0.15 });
       }
@@ -213,7 +214,7 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): 
           place(lon + a + 3, lat + b - shade * b * 1.02),
           place(lon - a - 3, lat + b - shade * b * 1.02),
         ];
-        ctx.fillStyle = calico ? (side > 0 ? ink.base : ink.warm) : ink.base;
+        ctx.fillStyle = fur;
         ctx.fill(poly(cut));
         k.line(cut.slice(2), 2.2, look.lead, { passes: 1, wobble: 0.15 });
       }

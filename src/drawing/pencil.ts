@@ -3,7 +3,10 @@
  * areas are shaded with one continuous back-and-forth scribble; the paper's tooth
  * shows through. Re-seeding every few drawings gives the line its boil.
  */
-export type Pt = [number, number];
+import { channels } from "./colours";
+
+/** A place on the paper. */
+export type Pt = [x: number, y: number];
 export type Stroke = { passes?: number; wobble?: number; closed?: boolean; alpha?: number };
 type Box = [x: number, y: number, w: number, h: number];
 const { sin, cos, hypot, max, min } = Math;
@@ -175,7 +178,7 @@ export function grain(paper: string) {
   const spelled = String(x.fillStyle),
     [r, gr, b] =
       spelled[0] === "#"
-        ? [1, 3, 5].map((i) => parseInt(spelled.slice(i, i + 2), 16))
+        ? channels(spelled)
         : spelled.match(/[\d.]+/g)!.map(Number); // the canvas spells a colour as #rrggbb, or rgba(r, g, b, a) when it lets light through
   const d = x.createImageData(n, n),
     px = d.data,

@@ -2,7 +2,8 @@
  * What a drawn letter really is, inside its box: where its top is, where its sides are, and what it
  * lies on once it has fallen over. Everything in shares of its box, 0 to 1 across and down.
  */
-type Pt = [x: number, y: number];
+import type { Pt } from "../../drawing/pencil";
+
 export type Ink = {
   pts: Pt[];
   /** The highest bit of it in every column, 1 where there is nothing. */

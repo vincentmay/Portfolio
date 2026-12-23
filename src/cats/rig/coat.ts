@@ -9,6 +9,7 @@ import { flesh } from "./flesh";
 import { type Coat, hand, type Ink } from "./look";
 import { lonLat, manuka, marla, type Spot, spotOf } from "./markings";
 import { felt, patches, ribbon, SHEET, type Where } from "./patches";
+import { channels } from "../../drawing/colours";
 import type { Pt } from "../../drawing/pencil";
 import { paintFelt } from "./plush";
 import { offDisc } from "./skull";
@@ -59,13 +60,12 @@ export async function coatIn(coat: Coat, dressed: boolean, still: () => Cat, sig
 /** #rrggbb, a little lighter or darker. */
 const tone = (hex: string, by: number) => {
   const to = by < 0 ? 0 : 255;
-  return `#${[1, 3, 5]
-    .map((i) => {
-      const v = parseInt(hex.slice(i, i + 2), 16);
-      return Math.round(v + (to - v) * abs(by))
+  return `#${channels(hex)
+    .map((v) =>
+      Math.round(v + (to - v) * abs(by))
         .toString(16)
-        .padStart(2, "0");
-    })
+        .padStart(2, "0"),
+    )
     .join("")}`;
 };
 

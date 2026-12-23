@@ -5,9 +5,9 @@
 import { lettering } from "./alphabet";
 import { INDIGO } from "./colours";
 import { seeded } from "../lib/random";
+import type { Pt } from "./pencil";
 import type { Logo } from "./toolLogos";
 
-type Pt = [number, number];
 const { cos, sin, hypot, max, min } = Math;
 const f = (v: number) => v.toFixed(1);
 

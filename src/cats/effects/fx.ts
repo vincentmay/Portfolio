@@ -3,6 +3,7 @@
  * All of it is a few SVG elements animated by the compositor, so it costs next to nothing and is gone
  * a moment later.
  */
+import { INDIGO } from "../../drawing/colours";
 import { calm } from "../../lib/device";
 import { between } from "../../lib/maths";
 import { LASER, type Theme } from "../rig/look";
@@ -157,7 +158,7 @@ export class Fx {
   measure(x: number, y: number, size: number, dir: number, x0: number, x1: number, h: number) {
     if (calm.matches) return;
     const { ginger } = this.look,
-      lead = "#6f72dc", // the indigo of the notes on the pictures, which shows on paper and on the hill
+      lead = INDIGO, // as the notes on the pictures: it shows on paper and on the hill
       ratio = (x1 - x0) / h,
       best = abs(ratio - 1.618) < 0.06,
       X = (v: number) => (v * dir).toFixed(1),

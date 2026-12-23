@@ -4,6 +4,7 @@
  * seen past the edge of the real one: it is there where a limb stands clear of her and runs out by
  * itself where the limb grows into her. One small WebGL canvas for all cats, copied onto theirs.
  */
+import { channels } from "../../drawing/colours";
 import type { hand } from "./look";
 import { SHEET } from "./patches";
 import { type Clay, STRIDE, type V3 } from "./solid";
@@ -46,8 +47,7 @@ a*=mix(1.,smoothstep(0.,1.,g.z),S.a);o=vec4(mix(C.rgb,S.rgb,d)*a,a);}`;
 type RGB = [number, number, number];
 
 /** #rrggbb as three numbers from 0 to 1. */
-export const rgb = (hex: string): RGB =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as RGB;
+export const rgb = (hex: string) => channels(hex).map((v) => v / 255) as RGB;
 
 /** Some corners of the clay, one after another. */
 export type Cut = readonly [from: number, to: number];
