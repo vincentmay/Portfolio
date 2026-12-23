@@ -212,10 +212,9 @@ class Stage {
       h = Math.min(ctx.canvas.height, Math.ceil(y1 + edge)) - y0;
     if (w < 1 || h < 1) return;
     const { canvas, at } = this;
-    if (canvas.width < w || canvas.height < h) {
-      canvas.width = Math.max(canvas.width, w);
-      canvas.height = Math.max(canvas.height, h);
-    }
+    // a new size is new memory on the graphics card, and the page waits for it: it grows in steps, not with every hair
+    if (canvas.width < w) canvas.width = roomy(w);
+    if (canvas.height < h) canvas.height = roomy(h);
     const bottom = canvas.height - h;
     gl.viewport(0, bottom, w, h);
     gl.scissor(0, bottom, w, h);
@@ -283,6 +282,8 @@ class Stage {
     ctx.restore();
   }
 }
+
+const roomy = (pixels: number) => Math.ceil(pixels / 64) * 64;
 
 /** What the stencil knows about a place: whether she may be drawn there, and whether there is fur. */
 const FREE = 2,
