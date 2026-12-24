@@ -39,6 +39,13 @@ export const patches = {
 /** What her tie is cut from, on the coat with her clothes. */
 export const ribbon = cut(75, 66, 26, 20);
 
+/** What they wear on their heads at Christmas: in the corner nothing else needs. */
+export const trimmings = {
+  felt: cut(156, 176, 28, 25),
+  fluff: cut(188, 176, 14, 25),
+  horn: cut(206, 176, 14, 25),
+} as const;
+
 /** What Fishy is made of. He is on every coat, because either of them may have him. */
 export const felt = cut(105, 94, 67, 31);
 

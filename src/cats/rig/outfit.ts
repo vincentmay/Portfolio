@@ -27,9 +27,19 @@ const WOOL = "#383431",
   KNOT = "#9d3529";
 
 /** One piece over one part of her: where along that part it starts and ends, and how far it stands off her on the way. */
-type Piece = { from: number; to: number; off: (t: number) => number };
+export type Piece = { from: number; to: number; off: (t: number) => number };
 /** A thick bit of it, round `at`. */
 const roll = (t: number, at: number, wide: number) => exp(-(((t - at) / wide) ** 2));
+
+/** What she has on: her fur, what she wears to work, or what she wears everywhere else at Christmas. */
+export type Outfit = "fur" | "work" | "christmas";
+/** The box with the Christmas things, once somebody has fetched it. */
+export let festive: typeof import("./festive") | undefined;
+/** Fetches it. Without it they are the cats they always are. */
+export async function unpack() {
+  festive ??= await import("./festive").catch(() => undefined);
+}
+export const outfitOf = (atWork: boolean): Outfit => (atWork ? "work" : festive ? "christmas" : "fur");
 
 const clothes: Record<Coat, Record<"trunk" | "neck" | "fore", Piece[]>> = {
   tabby: {
@@ -52,7 +62,8 @@ const clothes: Record<Coat, Record<"trunk" | "neck" | "fore", Piece[]>> = {
 
 /** Dresses one part of her. */
 export function putOn(cat: Cat, clay: Clay, part: "trunk" | "neck" | "fore", rings: Ring[], around: number, skin: Skinned) {
-  if (!cat.dressed) return;
+  const pieces = (cat.dressed ? clothes : festive?.clothes)?.[cat.coat][part];
+  if (!pieces) return;
   const n = rings.length,
     walked = [0];
   for (let i = 1; i < n; i++) walked.push(walked[i - 1] + far(rings[i].at, rings[i - 1].at));
@@ -78,7 +89,7 @@ export function putOn(cat: Cat, clay: Clay, part: "trunk" | "neck" | "fore", rin
         wide: grow(a.wide, b.wide),
       };
     };
-  clothes[cat.coat][part].forEach(({ from, to, off }, k) => {
+  pieces.forEach(({ from, to, off }, k) => {
     const between = walked.map((d) => d / long).filter((u) => u > from + 0.015 && u < to - 0.015),
       cloth = [from, ...between, to].map((u) => ring(u, off((u - from) / (to - from)))),
       /** Turned in to her at the edge: that is what makes it a hem. */
@@ -95,24 +106,28 @@ export function putOn(cat: Cat, clay: Clay, part: "trunk" | "neck" | "fore", rin
   });
 }
 
-/** Bits of her tie from the knot to its point, and how long each one is. */
-const BITS = 7,
-  BIT = 4;
+/** Bits of her tie from the knot to its point. */
+const BITS = 7;
+/** What hangs from her neck: how wide each bit of it is, how long, how thick, and how big its knot is. */
+export type Strip = { wide: number[]; bit: number; thick: number; knot: V3 };
+const necktie: Strip = { wide: [1.5, 1.9, 2.3, 2.7, 3, 3.2, 0.1], bit: 4, thick: 0.7, knot: [2.5, 1.9, 2.8] };
 /** Something a tie can lie on. */
 type Ball = [at: V3, r: number];
 /** Her tie between two pictures: where every bit of it is and was, when that was, and how fast she went. */
 export type Strand = { at: V3[]; was: V3[]; time: number; vx: number; vy: number };
 
 /**
- * Her tie. It is a strip of cloth and nobody poses it: it hangs from its knot, has some weight, is
+ * Her tie, or at Christmas the end of her scarf. It is a strip of cloth and nobody poses it: it hangs from its knot, has some weight, is
  * held back by the air, and lies on whatever it meets: her chest, her sleeves, her paws, the floor.
  */
 export function hangTie(cat: Cat, clay: Clay, bones: Bones, floor: number) {
-  if (!cat.dressed || cat.coat === "tabby") {
+  const strip = cat.coat === "tabby" ? undefined : cat.dressed ? necktie : festive?.scarf;
+  if (!strip) {
     cat.tie = undefined;
     return;
   }
-  const { bow, chest, head, trunk, neck, legs } = bones,
+  const BIT = strip.bit,
+    { bow, chest, head, trunk, neck, legs } = bones,
     lies = clamp01(cat.pose.lie),
     /** Her body as balls, without the rings that round off its end: the last ball is her breast already. */
     body = trunk.slice(7, -5).map((r): Ball => [r.at, r.low + 2.4]),
@@ -205,14 +220,14 @@ export function hangTie(cat: Cat, clay: Clay, bones: Bones, floor: number) {
         /** Where it lies on something, it lies flat on it. */
         up = square(blend(blend(front, flat, 0.8 * (1 - clamp01(near / 2.5))), last ?? front, 0.35), t);
       last = up;
-      return { at, up, out: cross(up, t), top: 0.7, low: 0.7, wide: [1.5, 1.9, 2.3, 2.7, 3, 3.2, 0.1][i] };
+      return { at, up, out: cross(up, t), top: strip.thick, low: strip.thick, wide: strip.wide[i] };
     }),
     8,
     { patch: ribbon, id: 43, floor, from: 0.25 },
   );
   const along = unit(sub(line[1], knot)),
     up = square(unit(sub(knot, chest)), along);
-  clay.ball(knot, along, up, cross(up, along), [2.5, 1.9, 2.8], 6, 10, { patch: ribbon, id: 44, floor, to: 0.2 });
+  clay.ball(knot, along, up, cross(up, along), strip.knot, 6, 10, { patch: ribbon, id: 44, floor, to: 0.2 });
 }
 
 /** What is painted at this place on her clothes, if she wears any there. `w` is how long that part of her coat is, in her own units. */

@@ -1,7 +1,7 @@
 /**
  * The cats and the wildlife know about each other. The cats follow the starlings with their eyes and
  * chatter at them, and one at the end of the jetty has a go at the fish. Birds and fish keep away from
- * the cats.
+ * the cats. When the pond is frozen the fish are under the ice, and she only gets as far as that.
  */
 import type { Household } from "../../cats/household";
 import type { Resident } from "../../cats/resident";
@@ -21,8 +21,8 @@ export function neighbours(home: Household, birds: ReturnType<typeof starlings>,
       if (c.mode === "away") continue;
       if (c.moving) birds.cat(c.x, c.y - top);
       fish.cat(c.x - at.x, c.y - at.y, c.moving);
-      // at the end of the jetty, there is only one thing to look at
-      const school = c.perch?.id === "jetty" && !c.moving && !c.asleep && fish.school();
+      // at the end of the jetty, or on the ice, there is only one thing to look at
+      const school = (c.perch?.id === "jetty" || c.slick) && !c.moving && !c.asleep && fish.school();
       if (school) {
         const x = school.x + at.x,
           y = school.y + at.y;
@@ -72,8 +72,11 @@ function goFishing(
     splash = (how: "dip" | "miss" | "fall") => {
       if (c.act === "fish" || c.act === "duck") water.swipe(paw(), how);
     },
-    over = Math.random() < 0.16;
+    ice = water.ice(),
+    over = ice === undefined && Math.random() < 0.16;
   c.chatter = 0;
+  // on ice her paw stops at the ice
+  c.aim = { x: 30, y: ice === undefined ? 34 : Math.max(2, (ice + at().y - c.y) / c.size) };
   // the paw goes in at 0.75 s and again at 1.55 s, as the act draws it
   later(800, () => splash("dip"));
   if (over) {
@@ -88,6 +91,16 @@ function goFishing(
     );
     return;
   }
-  c.do("fish", 2.4);
+  c.do(
+    "fish",
+    2.4,
+    // they are right there. she can see them
+    ice === undefined
+      ? undefined
+      : () => {
+          c.emote("what");
+          c.do("sit", 2.6);
+        },
+  );
   later(1600, () => splash("miss"));
 }

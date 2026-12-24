@@ -18,7 +18,7 @@ import { hangFromHand, land, plunge, rescue, soar, vine } from "./air";
 import { animate } from "./animate";
 import { arrived, keepUp } from "./arrive";
 import { stride } from "./stride";
-import { climbUp, passBy } from "./travel";
+import { climbUp, comeOut, passBy } from "./travel";
 import { hurtle } from "./zoom";
 
 const { abs, atan2, cos, exp, max, min, sign, sin } = Math;
@@ -147,6 +147,7 @@ function stand(resident: Resident, perch: HTMLElement, dt: number, want: Want) {
     return false;
   }
   if (resident.goal !== undefined && passBy(resident)) return true;
+  comeOut(resident);
   if (resident.goal !== undefined) {
     const { lie, tuck } = resident.cat.pose;
     want.target = stride(resident, lie > 0.08 || tuck > 0.4 ? 0 : dt);
@@ -212,9 +213,9 @@ function turnUp(resident: Resident) {
 function slide(resident: Resident, dt: number) {
   if (abs(resident.glide) > 20) {
     resident.along += resident.glide * dt;
-    resident.glide *= exp(-dt * 6);
+    resident.glide *= exp(-dt * (resident.slick ? 1.7 : 6));
     if (abs(resident.glide) > 160 * resident.size && (resident.slid -= dt) < 0) {
-      resident.slid = 0.07;
+      resident.slid = resident.slick ? 0.16 : 0.07;
       resident.world.fx.puff(
         resident.x + sign(resident.glide) * 16 * resident.size,
         resident.y,

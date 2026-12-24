@@ -38,6 +38,7 @@ src/
   pages/         Home, Case, Legal and their parts; paper.css is the paper that home.css and case.css lie on
   hill/          the landscape: scene.ts puts it together, one file for each thing in it
     wildlife/    starlings and fish, a bundle of their own
+    winter/      Christmas, another one, only in season
   cats/          the two cats and Fishy
   drawing/       the pencil, letters, paper, colours and logos that pages, hill and cats draw with
   lib/           numbers, dice, the window, dragging and the clock; knows nothing about the site
@@ -87,6 +88,26 @@ cats through `cats/mount.ts`, like every page.
   frame, on the canvas and the clock they share (`canvas.ts`). `neighbours.ts` is where cats, birds and
   fish notice each other.
 
+### Christmas
+
+From 1 December to 6 January, by the visitor's own clock, the whole site is under snow. It goes up and
+comes down by itself. `/?christmas` shows it on any other day and `/?christmas=off` shows the page without it.
+
+- `lib/season.ts` says whether it is Christmas. Everything else is in two bundles that load only in season,
+  `winter` and `festive`, so the rest of the year the site stays as light as it was.
+- `hill/winter/` is the first one, and `winter.ts` lists what is in it. `snow.ts` is what all of it is drawn
+  with. `hills.ts` and `visitors.ts` put snow, lights, presents, a snowman and two snow cats on the hills,
+  `lamps.ts` hangs lights on the line that leads down the page, `frost.ts` lays snow on every drawn letter,
+  picture and button, with icicles under the pictures, and `ice.ts` freezes the pond.
+- `snowfall.ts` lets it snow, thickly over the hills and thinly behind the words. `sleigh.ts` is a sleigh that
+  five of the starlings pull across the sky after about ten seconds, and then about once a minute.
+- `sheet.ts` is Christmas on the pages without a hill: lights along the top and a snowy hill with a tree
+  over the footer. Only case studies have falling snow too.
+- `cats/rig/festive.ts` is what they wear when they are not at work: Marla is Father Christmas, Manuka is
+  Rudolf and Fishy is the elf. Hat, antlers and nose stay on at work.
+- On the ice (`data-slick`) nobody falls in: the cats slide, and a paw only knocks on it.
+- With reduced motion the snow hangs in the air, the lights stay on and the sleigh stays at home.
+
 ### Cats
 
 `household.ts` is both of them on a page: it reads the `data-` attributes they go by (listed at its top),
@@ -134,8 +155,8 @@ its frame loop at rest; touch and keyboard scrolling stay native.
 Only content-hashed `/assets/` files have immutable year-long browser caching.
 HTML and mutable screenshot filenames use Cloudflare Pages' default
 revalidation. Font files have a one-day cache. `scripts/performance-check.mjs`
-guards compressed client JavaScript, CSS, the deferred scene, cat and flock bundles, and what
-they share (`shared` and `pencil`). It finds them by name; `vite.config.mjs` gives the shared ones theirs.
+guards compressed client JavaScript, CSS, the deferred scene, cat and flock bundles, what
+they share (`shared` and `pencil`), and the two for Christmas (`winter` and `festive`). It finds them by name; `vite.config.mjs` gives the shared ones theirs.
 These are build budgets, not claims about real-user Core Web Vitals.
 
 ## Screenshot sources

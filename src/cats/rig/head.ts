@@ -4,7 +4,7 @@ import { type Pencil, poly, type Pt } from "../../drawing/pencil";
 import { out, skin, turned } from "./skull";
 import { clamp01, mix, rad } from "../../lib/maths";
 import { LASER } from "./look";
-import { glasses } from "./outfit";
+import { festive, glasses } from "./outfit";
 
 const { max, min, cos, sin, hypot, PI, abs } = Math;
 
@@ -110,7 +110,10 @@ export function drawFace(cat: Cat, k: Pencil, x: number, y: number, above = 0): 
     // `gone`: round the other side of her head
     glasses(cat, k, { place, gone: (lon, lat) => turned(cat, out(lon, lat))[2] < 0.04, yaw });
   drawWhiskers(face);
-  if (cos(yaw) >= 0.12) drawMouth(face);
+  if (cos(yaw) >= 0.12) {
+    drawMouth(face);
+    if (calico) festive?.nose(k, place(0, -18.6 + p.nose * 1.3), cat.time);
+  }
   ctx.restore();
   return eyes;
 }

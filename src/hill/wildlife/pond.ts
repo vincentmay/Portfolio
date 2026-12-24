@@ -7,7 +7,7 @@
  * with her own temper. Now and then one comes up for a nibble, and when a seed drifts down from
  * the reeds they race for it. A tap on the water, or a cat on the boards, sends them off, and they
  * find each other again; a cat sitting still at the end of the jetty, or a still pointer, makes
- * them curious.
+ * them curious. At Christmas it is frozen over: they go on under the ice, and nothing goes in.
  *
  * This is the fish and what happens on the water. The water itself, the jetty and the plants are in
  * water.ts: they are drawn once. Only the fish move, and only while the pond is on screen.
@@ -18,6 +18,7 @@ import { stroke } from "./doodle";
 import { FLAT, swimming, type Swim } from "./fish";
 import { any, between, clamp, middle, toward, wrapAngle } from "../../lib/maths";
 import { shore } from "../shore";
+import type { Winter } from "../land";
 import { stage } from "./canvas";
 import { small } from "../../lib/device";
 import { Pencil, poly, type Pt } from "../../drawing/pencil";
@@ -48,6 +49,8 @@ type Fish = Boid &
 /** A seed on its way down from the reeds, `up` pixels over the water, or floating on it. */
 type Seed = { x: number; y: number; up: number; age: number };
 type Ring = { u: number; v: number; r: number; life: number };
+/** Where somebody knocked on the ice, on this canvas, how hard, and how much of it is left to see. */
+type Knock = { at: Pt; size: number; left: number; n: number };
 /** Water in the air, on this canvas. It comes down at `down` and leaves a ring there, if there is water. */
 type Drop = { x: number; y: number; vx: number; vy: number; down: number };
 
@@ -78,13 +81,14 @@ const TEMPER = [
 
 const sheet = () => document.createElement("canvas").getContext("2d")!;
 
-export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
+export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean, winter?: Winter) {
   const on = stage(field.querySelector("canvas")!, signal, calm, { every: () => (small ? 32 : 13), step, paint, poke }),
     { c, k: pencil } = on,
     /** Where each kind is heading, and for how much longer. The minnows share theirs. */
     roam = TEMPER.map(() => ({ x: 0, y: 0, t: 0 })),
-    /** What is drawn only once: the water below them, and what floats or stands above. */
+    /** What is drawn only once: the water below them, the ice on it, and what floats or stands above. */
     bed = sheet(),
+    ice = sheet(),
     top = sheet();
   let w: Basin | undefined,
     rim = new Path2D(),
@@ -93,6 +97,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     shoal: Fish[] = [],
     rings: Ring[] = [],
     drops: Drop[] = [],
+    knocks: Knock[] = [],
     /** A fish's plane tilts less than the pond does, or it would only be a line when it points away. */
     tilt = 1,
     unit = 1,
@@ -116,7 +121,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     if (!on.place(w.left, w.top, w.width, w.height) && key === drawn) return;
     drawn = key;
     drops = []; // in the air over a pond that is not there any more
-    for (const x of [bed, top]) {
+    for (const x of [bed, ice, top]) {
       x.canvas.width = w.width * on.d;
       x.canvas.height = w.height * on.d;
       x.scale(on.d, on.d);
@@ -158,7 +163,8 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     const edge = outline(w);
     rim = poly(edge);
     drawBed(new Pencil(bed, PAPER), w, edge, rim, on.d);
-    drawTop(new Pencil(top, PAPER), w, on.d);
+    winter?.freeze(new Pencil(ice, PAPER), w, edge, rim, on.d);
+    drawTop(new Pencil(top, PAPER), w, on.d, !!winter);
     on.paint();
     on.wake();
   }
@@ -302,9 +308,11 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     // now and then one comes up for a nibble, a koi as often as all the minnows together
     const f = random() < 0.5 ? any(shoal) : any(fish.filter((f) => f.kind));
     if (random() < dt * 0.7 * TEMPER[f.kind].peck && !f.panic) f.rise = 3;
-    drift(dt);
+    if (!winter) drift(dt);
+    for (const k of knocks) k.left -= dt * 0.22;
+    knocks = knocks.filter((k) => k.left > 0);
     for (const r of rings) {
-      r.r += dt * 26 * unit;
+      if (!winter) r.r += dt * 26 * unit;
       r.life -= dt * 0.55;
     }
     rings = rings.filter((r) => r.life > 0);
@@ -340,8 +348,13 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     } else if (seed.age > 16) seed = undefined;
   }
 
+  /** A ring on the water. Under the ice it is air that has come up and stays there. */
   function ring(u: number, v: number, life = 1) {
     rings.push({ u, v, r: 3, life });
+  }
+  /** Somebody knocks on the ice at (x, y) on the canvas. */
+  function knock(at: Pt, size: number) {
+    knocks = [...knocks.slice(-5), { at, size: size * max(0.7, unit), left: 1, n: (at[0] + at[1]) | 0 }];
   }
 
   /** `n` drops thrown up from (x, y) on the canvas, at up to `up` px/s, coming down `fall` below it. */
@@ -384,8 +397,9 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
         l = r * k;
       c.globalAlpha = life * 0.7;
       c.beginPath();
+      if (winter) for (const [o, s] of [[0, 1], [2.2, 0.6], [-1.7, 0.45]]) c.ellipse(x + o * l, y - abs(o) * l * 0.4, l * s, l * s * 0.8, 0, 0.01, 6.28);
       // broken, as a pencil would leave it
-      for (let a = 0.2; a < 6; a += 1.57) {
+      else for (let a = 0.2; a < 6; a += 1.57) {
         c.moveTo(x + cos(a) * l, y + sin(a) * l * q);
         c.ellipse(x, y, l, l * q, 0, a, a + 1.05);
       }
@@ -394,6 +408,15 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     if (seed && seed.up <= 0) fluff(seed);
     c.restore();
     c.globalAlpha = 1;
+    if (winter) {
+      c.drawImage(ice.canvas, 0, 0);
+      c.save();
+      c.setTransform(d, 0, 0, d, 0, 0);
+      c.clip(rim);
+      for (const { at, size, left, n } of knocks) winter.crack(pencil, at, size, min(1, left * 2), n);
+      c.restore();
+      c.globalAlpha = 1;
+    }
     c.drawImage(top.canvas, 0, 0);
     // over everything: drops of water, in the air, and a seed on its way down
     c.setTransform(d, 0, 0, d, 0, 0);
@@ -434,7 +457,7 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
   function poke(px: number, py: number, fast: boolean, press: boolean) {
     const [x, y] = w!.plane(px, py);
     if (out(x, y) > 1.2) return;
-    if (press) ring(x, y);
+    if (press) winter ? knock([px, py], 26) : ring(x, y);
     if (press || fast) startle(fish, x, y, (press ? 160 : 60) * unit, press ? 1 : 0.7);
     lure = { x, y, t: press ? 0 : fast ? lure.t : 2.5 };
   }
@@ -448,9 +471,10 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     cat(x: number, y: number, moving: boolean) {
       if (!w) return;
       const j = w.jetty,
+        onIce = winter && y > j.y && abs(x - w.x) < w.rx && y < w.y + w.ry,
         onJetty = x > j.x0 - 10 && x < j.x1 + 10 && abs(y - (j.y - j.deep / 2)) < 30;
-      if (onJetty) {
-        const [px, py] = w.plane(...w.local(x, j.y + w.ry * 0.25));
+      if (onIce || onJetty) {
+        const [px, py] = w.plane(...w.local(x, onIce ? y : j.y + w.ry * 0.25));
         if (moving) startle(fish, px, py, 120 * unit, 0.9);
         else lure = { x: px, y: py, t: 1.5 };
         return;
@@ -461,21 +485,26 @@ export function pond(field: HTMLElement, signal: AbortSignal, calm: boolean) {
     /**
      * A paw comes down into the water in front of the jetty at x. On a `dip` the ones right under
      * it dart off and the rest stay to look; a `miss` sends them all off, and so does a cat
-     * falling in, which throws the water up high.
+     * falling in, which throws the water up high. On ice she only knocks.
      */
     swipe(x: number, how: "dip" | "miss" | "fall" = "miss") {
       if (!w) return;
       const to = w.local(x, w.jetty.y + w.ry * 0.3),
         [px, py] = w.plane(...to);
-      ring(px, py);
-      if (how === "fall") ring(px + 6 * unit, py + 4 * unit, 1.4);
-      splash(...to, how === "fall" ? 26 : how === "dip" ? 4 : 7, how === "fall" ? 330 : 150);
+      if (winter) knock(to, how === "dip" ? 9 : 15);
+      else {
+        ring(px, py);
+        if (how === "fall") ring(px + 6 * unit, py + 4 * unit, 1.4);
+        splash(...to, how === "fall" ? 26 : how === "dip" ? 4 : 7, how === "fall" ? 330 : 150);
+      }
       // the ones under the paw are off at once, and the rest follow them
       startle(fish, px, py, (how === "dip" ? 60 : how === "miss" ? 140 : 320) * unit);
       if (how !== "dip") lure.t = 0;
     },
     /** The field y of the jetty's front edge: under it there is only water. */
     edge: () => w?.jetty.y,
+    /** The field y of the ice where a paw comes down on it from the jetty, if there is ice. */
+    ice: () => (winter && w ? w.jetty.y + w.ry * 0.16 : undefined),
     /** Whether a cat at field x on the jetty is out over the water, and not still over the bank. */
     out: (x: number) => !!w && x > w.x - w.rx * 0.75,
     /** A wet cat shakes herself at (x, y) in the field: drops fly off her both ways. */

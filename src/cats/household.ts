@@ -19,10 +19,12 @@
  *   data-dress       a part of the page where they are at work, and wear their outfits
  *   data-lure="300"  how much more she likes this place than others, as the fish under the jetty
  *   data-walk        she only gets there on foot, never turns up on it out of nowhere or hangs off it
+ *   data-slick       ice: she slides on it
  */
 import { Cat } from "./rig/cat";
 import { theme } from "./rig/look";
 import { stage } from "./rig/stage";
+import { unpack } from "./rig/outfit";
 import { OX, Resident } from "./resident";
 import { Toy } from "./toy";
 import { type Actor, Impact } from "./effects/impact";
@@ -33,6 +35,7 @@ import type { Star } from "../hill/star";
 import { between, clamp } from "../lib/maths";
 import { calm } from "../lib/device";
 import { pace } from "../lib/pace";
+import { christmas } from "../lib/season";
 import { decide, direct, Plans, settle, startle } from "./mind";
 import { inkOf } from "./page/ink";
 import { inView, kindOf, ledge, ledges, remeasure } from "./page/ledges";
@@ -64,6 +67,7 @@ export type Options = {
  */
 export async function ready(signal: AbortSignal) {
   if (!(await stage().works())) return false;
+  if (christmas()) await unpack();
   for (const coat of ["calico", "tabby"] as const) await new Cat(coat).prepare(false, signal);
   return !signal.aborted;
 }

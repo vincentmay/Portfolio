@@ -7,6 +7,9 @@ import { drawSky, moonAt } from "./sky";
 import { growTree } from "./tree";
 import type { Sky } from "./wildlife/flock";
 
+/** What Christmas adds, in season. */
+export type Winter = typeof import("./winter/winter");
+
 /** What has to be known about it to draw it. */
 export type Hill = {
   w: number;
@@ -21,8 +24,8 @@ export type Hill = {
 
 export type Land = ReturnType<typeof land>;
 
-/** Draws it into `root` and says where everything is. */
-export function land(root: HTMLElement) {
+/** Draws it into `root`, under snow if it is `winter`, and says where everything is. */
+export function land(root: HTMLElement, winter?: Winter) {
   const $ = (selector: string) => find(root, selector),
     { x: c, w, h: all } = surface(find<HTMLCanvasElement>(root, "#land")),
     h = $(".top").clientHeight,
@@ -39,14 +42,16 @@ export function land(root: HTMLElement) {
   const post =
       w <= 350 ? w - 54 : w <= 420 ? w - 64 : w <= 820 ? w - Math.min(96, Math.max(78, w / 8)) : cx + Math.min(w * 0.31, 430),
     board = w <= 820 || h <= 480 ? 64 : 88; // half the signpost's width: no tall weed grows through it
+  /** The snowman is across from the sign, as far from the tree as there is room. */
+  const man = Math.max(w * 0.12, cx - 450);
   meadow(c, w, h + 12, dome, grass, (x) =>
-    Math.abs(x - cx) < 90
+    Math.abs(x - cx) < 90 || (winter && Math.abs(x - man) < 60)
       ? 0
       : Math.abs(x - cx) < radius * 0.8 || Math.abs(x - post) < board + 24
         ? 1
         : 2,
   );
-  const { path, low, right, spots, r } = growTree(cx, ground, radius);
+  const { path, low, right, spots, limbs, r } = growTree(cx, ground, radius);
   c.fill(new Path2D(path));
   // Worn print: fleck the ink with paper
   c.globalCompositeOperation = "source-atop";
@@ -62,7 +67,18 @@ export function land(root: HTMLElement) {
   const deep = Math.max(30, Math.min(h * 0.11, w * 0.16, 110, all - h - 90)); // crumbs stay on the canvas
   underside(c, hill, deep, r);
   worn(c, w, dome, r);
-  const small = w < 700,
+  if (winter) {
+    const size = Math.max(0.6, k);
+    winter.dust(c, limbs, k);
+    winter.snowman(c, man, dome(man) + 1, size);
+    winter.presents(c, cx, dome, size);
+    winter.blanket(c, w, dome, [
+      { x: cx - 30 * k, wide: 24 * k, high: 9 * k },
+      { x: cx + 34 * k, wide: 16 * k, high: 7 * k },
+    ]);
+  }
+  const lights = winter?.garland(c, cx, ground, k),
+    small = w < 700,
     from = small ? 8 : w * 0.06;
   put($("#crest"), from, w - from * 2, 0, 2, (along) => dome(from + along) + 2);
   put($("#trunk"), cx - 21 * k, 44 * k, ground - 150 * k, 160 * k);
@@ -104,6 +120,7 @@ export function land(root: HTMLElement) {
   };
   return {
     ...hill,
+    lights,
     /** Under the hill and its crumbs. */
     below: h + deep + 80,
     /** Where the star hangs from the bough. */

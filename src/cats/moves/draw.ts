@@ -119,7 +119,7 @@ export function drawResident(resident: Resident, dt: number) {
     ctx.clip();
   }
   const v = resident.veil;
-  if (v) {
+  if (v?.side) {
     const x = (v.x - resident.x) / size;
     ctx.beginPath();
     if (v.side > 0) ctx.rect(x, -resident.oy, BOX, BOX);
@@ -146,7 +146,7 @@ export function drawResident(resident: Resident, dt: number) {
   if (over && resident.sink < 0.75) resident.cat.clutch(ctx);
   // the trunk stays in front of her until the last of her tail is out from behind it
   if (v?.out) {
-    const past = (resident.x - v.x) * v.side,
+    const past = v.side ? (resident.x - v.x) * v.side : abs(resident.x - v.x),
       reach = max(...(resident.cat.laid?.line.map(([x]) => abs(x)) ?? [0])) + 14;
     if (past > v.half + reach * size || (past > 80 * size && !resident.moving && resident.since > 1))
       resident.veil = undefined;

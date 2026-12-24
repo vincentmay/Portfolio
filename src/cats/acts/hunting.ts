@@ -337,7 +337,7 @@ export const hunting: Moves = {
   },
 
   /**
-   * Down at the edge of the boards, one paw into the water among them, a stir, and again.
+   * Down at the edge of the boards, one paw into the water among them, as deep as she is aiming, a stir, and again.
    * A short one never comes back: she leant out too far, and is going in
    */
   fish({ resident, q, t }) {
@@ -351,7 +351,7 @@ export const hunting: Moves = {
     q.pitch = 0.5 * k;
     q.gazeY = 0.9 * k;
     q.wave = 0.4;
-    strike(resident, q, true, q.fnX, q.fnY, 30, 34, dip, 5);
+    strike(resident, q, true, q.fnX, q.fnY, 30, resident.aim.y, dip, 5);
   },
 
   /** Left, right, left. from the shoulder, with the hips behind it. the star always comes back */

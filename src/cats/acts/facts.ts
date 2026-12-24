@@ -116,6 +116,7 @@ const table = {
   spin: { pose: "stand", brisk, ownHead, busy, adrift, thrill: 0.8, feels: "playful" },
   laser: { pose: "stand", brisk, busy, rapt, thrill: 1, feels: "annoyed" },
   fish: { pose: "crouch", brisk, busy, feels: "hunting" },
+  skate: { pose: "stand", brisk, ownHead, busy, thrill: 0.6, feels: "startled" },
 } satisfies Record<string, Facts>;
 
 export type Act = keyof typeof table;

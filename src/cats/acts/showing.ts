@@ -10,6 +10,36 @@ import type { Moves } from "./perform";
 const { PI, abs, max, min, sin } = Math;
 
 export const showing: Moves = {
+  /** Ice. Heels in, behind down, tail out for balance, and all four of her feet on their way somewhere else */
+  skate({ resident, q, t, dir }) {
+    const on = ease(t / 0.18) * (1 - ease((t - resident.until + 0.34) / 0.34)),
+      out = ease((t - 0.15) / 0.6),
+      w = sin(t * 19) * (1 - out * 0.5),
+      to = (k: "hipX" | "hipY" | "chestX" | "chestY" | "headX" | "headY" | "fnX" | "ffX" | "hnX" | "hfX", v: number) => {
+        q[k] = mix(q[k], v, on);
+      };
+    to("hipX", -18);
+    to("hipY", -21 + abs(w) * 0.9);
+    to("chestX", 9 - out * 2);
+    to("chestY", -32 + out * 3 + w * 0.6);
+    to("headX", 24);
+    to("headY", -54 + out * 3 + w * 0.8);
+    to("fnX", 30 + out * 8 + w * 1.6);
+    to("ffX", 36 + out * 9 - w * 1.4);
+    to("hnX", -8 - out * 8 - w);
+    to("hfX", 1 - out * 3 + w);
+    q.arch = 5 * on;
+    q.tail = mix(q.tail, 2.1 + sin(t * 8.5) * 0.55, on);
+    q.curl = 0.4 * on;
+    q.wave = 0.3;
+    q.pitch = -0.08 * on;
+    q.yaw = mix(0.7, 0.3, on) * dir;
+    q.earL = q.earR = 0.35 * on;
+    q.wide = 0.5 * on;
+    q.pupil = mix(0.8, 0.5, on);
+    q.jaw = 0.3 * on * (1 - out);
+  },
+
   /** You. the button. you. the button. tap tap. well? */
   insist({ resident, q, t, dir, world }) {
     const P = 6.4,

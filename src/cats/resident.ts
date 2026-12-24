@@ -54,8 +54,11 @@ export class Resident {
   sink = 0;
   /** In the water: the page y of its surface, under which nothing of her shows. 0 when dry. */
   wade = 0;
-  /** The tree she is behind, and the side she comes out on. */
-  veil?: { x: number; half: number; side: number; out?: boolean };
+  /**
+   * The tree she is behind, and the side she comes out on: nothing of her shows on the other one. 0 is
+   * past the trunk, with some of her on either side. `next` is what she has planned after hiding.
+   */
+  veil?: { x: number; half: number; side: number; out?: boolean; next?: () => void };
   /** The edges of the post she is scratching. */
   post?: { left: number; right: number };
   vx = 0;
@@ -260,6 +263,10 @@ export class Resident {
   get facts() {
     return acts[this.act];
   }
+  /** She is on ice. */
+  get slick() {
+    return this.perch?.dataset.slick !== undefined;
+  }
   get asleep() {
     return this.act === "sleep" || this.act === "drape" || this.act === "nap";
   }
@@ -405,6 +412,13 @@ export class Resident {
     if (!this.perch) return;
     scramble(this, this.perch, then, surface + 40 * this.size);
     this.wade = surface;
+  }
+
+  /** On ice: off she goes, at `speed` pixels a second, and there is nothing she can do about it. */
+  slither(speed: number, then?: () => void) {
+    this.goal = undefined;
+    this.glide = speed;
+    this.do("skate", 0.7 + min(0.7, abs(speed) / (300 * this.size)), then);
   }
 
   /** What she is aiming at. She made up her mind when she drew back. */

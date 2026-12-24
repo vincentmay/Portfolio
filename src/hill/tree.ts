@@ -3,6 +3,8 @@ import { limb } from "../drawing/alphabet";
 import { seeded } from "../lib/random";
 
 type Line = [number, number][];
+/** A branch: the line through it, and how thick it is where it begins and where it ends. */
+export type Limb = { pts: Line; w0: number; w1: number };
 
 /**
  * Five hand-placed boughs, then they branch on their own. Every screen gets the tree a 390 x 844
@@ -15,7 +17,8 @@ export function growTree(cx: number, ground: number, radius: number) {
   const k = radius / 290,
     r = seeded(-2090074698),
     s = radius / 179.4,
-    spots: Line = [];
+    spots: Line = [],
+    limbs: Limb[] = [];
   let d = "",
     perchable = true;
   /** Places on the top edge of a branch where a starling could sit: up in the crown, never on a slope. */
@@ -52,6 +55,7 @@ export function growTree(cx: number, ground: number, radius: number) {
     }
     const w1 = Math.max(4.2 * k, w0 * 0.56);
     d += limb(pts, w0, w1, r, 0.2, 8 * s);
+    limbs.push({ pts, w0, w1 });
     if (perchable) roost(pts, w0, w1);
     if (depth > 0) {
       grow(px, py, dir - 0.34 - r() * 0.3, len * (0.56 + r() * 0.16), w1, depth - 1, 0.3);
@@ -105,12 +109,18 @@ export function growTree(cx: number, ground: number, radius: number) {
   const low = grow(cx - 4 * k, ground - 116 * k, Math.PI + 0.2, 118 * k, 19 * k, 2, 0.1); // nearly level: this is the one they lie on
   perchable = true;
   const right = grow(cx + 6 * k, ground - 134 * k, -0.42, 112 * k, 19 * k, 2, -0.14);
-  const kept = d;
+  const kept = d,
+    grown = limbs.length;
   perchable = false;
   grow(cx + 8 * k, ground - 80 * k, -0.3, 74 * k, 13 * k, 1, -0.2); // only for its share of the dice, so the crown stays as it is
+  limbs.length = grown;
   perchable = true;
   const stub = seeded(9),
     at = (x: number, y: number): Line[number] => [cx + x * k, ground + y * k];
+  limbs.push(
+    { pts: [at(26, -87), at(42, -97), at(56, -101), at(66, -97)], w0: 11 * k, w1: 5 * k },
+    { pts: [at(47, -110), at(51, -126)], w0: 5 * k, w1: 3.6 * k },
+  );
   d =
     kept +
     limb([at(8, -80), at(26, -87), at(42, -97), at(56, -101)], 13 * k, 6.4 * k, stub, 0.2, 8 * s) +
@@ -126,6 +136,7 @@ export function growTree(cx: number, ground: number, radius: number) {
     low,
     right,
     spots,
+    limbs,
     /** The dice as the tree left them, for whatever is drawn after it. */
     r,
   };
