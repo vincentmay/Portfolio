@@ -3,6 +3,8 @@
  * in front of what. Development only: /dev/sheet.html?coat=calico&poses=stand,sit&w=170&s=1.1
  */
 import { Cat } from "../src/cats/rig/cat";
+import { unpack } from "../src/cats/rig/outfit";
+import { christmas } from "../src/lib/season";
 import { all as poses, heading } from "./poses";
 
 const q = new URLSearchParams(location.search),
@@ -29,6 +31,7 @@ for (const a of wrap ? [] : angles) {
   h.textContent = `${a}°`;
   grid.append(h);
 }
+if (christmas()) await unpack();
 const dpr = 2;
 for (const name of rows) {
   const r = document.createElement("div");

@@ -33,6 +33,7 @@ export function stride(resident: Resident, dt: number): Shape {
   const halts =
     running &&
     !mad &&
+    !resident.slick &&
     resident.keen < 0 &&
     far < (resident.pace * resident.pace) / (2 * grip) &&
     resident.pace > 90;
@@ -74,6 +75,8 @@ export function stride(resident: Resident, dt: number): Shape {
       v.chestY += 50;
       v.hipY -= 90;
     }
+    // on ice that is not the same as stopping
+    if (running && resident.slick) resident.slither(resident.cat.facing * resident.pace * size, resident.after);
   } // the rest of her has not stopped yet
   const g = gait(resident.phase, run, heavy, amp);
   if (mad && resident.pace > 300)

@@ -14,8 +14,11 @@ for (const [label, pattern, limit] of [
   ["cats", /^household-.*\.js$/, 114 * 1024],
   // Starlings, fish and the pond, drawn with the cats' pencil, after the scene.
   ["flock", /^flock-.*\.js$/, 16 * 1024],
-  // The pencil and the helpers those three share.
-  ["pencil", /^pencil-.*\.js$/, 3 * 1024],
+  // The pencil, the canvas for whatever moves, and the helpers they share.
+  ["pencil", /^pencil-.*\.js$/, 4 * 1024],
+  // Christmas on every page, and what the cats wear. Both only load in season.
+  ["winter", /^winter-.*\.js$/, 13 * 1024],
+  ["festive", /^festive-.*\.js$/, 4 * 1024],
 ]) {
   const files = assets.filter((name) => pattern.test(name));
   assert.equal(files.length, 1, `Expected one ${label} bundle`);

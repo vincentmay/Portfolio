@@ -9,7 +9,7 @@ import { pace } from "../lib/pace";
 import { seeded } from "../lib/random";
 import { view } from "../lib/view";
 import type { Field } from "./field";
-import type { Land } from "./land";
+import type { Land, Winter } from "./land";
 import { find } from "./page";
 
 type Root = {
@@ -221,9 +221,9 @@ function plant(root: HTMLElement, { w: W, h: H }: Land, { floor }: Field) {
  * The roots are drawn once, in bands of the page that scroll along with it. A sheet of paper
  * lies over whatever you have not read yet and moves down as you do. `tall` is how tall the page is.
  * Something travels along them, unless everything is to keep `still`. Between two steps of it, and as
- * long as nobody scrolls, nothing runs.
+ * long as nobody scrolls, nothing runs. In `winter` lights hang on them, and it puts them on as it goes by.
  */
-export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, signal: AbortSignal) {
+export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, signal: AbortSignal, winter?: Winter) {
   const bands = new Map<number, HTMLCanvasElement>(),
     bed = find(root, "#roots"),
     sheet = bed.appendChild(document.createElement("i")),
@@ -231,6 +231,8 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
     dpr = Math.min(1.5, devicePixelRatio || 1);
   let hill: Land,
     plan: ReturnType<typeof plant>,
+    /** The lights on every main root. */
+    lamps: ReturnType<Winter["strung"]>[] = [],
     /** How far down the page they have grown. */
     front = 0,
     /** The next band to draw, when there is nothing else to do. */
@@ -282,6 +284,7 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
           x.stroke();
         }
     }
+    winter?.hang(x, lamps.flat().filter(({ y }) => y > top - 30 && y < top + BAND + 30), still);
     bands.set(i, t);
     bed.insertBefore(t, sheet);
   }
@@ -337,6 +340,26 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
       if (!line.style.stroke)
         line.style.cssText = `fill:none;stroke:${INDIGO};stroke-width:${r.w + 1.6};stroke-linecap:round;stroke-linejoin:round`;
     }
+    if (winter) light(now);
+  }
+  /** The lights it is just passing are on, and here and there another one. */
+  function light(now: number) {
+    const on = lamps.flatMap((all, i) => {
+      const at = ((now / 1000) * 34 + i * 41) % (plan.mains[i].pts.length / 2 + 90);
+      return all.filter(
+        (l) =>
+          l.y > view.y - 20 &&
+          l.y < Math.min(view.y + view.h + 20, front - 60) &&
+          ((at > l.at - 1 && at < l.at + 16) || Math.sin(now * 0.0011 + l.n * 2.4) > 0.82),
+      );
+    });
+    let n = plan.mains.length;
+    for (const [hue, d] of Object.entries(winter!.shine(on, Math.floor(now / 200) % 3))) {
+      const line = (glow.children[n++] ??
+        glow.appendChild(document.createElementNS(glow.namespaceURI, "path"))) as SVGPathElement;
+      line.style.cssText ||= `fill:none;stroke:${hue};stroke-width:1.5;stroke-linecap:round`;
+      if (d !== (line.getAttribute("d") ?? "")) line.setAttribute("d", d);
+    }
   }
   const wake = pace((now) => {
     if (signal.aborted) return;
@@ -363,6 +386,8 @@ export function rootsIn(root: HTMLElement, tall: () => number, still: boolean, s
       clear();
       hill = land;
       plan = plant(root, land, field);
+      let n = 0;
+      lamps = winter ? plan.mains.map(({ pts }) => winter.strung(pts, (n += 7), land.w)) : [];
       wake();
     },
   };

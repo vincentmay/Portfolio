@@ -350,6 +350,31 @@ export function peek(
     const x = resident.veil?.x ?? tree.x; // the window may have changed size since
     walk(resident, x - ledge(on).left + side * (tree.half + between(130, 185) * resident.size), "walk", then); // tail and all
   });
+  resident.veil.next = resident.after;
+}
+
+/**
+ * Something came up while she was behind the tree: a chase, a fright, a fly. She comes out from behind it
+ * on whichever side she is needed, or she would be gone for as long as it takes.
+ */
+export function comeOut(resident: Resident) {
+  const { veil: v, size, goal, bolt } = resident;
+  if (!v?.side || (!v.out && resident.after === v.next)) return;
+  const at = resident.x - resident.along,
+    stays = goal === undefined && !bolt,
+    way = bolt?.d ?? (stays ? v.side : sign(at + goal! - v.x) || v.side),
+    off = ((resident.x - v.x) * v.side) / size;
+  v.out = true;
+  if (way !== v.side && off > -40) v.side = 0;
+  else if (off < (stays ? 0 : -12)) {
+    // from right behind the trunk, however far past it she had got, or half out from behind it if she stays there
+    const by = v.x + way * (stays ? v.half : -11 * size) - resident.x;
+    resident.along += by;
+    resident.x += by;
+    resident.was.x += by;
+    v.side = resident.cat.facing = way;
+    snap(resident);
+  }
 }
 
 /** Behind the tree and out again, on whichever side nobody expects. */
@@ -373,6 +398,7 @@ export function hide(resident: Resident) {
     resident.veil = { ...now, side: s };
     // as far as it takes for the last of her tail to be behind it too
     walk(resident, now.x - ledge(on).left - s * 140 * resident.size, "sneak", () => {
+      if (!resident.veil) return resident.do("front", 2); // she had to leap over the other one: everybody has seen her
       const side = random() < 0.65 ? -s : s;
       resident.do("front", between(0.8, 1.6), () =>
         peek(resident, on, side, () => {
@@ -380,7 +406,9 @@ export function hide(resident: Resident) {
           resident.do("front", 3);
         }),
       );
+      resident.veil.next = resident.after;
     });
+    resident.veil.next = resident.after;
   });
   return true;
 }

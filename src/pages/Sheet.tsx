@@ -7,6 +7,7 @@ import { Art, Words } from "../drawing/Drawn";
 import { INDIGO } from "../drawing/colours";
 import { paperGrain } from "../drawing/paper";
 import { seeded } from "../lib/random";
+import { christmas } from "../lib/season";
 import { Footer, Skip } from "./Common";
 import "./paper.css";
 import "./case.css";
@@ -50,6 +51,16 @@ export function Sheet({
     if (!cats) return;
     const visit = new AbortController();
     void bringCats({ host: root.current!, signal: visit.signal }).then((home) => home?.start(null, null));
+    return () => visit.abort();
+  }, [cats]);
+  useEffect(() => {
+    if (!christmas()) return;
+    const visit = new AbortController(),
+      still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    void import("../hill/winter/winter").then(
+      ({ sheet }) => visit.signal.aborted || sheet(root.current!, visit.signal, still, cats),
+      () => {}, // without it the page is only less festive
+    );
     return () => visit.abort();
   }, [cats]);
   return (

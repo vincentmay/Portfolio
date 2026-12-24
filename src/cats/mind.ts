@@ -150,6 +150,7 @@ function menuAt(
   star: number,
   fishy: number,
 ): Record<string, number> {
+  if (c.slick) return { skate: 7, sit: 2, front: 2, groom: 1, walk: 2, move: 2 };
   switch (kindOf(c.perch!)) {
     case "branch":
       return {
@@ -347,6 +348,17 @@ export function begin(home: Household, c: Resident, what: string): boolean {
       if (l.width < 440 * c.size || home.still > 40) return false;
       zoom(c);
       return true;
+    case "skate": {
+      // a run-up, and from there on it is up to the ice
+      if (l.width < 200 * c.size || c.other.perch === c.perch) return false;
+      const d = c.along < l.width / 2 ? 1 : -1;
+      walk(c, c.along + d * min(l.width * 0.4, 190 * c.size), "run", () => {
+        if (c.marla) c.emote("what");
+        else c.smirk = 2.4;
+        c.do("front", 2.4);
+      });
+      return true;
+    }
     case "letter":
       return pushLetter(home, c);
     case "spin":

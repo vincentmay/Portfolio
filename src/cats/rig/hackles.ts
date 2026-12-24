@@ -6,6 +6,7 @@
 import { clamp01, ease, mix } from "../../lib/maths";
 import type { Bones } from "./bones";
 import type { Cat } from "./cat";
+import { festive } from "./outfit";
 import { patches } from "./patches";
 import { far, type Patch, type V3 } from "./solid";
 import { seen } from "./stage";
@@ -80,7 +81,8 @@ export function hackles(cat: Cat, c: CanvasRenderingContext2D, bones: Bones, tai
   c.lineCap = "round";
   // two rows down her back, one behind the other, longest between her shoulders and over her hips
   const { trunk } = bones,
-    upTo = cat.dressed ? 11 : trunk.length - 4;
+    // no further than her clothes
+    upTo = cat.dressed || festive?.clothes[cat.coat].trunk.length ? 11 : trunk.length - 4;
   for (const deep of [3.4, 1.6])
     row(
       trunk.map((r) => r.at),

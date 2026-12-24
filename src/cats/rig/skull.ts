@@ -4,6 +4,7 @@
  * as an angle to her left (`lon`, right on the paper when she looks at you) and up (`lat`).
  */
 import type { Cat } from "./cat";
+import { festive } from "./outfit";
 import { patches } from "./patches";
 import type { Pt } from "../../drawing/pencil";
 import { add, blend, type Clay, unit, type V3 } from "./solid";
@@ -197,5 +198,6 @@ export function head(cat: Cat, clay: Clay, at: V3, phi: number) {
       );
     }
   }
+  festive?.headgear(cat, clay, at, put, way);
   return { skull, ears: [skull[1], clay.corners] as [number, number] };
 }

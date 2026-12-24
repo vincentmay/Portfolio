@@ -3,9 +3,11 @@
  * star on its thread, the line that leads down to the work, the second hill, and the two who
  * live here. This puts it together; each of them has a file of its own.
  */
+import type { Household } from "../cats/household";
 import { bringCats } from "../cats/mount";
 import { paperGrain } from "../drawing/paper";
 import { calm } from "../lib/device";
+import { christmas } from "../lib/season";
 import { catScale, view } from "../lib/view";
 import { type Field, field, layJetty } from "./field";
 import { type Land, land } from "./land";
@@ -15,15 +17,20 @@ import { Star } from "./star";
 import type { pond, starlings } from "./wildlife/flock";
 
 /** Sets the scene inside `root`. It lasts until `signal` is aborted and leaves nothing behind. */
-export function mount(root: HTMLElement, signal: AbortSignal) {
+export async function mount(root: HTMLElement, signal: AbortSignal) {
+  // At Christmas the snow is there from the first drawing on. Until then the plain hills in home.css stand in.
+  const winter = christmas() ? await import("./winter/winter").catch(() => undefined) : undefined;
+  if (signal.aborted) return;
   const still = calm.matches,
     $ = (selector: string) => find(root, selector),
     star = new Star(still, signal),
-    roots = rootsIn(root, () => tall, still, signal);
+    roots = rootsIn(root, () => tall, still, signal, winter),
+    snow = winter?.snowfall(root, signal, still);
   let hill: Land,
     end: Field,
     birds: ReturnType<typeof starlings> | undefined,
     fish: ReturnType<typeof pond> | undefined,
+    cats: Household | undefined,
     tall = 0;
 
   // ------------------------------------------------------------------ where everything goes
@@ -55,14 +62,15 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   };
   /** Everything below the hill moves when a picture or the lettering turns out taller. */
   const settle = () => {
-    end = field(root);
+    end = field(root, winter);
     fill();
+    snow?.fit(hill, end);
     roots.grow(hill, end);
   };
   const layout = () => {
     if (signal.aborted) return;
     rest(false);
-    hill = land(root);
+    hill = land(root, winter);
     birds?.fit(hill.sky);
     root.dataset.drawn = ""; // the plain hill in home.css has done its job
     const { h, hook, dome } = hill;
@@ -72,6 +80,9 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     rest(true);
   };
   layout();
+  winter?.capSigns(root, signal);
+  winter?.frost(root, signal, still);
+  winter?.rink($(".field"), signal);
   paperGrain($(".grain"));
   // Fonts that arrive later change the measurements, and pictures the height of the page.
   if (document.fonts.status !== "loaded") void document.fonts.ready.then(layout);
@@ -105,8 +116,13 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
   const wildlife = import("./wildlife/flock")
     .then((flock) => {
       if (signal.aborted) return;
+      snow?.harness(flock.flying, (x, y) => {
+        // whoever has nothing better to do looks up
+        for (const c of cats?.cats ?? [])
+          if (c.visible && !c.busy && ["sit", "front", "loaf", "stargaze"].includes(c.act)) c.watch = { x, y: y + hill.top, t: 0.5 };
+      });
       birds = flock.starlings($(".top"), signal, still);
-      fish = flock.pond($(".field"), signal, still);
+      fish = flock.pond($(".field"), signal, still, winter);
       birds.fit(hill.sky);
       fill();
       return flock;
@@ -120,6 +136,7 @@ export function mount(root: HTMLElement, signal: AbortSignal) {
     scenery: { canvas: find<HTMLCanvasElement>(root, "#land"), trunk: $("#trunk") },
   }).then(async (home) => {
     if (!home) return;
+    cats = home;
     home.star = star;
     home.changed = (c) => {
       if (c.perch?.dataset.kind === "branch") star.hit(0.4);

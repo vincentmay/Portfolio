@@ -78,6 +78,7 @@ export function hurtle(resident: Resident, dt: number, left: number) {
   if (b.wait > 0) {
     if ((b.wait -= dt) > 0) return;
     resident.along = (b.d > 0 ? view.x - out : view.x + view.w + out) - left;
+    resident.veil = undefined;
     snap(resident);
     if (--b.laps <= 0) {
       const { home } = b;

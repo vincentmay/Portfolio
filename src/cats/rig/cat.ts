@@ -16,7 +16,8 @@ import { strand, swingTail } from "./tail";
 import { type Bones, rolled, skeleton } from "./bones";
 import { flesh } from "./flesh";
 import { coatIn, coatOf } from "./coat";
-import type { Strand } from "./outfit";
+import { outfitOf, type Strand } from "./outfit";
+import type { Flop } from "./festive";
 import { head } from "./skull";
 import { type Cut, rgb, seen, type Shot, stage } from "./stage";
 import { blend, Clay, type V3 } from "./solid";
@@ -90,6 +91,8 @@ export class Cat {
   dressed = false;
   /** Her tie, as it was in the last picture. */
   tie?: Strand;
+  /** The tip of her Santa hat, the same way. */
+  flop?: Flop;
   constructor(
     readonly coat: Coat,
     /** Impact frames draw her in other colours. */
@@ -111,9 +114,9 @@ export class Cat {
     if (this.reversed) return { yaw: PI - yaw, pitch };
     return { yaw: this.round ? yaw : max(-1.15, min(1.15, yaw)), pitch };
   }
-  /** Has her fur, or her clothes, painted before anybody needs to see them. */
-  prepare(dressed: boolean, signal: AbortSignal) {
-    return coatIn(this.coat, dressed, () => this.still(), signal);
+  /** Has her fur painted before anybody needs to see it, and then what she wears on it, at work or not. */
+  async prepare(atWork: boolean, signal: AbortSignal) {
+    for (const outfit of ["fur", outfitOf(atWork)] as const) await coatIn(this.coat, outfit, () => this.still(), signal);
   }
 
   /** One like her, standing still, to be measured. */
@@ -259,7 +262,7 @@ export class Cat {
   private shot(phi: number): Omit<Shot, "cuts"> {
     return {
       clay,
-      coat: coatOf(this.coat, this.dressed, () => this.still()),
+      coat: coatOf(this.coat, outfitOf(this.dressed), () => this.still()),
       hand,
       phi,
       take: Math.floor(this.time * 5) % 3,

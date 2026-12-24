@@ -4,6 +4,7 @@
  */
 import { box, poly, type Pencil, type Pt } from "../../drawing/pencil";
 import type { Theme } from "./look";
+import { festive } from "./outfit";
 
 export const BLUE = "#4a86b8",
   GREEN = "#3f9b62",
@@ -166,5 +167,6 @@ export function fish(
     { passes: 1 },
   );
   k.line([sag([49, 9]), sag([44, 8]), sag([41, 4])], w * 0.8, look.lead, { passes: 1 });
+  festive?.drawCap(k, sag, w, look.lead);
   c.restore();
 }

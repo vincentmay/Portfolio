@@ -5,6 +5,7 @@
  * him, as in fishy.ts.
  */
 import { BLUE, FISH, GOLD, GREEN, soft } from "./fishy";
+import { festive } from "./outfit";
 import type { Pt } from "../../drawing/pencil";
 import { felt } from "./patches";
 import { add, type Clay, cross, type Patch, sub, unit, type V3 } from "./solid";
@@ -126,6 +127,7 @@ export function plush(
       );
     }
   }
+  festive?.capFishy(clay, put, out, s, cell(Is.Green), cell(Is.Gold));
   for (const [n, [a, b]] of THREADS.entries()) {
     const A = put(...a),
       B = put(...b),

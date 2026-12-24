@@ -198,8 +198,8 @@ export function drawBed(k: Pencil, s: Basin, pts: Pt[], rim: Path2D, d: number) 
   k.tooth(0.13, d * 0.62);
 }
 
-/** What floats or stands over the fish: lily pads and their flowers, the jetty, reeds and cattails. */
-export function drawTop(k: Pencil, s: Basin, d: number) {
+/** What floats or stands over the fish: lily pads and their flowers, the jetty, reeds and cattails. Nothing floats once it is `frozen`. */
+export function drawTop(k: Pencil, s: Basin, d: number, frozen: boolean) {
   const x = k.c,
     { at, local, jetty: j } = s,
     r = seeded(12),
@@ -208,7 +208,7 @@ export function drawTop(k: Pencil, s: Basin, d: number) {
   k.seed(4);
 
   // Lily pads: a disc with a notch, lying flat, veined, shaded a little
-  for (const [u, v, rr] of PADS) {
+  for (const [u, v, rr] of frozen ? [] : PADS) {
     const [px, py] = at(u * s.rx, v * s.rx),
       R = rr * s.rx * (1 + 0.12 * v),
       notch = r() * PI * 2,
@@ -236,10 +236,12 @@ export function drawTop(k: Pencil, s: Basin, d: number) {
     k.line(pts, 1.6, INK, { closed: true, wobble: 0.6 });
   }
   // Two water lilies: pointed petals in a cup, the ones at the back shaded, dots for a heart
-  for (const [u, v, open] of [
-    [0.56, 0.19, 1],
-    [0.18, -0.44, 0.75],
-  ]) {
+  for (const [u, v, open] of frozen
+    ? []
+    : [
+        [0.56, 0.19, 1],
+        [0.18, -0.44, 0.75],
+      ]) {
     const [fx, fy] = at(u * s.rx + 6 * g, v * s.rx - 4 * g),
       P = 15 * g * open;
     for (const [a, l, behind] of [

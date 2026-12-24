@@ -348,7 +348,8 @@ export function vine(resident: Resident, dt: number): Shape {
 }
 
 export function land(resident: Resident, el: HTMLElement, along: number, then?: Act) {
-  const force = clamp(abs(resident.vy) / 600, 0.4, 3.2) + (resident.zoomies > 0 ? 0.8 : 0),
+  const speed = resident.vx,
+    force = clamp(abs(resident.vy) / 600, 0.4, 3.2) + (resident.zoomies > 0 ? 0.8 : 0),
     d = sign(resident.vx),
     pounced = resident.flight?.pounce;
   resident.mode = "ground";
@@ -381,13 +382,14 @@ export function land(resident: Resident, el: HTMLElement, along: number, then?: 
     return resident.do("big", 3.6, () =>
       resident.do("shake", 0.9, () => resident.do("sit", 1.8, () => resident.do("groom", 4))),
     ); // nothing happened. nobody saw that.
-  resident.do(
-    "crouch",
-    resident.marla ? 0.32 : 0.22,
+  const after =
     next ??
-      (resident.marla && resident.hit > 1 && random() < 0.5
-        ? () => resident.do("shake", 0.75, () => resident.do(then ?? "front", between(1.4, 3)))
-        : undefined) ??
-      (() => (then ? resident.do(then, between(1.4, 3)) : decide(resident.world, resident))),
-  );
+    (resident.marla && resident.hit > 1 && random() < 0.5
+      ? () => resident.do("shake", 0.75, () => resident.do(then ?? "front", between(1.4, 3)))
+      : undefined) ??
+    (() => (then ? resident.do(then, between(1.4, 3)) : decide(resident.world, resident)));
+  // on ice she is down, but not there yet
+  if (resident.slick && abs(speed) > 90 * resident.size)
+    return resident.slither(clamp(speed * 0.6, -300 * resident.size, 300 * resident.size), after);
+  resident.do("crouch", resident.marla ? 0.32 : 0.22, after);
 }

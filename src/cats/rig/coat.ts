@@ -14,7 +14,7 @@ import type { Pt } from "../../drawing/pencil";
 import { paintFelt } from "./plush";
 import { offDisc } from "./skull";
 import { Clay, type Part, type Patch, STRIDE, type V3 } from "./solid";
-import { paintTie, wears } from "./outfit";
+import { festive, type Outfit, paintTie, wears } from "./outfit";
 import { strand } from "./tail";
 import { seeded } from "../../lib/random";
 
@@ -28,11 +28,11 @@ const made = new Map<string, HTMLCanvasElement>();
 const wet = new Map<string, Generator<void, HTMLCanvasElement>>();
 
 /** One bit of a coat, or all of the rest of it. */
-function brush(coat: Coat, dressed: boolean, still: () => Cat, all: boolean) {
-  const key = coat + dressed;
+function brush(coat: Coat, outfit: Outfit, still: () => Cat, all: boolean) {
+  const key = coat + outfit;
   if (made.has(key)) return true;
   let work = wet.get(key);
-  if (!work) wet.set(key, (work = paint(still(), dressed ? coatOf(coat, false, still) : undefined)));
+  if (!work) wet.set(key, (work = paint(still(), outfit, outfit === "fur" ? undefined : coatOf(coat, "fur", still))));
   let step = work.next();
   while (all && !step.done) step = work.next();
   if (step.done) {
@@ -43,17 +43,17 @@ function brush(coat: Coat, dressed: boolean, still: () => Cat, all: boolean) {
 }
 
 /** Her fur, or her fur with her clothes on. `still` is her, standing: what she is measured on. */
-export function coatOf(coat: Coat, dressed: boolean, still: () => Cat): HTMLCanvasElement {
-  brush(coat, dressed, still, true);
-  return made.get(coat + dressed)!;
+export function coatOf(coat: Coat, outfit: Outfit, still: () => Cat): HTMLCanvasElement {
+  brush(coat, outfit, still, true);
+  return made.get(coat + outfit)!;
 }
 
 /** Paints it while nobody is waiting for anything, a few milliseconds at a time, so that nothing on the page stops for it. */
-export async function coatIn(coat: Coat, dressed: boolean, still: () => Cat, signal: AbortSignal) {
+export async function coatIn(coat: Coat, outfit: Outfit, still: () => Cat, signal: AbortSignal) {
   for (let done = false; !done && !signal.aborted; ) {
     await new Promise((go) => setTimeout(go));
     for (const until = performance.now() + 6; !done && performance.now() < until; )
-      done = brush(coat, dressed, still, false);
+      done = brush(coat, outfit, still, false);
   }
 }
 
@@ -90,7 +90,7 @@ const KIND: Record<Where, Spot["part"]> = {
 };
 
 /** On top of `fur` it paints what she wears. */
-function* paint(cat: Cat, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasElement> {
+function* paint(cat: Cat, outfit: Outfit, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasElement> {
   const sheet = document.createElement("canvas");
   sheet.width = SHEET[0] * FINE;
   sheet.height = SHEET[1] * FINE;
@@ -239,7 +239,7 @@ function* paint(cat: Cat, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasEl
     c.clip();
     if (fur) {
       // cloth has edges, and is woven: the shape of it first, and then a pencil over it
-      const at = (u: number, v: number) => (look(u, v) ? wears(coat, spot, w) : undefined);
+      const at = (u: number, v: number) => (look(u, v) ? (outfit === "work" ? wears : festive?.wears)?.(coat, spot, w) : undefined);
       for (let v = 0; v < h; v += 0.4) {
         yield;
         for (let u = 0; u < w; u += 0.4) {
@@ -309,8 +309,11 @@ function* paint(cat: Cat, fur?: HTMLCanvasElement): Generator<void, HTMLCanvasEl
     if (kind === "paw") toes(c, cat, where, [x, y, w, h]);
   }
   const whole = ([x, y, w, h]: Patch) => [x * SHEET[0], y * SHEET[1], w * SHEET[0], h * SHEET[1]];
-  if (!fur) paintFelt(c, whole(felt), seeded(3), cat.look.lead, cat.look.paper);
-  if (fur && coat === "calico") paintTie(c, whole(ribbon));
+  if (!fur) {
+    paintFelt(c, whole(felt), seeded(3), cat.look.lead, cat.look.paper);
+    festive?.paintTrimmings(c);
+  }
+  if (fur && coat === "calico") (outfit === "work" ? paintTie : festive?.paintScarf)?.(c, whole(ribbon));
   return sheet;
 }
 

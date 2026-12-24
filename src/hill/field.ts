@@ -3,14 +3,15 @@ import { PAPER } from "../drawing/colours";
 import { seeded } from "../lib/random";
 import { catScale } from "../lib/view";
 import { type Curve, meadow, surface, worn } from "./earth";
+import type { Winter } from "./land";
 import { find, put } from "./page";
 import { bank } from "./shore";
 import type { Water } from "./wildlife/flock";
 
 export type Field = ReturnType<typeof field>;
 
-/** Draws it into `root` and says where everything is. */
-export function field(root: HTMLElement) {
+/** Draws it into `root`, under snow if it is `winter`, and says where everything is. */
+export function field(root: HTMLElement, winter?: Winter) {
   const $ = (selector: string) => find(root, selector),
     { x: c, w, h } = surface(find<HTMLCanvasElement>(root, "#field")),
     r = seeded(58),
@@ -24,11 +25,17 @@ export function field(root: HTMLElement) {
   const top = soil - Math.max(40, h * 0.09) - deeper,
     knoll: Curve = (x) =>
       top + ((x - w * 0.56) / (w * 0.5)) ** 2 * h * (w < 700 ? 0.055 : 0.13) + Math.sin(x * 0.011 + 2) * 3;
+  /** Where the snow cats are: right of the letter, if there is room between it and the end of the line. */
+  const cats = winter && w > 1100 && post + 150;
   meadow(c, w, h + 2, knoll, r, (x) =>
-    Math.abs(x - post) < 210 ? 0 : x > w * 0.16 && x < w * 0.84 ? 1 : 2,
+    Math.abs(x - post) < 210 || (cats && Math.abs(x - cats - 28) < 80) ? 0 : x > w * 0.16 && x < w * 0.84 ? 1 : 2,
   );
   worn(c, w, knoll, r);
   contours(c, w * 0.56, w, knoll, tilt, soil - 16, r);
+  if (winter) {
+    if (cats) winter.snowcats(c, cats, knoll, 1.1);
+    winter.blanket(c, w, knoll, []);
+  }
   Object.assign($("#post").style, { left: `${post}px`, top: `${knoll(post) + 10}px` });
   const from = small ? 8 : w * 0.05;
   put($("#soil"), from, w * (small ? 0.96 : 0.9), 0, 2, (along) => knoll(from + along) + 2);
@@ -63,12 +70,17 @@ export function field(root: HTMLElement) {
     floor: box.top + scrollY + top,
     at,
     water,
+    w,
+    knoll,
   };
 }
 
-/** Only once there is water is there a jetty to sit on. */
-export const layJetty = (root: HTMLElement, { jetty: j }: Water) =>
+/** Only once there is water is there a jetty to sit on, and at Christmas ice to stand on in front of it. */
+export const layJetty = (root: HTMLElement, { x, y, rx, ry, jetty: j }: Water) => {
   put(find(root, "#jetty"), j.x0 + 8, j.x1 - j.x0 - 14, j.y - j.deep * 0.45);
+  const ice = root.querySelector<HTMLElement>("#ice");
+  if (ice) put(ice, x - rx * 0.8, rx * 1.6, y + ry * 0.4);
+};
 
 /**
  * The hill is round, not flat: faint rings around its top in paper colour, as if somebody had
